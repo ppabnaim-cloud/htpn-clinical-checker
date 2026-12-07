@@ -2907,6 +2907,14 @@ const SITE_DFU = ['Plantar forefoot','Plantar midfoot','Heel','Hallux','Lesser t
                   'Medial malleolus','Lateral malleolus','Amputation stump','Other'];
 const SITE_PI  = ['Sacrum','Coccyx','Ischial tuberosity','Heel','Lateral malleolus','Greater trochanter',
                   'Occiput','Ear','Elbow','Device-related','Other'];
+/* Laterality. Neither site list carried it, so "Heel" did not say which heel — and a diabetic
+   foot patient commonly has more than one ulcer. Without a side, two photographs of DIFFERENT
+   wounds on the same patient are indistinguishable in the record, which is the error that would
+   compare a left heel against a right hallux and report the difference as healing. A foot is
+   never midline; a sacrum or an occiput always is. */
+const SIDE_DFU = ['Left', 'Right'];
+const SIDE_PI  = ['Left', 'Right', 'Midline'];
+
 const OUTCOMES = ['Healed','Improving','Static','Deteriorated','Not yet known'];
 
 const ASK = {
@@ -2959,6 +2967,8 @@ const ASK = {
        be entered twice. */
     { req:[], id:'site', q:'Ulcer site?', why:'Plantar forefoot, heel and hallux carry different risk and different healing times. It is also how the dataset is checked for over-representation of one site.',
       opts:SITE_DFU.map(x => [x, x]) },
+    { req:[], id:'side', q:'Which side?', why:'Left or right foot. A patient often has more than one ulcer, and the site alone does not say which heel or which hallux — so two photographs of different wounds read as the same wound. It is also what makes a before-and-after comparison identify one wound rather than two.',
+      opts:SIDE_DFU.map(x => [x, x]) },
     { req:[], id:'outcome', q:'Outcome at follow-up?', why:'Recorded when it becomes known, not at the first visit. With the culture result it is what turns a grading into a measured outcome.',
       opts:OUTCOMES.map(x => [x, x]) }
   ],
@@ -2980,6 +2990,8 @@ const ASK = {
        entered twice. */
     { req:[], id:'site', q:'Body site?', why:'Sacrum, heel and trochanter behave differently under pressure and heal differently. It is also how the dataset is checked for over-representation of one site.',
       opts:SITE_PI.map(x => [x, x]) },
+    { req:[], id:'side', q:'Which side?', why:'Left or right, or midline for a sacrum, coccyx or occiput. Heels, trochanters and malleoli come in pairs, and the site alone does not say which one — so two photographs of different injuries read as the same injury.',
+      opts:SIDE_PI.map(x => [x, x]) },
     { req:[], id:'outcome', q:'Outcome at follow-up?', why:'The reference standard for this arm, with the adjudicated stage. Leave it until the outcome is actually known.',
       opts:OUTCOMES.map(x => [x, x]) }
   ]
@@ -4307,7 +4319,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-11-15 \u00b7 v11.20';
+const BUILD = '2026-12-07 \u00b7 v11.21';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');
@@ -5891,7 +5903,7 @@ function renderLog(){
    it were a point estimate. */
 const LOG_COLS = ['id','when','case_id','image','disease','skin_type','device','protocol','grader','revised','revision_log','app_build','model','model_sha','ai_label','p_severe','p_infection','probs','wound_area_frac','roi_source','roi_source_px','tissue','ery_cm','ery_censored','ery_state','pre_app_call','post_app_call',
                   'gt_grade','gt_stage','gt_wagner','probe_to_bone','specimen_date','organisms','sensitivity_notes','culture_positive',
-                  'npiap_stage','blanching','deepest_structure','body_site','pi_date','outcome','pi_notes',
+                  'npiap_stage','blanching','deepest_structure','body_site','side','pi_date','outcome','pi_notes',
                   'rater2','rater2_wagner','rater2_npiap'];
 const cellText = v => String(Array.isArray(v) ? v.join('; ') : (v && typeof v === 'object' ? JSON.stringify(v) : (v ?? '')));
 
@@ -6390,7 +6402,7 @@ $('exportCsv').onclick = () => {
   const log = loadLog(); if (!log.length) return toast('Nothing to export');
   const cols = ['id','when','image','disease','app_build','model','model_sha','ai_label','p_severe','p_infection','probs','wound_area_frac','roi_source','roi_source_px','tissue','ery_cm','ery_censored','ery_state','pre_app_call','post_app_call',
                 'gt_grade','gt_stage','gt_wagner','probe_to_bone','specimen_date','organisms','sensitivity_notes','culture_positive',
-                'npiap_stage','blanching','deepest_structure','body_site','pi_date','outcome','pi_notes'];
+                'npiap_stage','blanching','deepest_structure','body_site','side','pi_date','outcome','pi_notes'];
   const esc = v => '"' + String(Array.isArray(v) ? v.join('; ') : (v && typeof v === 'object' ? JSON.stringify(v) : (v ?? ''))).replace(/"/g, '""') + '"';
   const csv = [cols.join(',')].concat(log.map(r => cols.map(c => esc(r[c])).join(','))).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = 'wound_vision_cases.csv'; a.click();
@@ -6887,7 +6899,7 @@ function labelToCase(it, key){
        as '' rather than omitting it keeps the column present in every export, so an analyst
        can see that it is unanswered rather than wonder whether it exists. */
     pre_app_call: ex.pre_app_call || '', post_app_call: '',
-    probe_to_bone: ex.ptb || '', body_site: ex.site || '', outcome: ex.outcome || '',
+    probe_to_bone: ex.ptb || '', body_site: ex.site || '', side: ex.side || '', outcome: ex.outcome || '',
     blanching: ex.blanch || '', deepest_structure: ex.deepest || '',
     cs_sent: r.cs_sent || '', specimen_date: r.spec_date || '',
     organisms: r.organisms || [],

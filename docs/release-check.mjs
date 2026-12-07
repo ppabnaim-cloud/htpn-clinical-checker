@@ -123,6 +123,10 @@ const log = (...a) => console.log(...a)
 const results = []
 const check = (name, ok, detail) => { results.push({ name, ok, detail }); return ok }
 
+/* A real image for the stages that need one in the pool. Resolved from this file so the
+   check works from any working directory, local or against the deployment. */
+const SAMPLE = new URL('../dfu/samples/portrait_phone.jpg', import.meta.url).pathname
+
 const main = async () => {
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 560, height: 1400 } })
@@ -541,6 +545,67 @@ const main = async () => {
         rmx ? `table ${rmx.tbl}px in a ${rmx.wrap}px wrapper, scrollable=${rmx.scrollable}`
             : 'no .rmxwrap / .rmx on the page')
   await ctx3.close()
+
+  /* ── D3. laterality ────────────────────────────────────────────────
+     Neither site list carried a side, so "Heel" did not say which heel. A diabetic foot patient
+     commonly has more than one ulcer, so without it two photographs of DIFFERENT wounds are
+     indistinguishable in the record — and a before-and-after comparison would subtract one
+     wound from another and call the difference healing.
+
+     This drives the real panel rather than reading LOG_COLS, because a column that exists and a
+     question a grader can actually answer are different claims. The question lives inside a
+     collapsed <details>, and innerText is empty for anything inside one, so the section is
+     opened first: the same trap that once let a hidden build stamp pass its own assertion. */
+  const ctx4 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
+  const pg4 = await ctx4.newPage()
+  await pg4.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pg4.waitForTimeout(1800)
+  try {
+    if (await pg4.isVisible('#ack1')) { await pg4.check('#ack1'); await pg4.check('#ack2') }
+    if (await pg4.isVisible('#enter')) {
+      await pg4.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pg4.click('#enter')
+    }
+  } catch (e) { /* the checks below report whatever state we reached */ }
+  await pg4.waitForTimeout(1200)
+  await pg4.evaluate(`(() => { try { setStudyMode(true) } catch (e) {} })()`)
+  await pg4.waitForTimeout(400)
+  let sideSeen = null
+  try {
+    await pg4.click('#tabTrain')
+    await pg4.waitForTimeout(700)
+    await pg4.setInputFiles('#poolInput', SAMPLE)
+    await pg4.waitForTimeout(3000)
+    await pg4.evaluate(`(() => { const d = document.getElementById('labAsk').closest('details'); if (d) d.open = true })()`)
+    await pg4.waitForTimeout(400)
+    sideSeen = await pg4.evaluate(`(() => {
+      const rows = [...document.querySelectorAll('#labAsk .askrow')]
+      const row = f => rows.find(x => (x.querySelector('select') || {}).getAttribute('data-f') === f)
+      const side = row('side'), site = row('site')
+      if (!side) return { present: false }
+      return { present: true,
+               visible: side.offsetParent !== null,
+               label: side.querySelector('b').innerText.trim(),
+               opts: [...side.querySelectorAll('option')].map(o => o.text.trim()),
+               afterSite: !!site && rows.indexOf(site) + 1 === rows.indexOf(side) }
+    })()`)
+  } catch (e) { sideSeen = { present: false, why: String(e).slice(0, 90) } }
+
+  check('a grader is asked which side the wound is on',
+        !!sideSeen && sideSeen.present && sideSeen.visible,
+        sideSeen ? JSON.stringify(sideSeen).slice(0, 150) : 'the labelling panel was not reached')
+  check('the side question offers left and right',
+        !!sideSeen && (sideSeen.opts || []).includes('Left') && (sideSeen.opts || []).includes('Right'),
+        sideSeen ? (sideSeen.opts || []).join(' | ') : '')
+  check('side sits with the site it qualifies', !!sideSeen && sideSeen.afterSite === true)
+
+  /* And it has to survive to the export, or the wound cannot be identified downstream. */
+  const sideCol = await pg4.evaluate(`(() => {
+    try { return { inCols: LOG_COLS.indexOf('side') > -1,
+                   afterBodySite: LOG_COLS.indexOf('side') === LOG_COLS.indexOf('body_site') + 1 } }
+    catch (e) { return { inCols: false } } })()`)
+  check('side is a case-log column', !!sideCol && sideCol.inCols, JSON.stringify(sideCol))
+  await ctx4.close()
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
   const served = await (await fetch(APP)).text()

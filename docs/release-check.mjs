@@ -501,6 +501,7 @@ const main = async () => {
   await pg3.waitForTimeout(400)
 
   for (const [sel, label] of [['#tabFindings', 'findings'], ['#tabGrading', 'grading'],
+                              ['#tabHealing', 'healing'],
                               ['#tabTrain', 'study team'], ['#tabData', 'dashboard']]) {
     try { await pg3.click(sel) } catch (e) { continue }
     await pg3.waitForTimeout(700)
@@ -606,6 +607,76 @@ const main = async () => {
     catch (e) { return { inCols: false } } })()`)
   check('side is a case-log column', !!sideCol && sideCol.inCols, JSON.stringify(sideCol))
   await ctx4.close()
+
+  /* ── D4. healing progress ────────────────────────────────────────────
+     The gates are the feature. A healing percentage computed from two photographs taken at
+     different camera distances is not a weak measurement, it is a meaningless one, so what is
+     checked here is mostly what the app REFUSES to say. healCompare is exercised directly
+     because it is the arithmetic; the screen is then checked for the sentence a reader acts on. */
+  const ctx5 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
+  const pg5 = await ctx5.newPage()
+  await pg5.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pg5.waitForTimeout(1800)
+  try {
+    if (await pg5.isVisible('#ack1')) { await pg5.check('#ack1'); await pg5.check('#ack2') }
+    if (await pg5.isVisible('#enter')) {
+      await pg5.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pg5.click('#enter')
+    }
+  } catch (e) { /* reported by the checks below */ }
+  await pg5.waitForTimeout(1200)
+
+  check('the healing tab is reachable without the study-team passcode',
+        await pg5.isVisible('#tabHealing'))
+
+  const gates = await pg5.evaluate(`(() => {
+    if (typeof healCompare !== 'function') return null
+    const M = o => Object.assign({ area_state:'measured', area_cm2:10, photo_date:'2026-01-01',
+                                   tissue:{gran:.4,slough:.4,necro:.2} }, o)
+    return {
+      noScale:  healCompare(M({ area_state:'no_scale', area_cm2:null }), M({ photo_date:'2026-01-29' })),
+      sparse:   healCompare(M({ area_state:'sparse' }),  M({ photo_date:'2026-01-29' })),
+      backwards:healCompare(M({ photo_date:'2026-02-01' }), M({ photo_date:'2026-01-01' })),
+      halved:   healCompare(M({}), M({ area_cm2:5,   photo_date:'2026-01-29' })),
+      tiny:     healCompare(M({}), M({ area_cm2:9.2, photo_date:'2026-01-29' })),
+      grew:     healCompare(M({}), M({ area_cm2:14,  photo_date:'2026-01-29' })),
+      shortGap: healCompare(M({}), M({ area_cm2:5,   photo_date:'2026-01-04' })),
+      earlyWarn:healCompare(M({ area_state:'no_scale', area_cm2:null }), null)
+    }
+  })()`)
+
+  check('no ruler scale on a photograph means no healing measurement',
+        !!gates && gates.noScale.ok === false && /ruler scale/.test(gates.noScale.why),
+        gates ? gates.noScale.why : 'healCompare not found')
+  check('an outline too small to measure means no healing measurement',
+        !!gates && gates.sparse.ok === false)
+  check('the later photograph must be dated after the earlier one',
+        !!gates && gates.backwards.ok === false)
+  check('half the area gone in four weeks reads as on track',
+        !!gates && gates.halved.ok && Math.round(gates.halved.par) === 50
+                && gates.halved.benchmark === 'on' && gates.halved.noise === false)
+  check('a change below the noise floor is not reported as progress',
+        !!gates && gates.tiny.ok && gates.tiny.noise === true,
+        gates ? 'par ' + gates.tiny.par.toFixed(1) : '')
+  check('a wound that grew reports a negative reduction',
+        !!gates && gates.grew.ok && gates.grew.par < 0)
+  check('a short interval is not read against the four-week benchmark',
+        !!gates && gates.shortGap.ok && gates.shortGap.benchmark === null,
+        gates ? 'days ' + gates.shortGap.days : '')
+  /* The warning has to arrive with the FIRST capture. After the second photograph exists the
+     first can never be given a ruler, so a late warning is no warning. */
+  check('a missing ruler is reported on the first capture, not the second',
+        !!gates && gates.earlyWarn.ok === false && /cannot be added later/.test(gates.earlyWarn.why),
+        gates ? gates.earlyWarn.why : '')
+
+  await pg5.click('#tabHealing')
+  await pg5.waitForTimeout(700)
+  const healText = await pg5.evaluate(`(() => (document.getElementById('tab-healing') || {}).innerText || '')()`)
+  check('the healing screen says a photograph cannot be given a scale afterwards',
+        /never be given one/.test(healText), healText.slice(0, 110).replace(/\s+/g, ' '))
+  check('the healing screen does not headline a tissue percentage',
+        !/granulation increase|slough reduc/i.test(healText))
+  await ctx5.close()
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
   const served = await (await fetch(APP)).text()

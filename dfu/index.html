@@ -384,6 +384,24 @@ ol.guide b{color:var(--navy)}
    did not. The page overflow measured alongside it was the header's lock pill, a
    separate fault on every tab in study mode, fixed in the `header .wrap` rule. The
    table never contributed to it, because this wrapper already clipped it. */
+.healslots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media (max-width:560px){.healslots{grid-template-columns:1fr}}
+.healcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
+.healcard.warn{border-color:#d97706;background:#fffbf4}
+.healhd{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.healname{font-family:var(--mono);font-size:11.5px;color:var(--navy);margin:4px 0 8px;word-break:break-all}
+.healnum{font-size:26px;font-weight:700;color:var(--navy);margin-top:8px;font-variant-numeric:tabular-nums}
+.healstate{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.healcard.warn .healstate{color:#b45309;font-weight:600}
+.healtis{font-size:11px;color:var(--faint);font-family:var(--mono);margin-bottom:8px}
+.healempty{font-size:12.5px;color:var(--faint);margin:10px 0}
+.healout{border-radius:10px;padding:14px 16px;margin-top:14px;background:var(--slate-soft);border:1px solid var(--rule)}
+.healout.good{background:#e9f6ef;border-color:#9ed3b5}
+.healout.bad{background:#fdecec;border-color:#e8a8a8}
+.healout.flat{background:#f6f4ee;border-color:#ddd5c2}
+.healout.none{background:var(--slate-soft)}
+.healout b{font-size:19px;color:var(--navy)}
+.healsub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px}
 .rmxwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%}
 .rmx{min-width:500px}
 .rmx th,.rmx td{padding:5px 4px}
@@ -852,6 +870,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <button class="on" data-tab="findings" id="tabFindings">Findings</button>
     <button data-tab="grading" id="tabGrading">Grading</button>
     <button data-tab="train" id="tabTrain">Study team <span class="lock" id="tabLock">&#9679;</span></button>
+    <button data-tab="healing" id="tabHealing">Healing</button>
     <button data-tab="data" id="tabData">Dashboard <span class="lock" id="tabLock2">&#9679;</span></button>
   </nav>
 </header>
@@ -1139,6 +1158,43 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 </div>
 
 <!-- ═══════════════════════════ GRADING TAB ═══════════════════════════ -->
+<div id="tab-healing" class="hidden">
+  <section class="card">
+    <div class="step"><span class="n">H</span><h3>Healing progress</h3>
+      <span class="hint">two dated photographs</span></div>
+
+    <p class="small" id="healHow"></p>
+
+    <div class="healslots">
+      <div class="healslot" id="healSlotA"></div>
+      <div class="healslot" id="healSlotB"></div>
+    </div>
+
+    <div id="healVerdict"></div>
+
+    <details id="healCtx"><summary>Context for this comparison <span class="cnt" id="healCtxCnt"></span></summary>
+      <p class="small">None of this is used in the calculation. It is recorded so the change can
+        later be read against what was on the wound and what was working against it.</p>
+      <div class="grid2">
+        <div class="field"><label>Dressing in use</label><select id="healDress"></select></div>
+        <div class="field"><label>HbA1c <em class="opt">optional</em></label>
+          <input id="healA1c" type="number" step="0.1" min="3" max="20" placeholder="%"></div>
+        <div class="field"><label>Date of that HbA1c</label><input id="healA1cDate" type="date"></div>
+      </div>
+      <span class="lab" style="margin-top:6px">What may be holding this wound back
+        <em>tick all that apply</em></span>
+      <div class="chips" id="healFactors"></div>
+    </details>
+
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-primary" id="healSave">Save this comparison</button>
+      <button class="btn btn-ghost btn-sm" id="healExport">Export healing CSV</button>
+      <button class="btn btn-ghost btn-sm" id="healClear">Clear both</button>
+    </div>
+    <div id="healSaved" class="small" style="margin-top:8px;color:var(--muted)"></div>
+  </section>
+</div>
+
 <div id="tab-grading" class="hidden">
   <section class="card hidden" id="gradeCard">
     <div class="step"><span class="n">3</span><h3>Grading and antibiotic</h3>
@@ -1969,6 +2025,7 @@ function openTab(name){
   const pane = PANE[name] || name;
   TABS.forEach(t => { const el = $('tab-' + t); if (el) el.classList.toggle('hidden', t !== pane); });
   if (name === 'data' && typeof renderDashboard === 'function'){ renderDashboard(); renderAttrBox(); }
+  if (name === 'healing' && typeof renderHealing === 'function') renderHealing();
   /* The grading pane reads the same answers as the findings pane, so it is rebuilt on arrival
      rather than left showing whatever was true when the photograph was first analysed. */
   if (name === 'grading' && typeof renderDecide === 'function' && typeof currentImg !== 'undefined' && currentImg)
@@ -1999,8 +2056,8 @@ $('modeBarLock') && ($('modeBarLock').onclick = leaveStudyMode);
 
 /* Two assessment tabs, ONE assessment pane. Two panes would be two copies of the same markup
    to fix twice and drift apart; the tab chooses how much of the one pane is shown. */
-const TABS = ['findings', 'grading', 'train', 'data'];
-const PANE = { findings: 'findings', grading: 'grading', train: 'train', data: 'data' };
+const TABS = ['findings', 'grading', 'healing', 'train', 'data'];
+const PANE = { findings: 'findings', grading: 'grading', healing: 'healing', train: 'train', data: 'data' };
 /* Technical detail used to be a tab of its own, "Assess (full)". With the audience settled as
    clinicians, a whole tab to say the same thing twice stopped earning its place: it is a
    SWITCH now, shown only to the study team, over whichever clinical tab you are on. Everything
@@ -2018,7 +2075,7 @@ function setDetail(on){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   /* The two clinical panes are open; the study team's two sit behind the switch. */
-  if (b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && !studyMode){
+  if (b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && !studyMode){
     $('passGate').classList.remove('hidden');
     setTimeout(() => $('passInput').focus(), 50);
     return;
@@ -4319,7 +4376,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-07 \u00b7 v11.21';
+const BUILD = '2026-12-07 \u00b7 v11.22';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');
@@ -5498,6 +5555,274 @@ function renderPending(){
     if (row) row.scrollIntoView({ behavior:'smooth', block:'center' });
   });
 }
+
+/* ══════════════════════════ healing progress ══════════════════════════
+   WHY PERCENTAGE AREA REDUCTION AND NOT THE TISSUE PERCENTAGES. Granulation and slough are
+   proportions OF THE WOUND BED, and a proportion cannot show healing: a wound that halves in
+   area with an unchanged tissue mix reads as zero improvement, and granulation can rise while
+   the wound grows. Area reduction is the established surrogate — Sheehan 2003 found ≥50 % at
+   four weeks predicts healing at twelve. Tissue change is shown underneath, as description.
+
+   WHY THE MEASUREMENT IS CAPTURED FROM THE ANALYSIS RATHER THAN RE-SEGMENTED HERE. The
+   segmenter and the ruler are bound to one viewer. A second copy of the ruler here would be a
+   second copy of its bugs, and the grader has to set a ruler on each photograph in any case.
+   So each photograph is analysed normally and then captured into a slot.
+
+   WHY NOT THE CASE LOG. A case-log row is written in step B with the model deliberately NOT
+   run, so that a grader is not anchored by the app's answer. Writing app measurements into
+   those rows would contaminate the one thing they are for. Healing keeps its own store. */
+const HEAL_KEY = 'wv_healing_v1';
+const HEAL_SLOT_KEY = 'wv_healing_slots_v1';
+
+const DRESSINGS = ['Not recorded', 'Saline gauze', 'Hydrocolloid', 'Hydrogel', 'Alginate',
+                   'Foam', 'Silver dressing', 'Iodine (povidone/cadexomer)', 'Honey',
+                   'Negative pressure (NPWT)', 'Collagen', 'Other'];
+
+const HEAL_FACTORS = [
+  ['Perfusion and pressure', [['ischaemia','Ischaemia or absent pulses'],
+                              ['offloading','Offloading not achieved'],
+                              ['oedema','Oedema']]],
+  ['Infection and tissue',   [['infection','Ongoing infection'],
+                              ['osteo','Osteomyelitis'],
+                              ['biofilm','Slough or biofilm persisting'],
+                              ['necrosis','Necrotic tissue not debrided']]],
+  ['Patient factors',        [['glycaemia','Poor glycaemic control'],
+                              ['nutrition','Poor nutrition or low albumin'],
+                              ['smoking','Smoking'],
+                              ['renal','Renal impairment'],
+                              ['adherence','Dressing or offloading adherence']]]
+];
+
+/* PROVISIONAL, and labelled as such on screen. Segmentation Dice is 0.848, which implies
+   boundary disagreement worth something like 10–15 % of area — but that is an inference, and
+   this app does not print inferred numbers as measured ones. Twenty per cent is deliberately
+   conservative: suppressing a real change costs less than reporting noise as progress.
+   docs/healing-progress-spec.md §6 specifies the test–retest that replaces it with a measured
+   repeatability coefficient. */
+const HEAL_NOISE_PCT = 20;
+
+const loadHealSlots = () => { try { return JSON.parse(localStorage.getItem(HEAL_SLOT_KEY) || '{}'); } catch(e){ return {}; } };
+const saveHealSlots = o => { try { localStorage.setItem(HEAL_SLOT_KEY, JSON.stringify(o)); } catch(e){} };
+const loadHealing = () => { try { return JSON.parse(localStorage.getItem(HEAL_KEY) || '[]'); } catch(e){ return []; } };
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* Everything the comparison needs from the photograph on screen, and nothing that would let it
+   be reconstructed: no pixels, no thumbnail. */
+function captureHealSlot(which){
+  if (!currentImg || !lastSeg) { toast('Analyse a photograph first'); return; }
+  const k = VIEW / SEG;
+  const measured = !!pxPerCm && lastSeg.found && !(lastTissue && lastTissue.sparse);
+  const slots = loadHealSlots();
+  slots[which] = {
+    image: currentName || '',
+    photo_date: (slots[which] && slots[which].photo_date) || today(),
+    captured: new Date().toISOString(),
+    found: !!lastSeg.found,
+    px_per_cm: pxPerCm || null,
+    area_cm2: pxPerCm && lastSeg.found ? lastSeg.sizePx * k * k / (pxPerCm * pxPerCm) : null,
+    diam_cm:  pxPerCm && lastSeg.found ? lastSeg.diamPx * k / pxPerCm : null,
+    area_frac: lastSeg.areaFrac ?? null,
+    sparse: !!(lastTissue && lastTissue.sparse),
+    tissue: (lastTissue && !lastTissue.sparse && lastTissue.frac) ? lastTissue.frac : null,
+    area_state: !lastSeg.found ? 'no_wound' : !pxPerCm ? 'no_scale'
+                : (lastTissue && lastTissue.sparse) ? 'sparse' : 'measured',
+    app_build: BUILD, model_sha: (segMetrics && segMetrics.weights_sha256) || ''
+  };
+  saveHealSlots(slots);
+  renderHealing();
+  toast(which === 'a' ? 'Captured as the earlier photograph' : 'Captured as the later photograph');
+}
+
+/* The arithmetic, and every reason it may refuse to answer. Kept apart from the drawing so it
+   can be read, and tested, on its own. */
+function healCompare(a, b){
+  const bad = s => s.area_state !== 'measured';
+  /* Warn about an unmeasurable capture AS SOON AS IT IS MADE, not once both are in. Saying it
+     after the second photograph exists is useless: the first can never be given a ruler, so by
+     then the comparison is already lost. The check for a missing slot therefore comes second. */
+  const early = [a, b].filter(Boolean).filter(bad);
+  if (early.length && (!a || !b))
+    return { ok: false, why: 'That photograph cannot be measured: '
+      + (early[0].area_state === 'no_scale'
+          ? 'no ruler scale was set on it, and one cannot be added later — re-photograph it with a ruler in the frame'
+          : early[0].area_state === 'no_wound' ? 'no wound was outlined in it'
+          : 'its outline was too small to measure reliably') + '.' };
+  if (!a || !b) return { ok: false, why: 'Capture both photographs.' };
+  if (bad(a) || bad(b)){
+    const reason = s => s.area_state === 'no_scale'
+        ? 'no ruler scale was set on it'
+        : s.area_state === 'no_wound' ? 'no wound was outlined in it'
+        : 'its outline was too small to measure reliably';
+    const parts = [];
+    if (bad(a)) parts.push('the earlier photograph — ' + reason(a));
+    if (bad(b)) parts.push('the later photograph — ' + reason(b));
+    return { ok: false, why: 'Area cannot be compared: ' + parts.join('; ') + '.',
+             fatal: bad(a) && a.area_state === 'no_scale' || bad(b) && b.area_state === 'no_scale' };
+  }
+  const days = Math.round((new Date(b.photo_date) - new Date(a.photo_date)) / 86400000);
+  if (!isFinite(days)) return { ok: false, why: 'Both photographs need a date.' };
+  if (days <= 0) return { ok: false, why: 'The later photograph must be dated after the earlier one.' };
+  const par = (a.area_cm2 - b.area_cm2) / a.area_cm2 * 100;
+  return { ok: true, days, par, a: a.area_cm2, b: b.area_cm2,
+           noise: Math.abs(par) < HEAL_NOISE_PCT,
+           /* The four-week benchmark is a four-week benchmark. Reading a 9-day interval against
+              it would invent a trajectory the measurement cannot support. */
+           benchmark: days >= 21 && days <= 42 ? (par >= 50 ? 'on' : 'off') : null };
+}
+
+function renderHealing(){
+  const el = $('healHow'); if (!el) return;
+  const slots = loadHealSlots(), a = slots.a || null, b = slots.b || null;
+
+  el.innerHTML = `Analyse a photograph on <b>Findings</b> and <b>set a scale with the ruler</b>,
+    then capture it here as the earlier or the later image. Without a ruler on <i>both</i>, the
+    area cannot be compared — and a photograph already taken can never be given one, because
+    this app keeps no images.`;
+
+  const slotHtml = (s, which, label) => {
+    const warn = s && s.area_state !== 'measured';
+    const state = !s ? '' : s.area_state === 'measured' ? 'measured'
+      : s.area_state === 'no_scale' ? 'no ruler scale — area not comparable'
+      : s.area_state === 'no_wound' ? 'no wound outlined' : 'outline too small to measure';
+    return `<div class="healcard${warn ? ' warn' : ''}">
+      <div class="healhd">${label}</div>
+      ${s ? `<div class="healname">${s.image}</div>
+        <div class="field"><label>Date of this photograph</label>
+          <input type="date" value="${s.photo_date}" data-heal-date="${which}"></div>
+        <div class="healnum">${s.area_cm2 !== null ? s.area_cm2.toFixed(2) + ' cm²' : '—'}</div>
+        <div class="healstate">${state}</div>
+        ${s.tissue ? `<div class="healtis">granulation ${Math.round(s.tissue.gran*100)} % ·
+             slough ${Math.round(s.tissue.slough*100)} % · necrosis ${Math.round(s.tissue.necro*100)} %</div>` : ''}`
+      : `<div class="healempty">Nothing captured yet.</div>`}
+      <button class="btn btn-ghost btn-sm" data-heal-cap="${which}">
+        ${s ? 'Replace with the photograph now in Analysis' : 'Use the photograph now in Analysis'}</button>
+    </div>`;
+  };
+  $('healSlotA').innerHTML = slotHtml(a, 'a', 'Earlier photograph');
+  $('healSlotB').innerHTML = slotHtml(b, 'b', 'Later photograph');
+
+  const r = healCompare(a, b);
+  const v = $('healVerdict');
+  if (!r.ok){
+    v.innerHTML = `<div class="healout none"><b>No healing measurement.</b> ${r.why}</div>`;
+  } else {
+    const dir = r.par >= 0 ? 'smaller' : 'larger';
+    const head = r.noise
+      ? `<b>Change is within measurement error.</b>`
+      : `<b>${Math.abs(r.par).toFixed(0)} % ${dir}</b>`;
+    const bench = r.benchmark === 'on'
+        ? `<p class="small"><b>On track.</b> At least half the area has gone by four weeks, which is
+           the point at which that has been shown to predict healing by twelve.</p>`
+      : r.benchmark === 'off'
+        ? `<p class="small"><b>Behind the four-week benchmark.</b> Less than half the area has gone.
+           That is the signal to re-examine the wound, not a prediction about it.</p>`
+        : `<p class="small">The four-week benchmark is not applied to an interval of ${r.days} day${r.days===1?'':'s'};
+           it is a four-week figure and a shorter or longer gap cannot be read against it.</p>`;
+    const t = (a.tissue && b.tissue)
+      ? `<p class="small"><b>Tissue in the bed</b>, as description only — these are proportions of the
+         bed, so they do not measure healing. Granulation ${Math.round(a.tissue.gran*100)} →
+         ${Math.round(b.tissue.gran*100)} %, slough ${Math.round(a.tissue.slough*100)} →
+         ${Math.round(b.tissue.slough*100)} %, necrosis ${Math.round(a.tissue.necro*100)} →
+         ${Math.round(b.tissue.necro*100)} %. The slough figure is the weakest the tissue model
+         produces and should not be quoted on its own.</p>` : '';
+    v.innerHTML = `<div class="healout ${r.noise ? 'flat' : r.par >= 0 ? 'good' : 'bad'}">
+        ${head}
+        <div class="healsub">${r.a.toFixed(2)} cm² → ${r.b.toFixed(2)} cm² over ${r.days} day${r.days===1?'':'s'}</div>
+      </div>
+      ${r.noise ? `<p class="small">Below ${HEAL_NOISE_PCT} %, a difference cannot be told apart from the
+         outline moving between two photographs. That threshold is <b>provisional</b> until the
+         test–retest in <code>docs/healing-progress-spec.md</code> measures the real one.</p>` : bench}
+      ${t}`;
+  }
+
+  /* Built inline rather than with drop(), which is a local helper inside the labelling
+     renderer and not in scope here. */
+  const dsel = $('healDress'), dcur = (slots.ctx || {}).dressing || '';
+  dsel.innerHTML = '<option value="">\u2014 not recorded</option>'
+    + DRESSINGS.filter(x => x !== 'Not recorded')
+        .map(x => `<option value="${x}"${dcur === x ? ' selected' : ''}>${x}</option>`).join('');
+  dsel.onchange = () => {
+    const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { dressing: dsel.value }); saveHealSlots(o);
+    renderHealing();
+  };
+  tagPicker('healFactors', HEAL_FACTORS, ((slots.ctx || {}).factors) || [], vals => {
+    const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { factors: vals }); saveHealSlots(o);
+    renderHealing();
+  }, 'Add a factor…');
+  $('healA1c').value = (slots.ctx || {}).hba1c || '';
+  $('healA1cDate').value = (slots.ctx || {}).hba1c_date || '';
+  const nctx = ((slots.ctx || {}).factors || []).length + ((slots.ctx || {}).dressing ? 1 : 0)
+             + ((slots.ctx || {}).hba1c ? 1 : 0);
+  $('healCtxCnt').textContent = nctx ? nctx + ' filled' : '';
+
+  $('healSlotA').querySelectorAll('[data-heal-cap],[data-heal-date]').forEach(wire);
+  $('healSlotB').querySelectorAll('[data-heal-cap],[data-heal-date]').forEach(wire);
+  function wire(n){
+    if (n.dataset.healCap) n.onclick = () => captureHealSlot(n.dataset.healCap);
+    if (n.dataset.healDate) n.onchange = () => {
+      const o = loadHealSlots();
+      if (o[n.dataset.healDate]) { o[n.dataset.healDate].photo_date = n.value; saveHealSlots(o); renderHealing(); }
+    };
+  }
+  const saved = loadHealing();
+  $('healSaved').textContent = saved.length
+    ? `${saved.length} comparison${saved.length === 1 ? '' : 's'} saved in this browser.`
+    : 'Nothing saved yet.';
+}
+
+$('healA1c') && ($('healA1c').onchange = () => {
+  const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { hba1c: $('healA1c').value }); saveHealSlots(o);
+});
+$('healA1cDate') && ($('healA1cDate').onchange = () => {
+  const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { hba1c_date: $('healA1cDate').value }); saveHealSlots(o);
+});
+$('healClear') && ($('healClear').onclick = () => {
+  if (!confirm('Clear both captured photographs? The saved comparisons are kept.')) return;
+  const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o); renderHealing();
+});
+$('healSave') && ($('healSave').onclick = () => {
+  const slots = loadHealSlots(), a = slots.a, b = slots.b, ctx = slots.ctx || {};
+  const r = healCompare(a, b);
+  /* A comparison with no measurement is still worth keeping: it is a visit that happened, and
+     the reason it could not be measured is itself the record. */
+  if (!a || !b) return toast('Capture both photographs first');
+  const rows = loadHealing();
+  rows.unshift({
+    id: 'H|' + Date.now(), saved: new Date().toISOString(), app_build: BUILD,
+    image_before: a.image, image_after: b.image,
+    date_before: a.photo_date, date_after: b.photo_date,
+    days: r.ok ? r.days : null,
+    area_before_cm2: a.area_cm2, area_after_cm2: b.area_cm2,
+    px_per_cm_before: a.px_per_cm, px_per_cm_after: b.px_per_cm,
+    area_state_before: a.area_state, area_state_after: b.area_state,
+    par_pct: r.ok ? +r.par.toFixed(1) : null,
+    within_error: r.ok ? r.noise : null,
+    noise_threshold_pct: HEAL_NOISE_PCT,
+    tissue_before: a.tissue, tissue_after: b.tissue,
+    dressing: ctx.dressing || '', factors: (ctx.factors || []).join('; '),
+    hba1c: ctx.hba1c || '', hba1c_date: ctx.hba1c_date || ''
+  });
+  try { localStorage.setItem(HEAL_KEY, JSON.stringify(rows)); } catch(e){ return toast('Could not save'); }
+  renderHealing();
+  toast(r.ok ? 'Comparison saved' : 'Saved, with the reason it could not be measured');
+});
+$('healExport') && ($('healExport').onclick = () => {
+  const rows = loadHealing();
+  if (!rows.length) return toast('Nothing to export');
+  const cols = ['id','saved','app_build','image_before','image_after','date_before','date_after','days',
+                'area_before_cm2','area_after_cm2','px_per_cm_before','px_per_cm_after',
+                'area_state_before','area_state_after','par_pct','within_error','noise_threshold_pct',
+                'tissue_before','tissue_after','dressing','factors','hba1c','hba1c_date'];
+  const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => {
+    const v = r[c]; const t = v && typeof v === 'object' ? JSON.stringify(v) : (v ?? '');
+    return /[",\n]/.test(String(t)) ? '"' + String(t).replace(/"/g, '""') + '"' : String(t);
+  }).join(','))).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'wound-vision-healing.csv'; a.click();
+  toast('Healing CSV exported');
+});
 
 /* ── per-class readiness ──────────────────────────────────────────────────────
    EVERY CLASS HAS ITS OWN REFERENCE STANDARD, and the column says which. Culture confirms

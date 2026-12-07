@@ -16,7 +16,7 @@ Deep Learning Healthcare Project, Hospital Tengku Permaisuri Norashikin
 > Nothing in the labelling changes. The three signs are defined, ticked and logged separately,
 > exactly as this guide sets out, including abscess as a *likelihood* rather than a sighting.
 > Only the training target is pooled, and only until the per-sign counts exist. The reasoning
-> and the arithmetic are in section 4b of `docs/handover-2026-11-15.md`.
+> and the arithmetic are in section 4b of `docs/handover-2026-12-07.md`.
 
 ## What a findings head is, and why it exists
 

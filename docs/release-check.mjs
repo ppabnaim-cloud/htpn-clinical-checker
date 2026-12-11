@@ -455,6 +455,29 @@ const main = async () => {
       return { index: cards.indexOf(own), total: cards.length,
                cardTop: Math.round(own.getBoundingClientRect().top), maxTop: Math.max(...tops) }
     })()`)
+    /* The usage card. Its figures are honest only as long as its wording is, so what is
+       checked is the wording as much as the numbers: a tile labelled "users" on a store that
+       can only see one browser is the single way this card could mislead a reader. */
+    const useTxt = await pg2.evaluate(`(document.getElementById('useCard') || {}).innerText || ''`)
+    const useLabels = await pg2.evaluate(
+      `[...document.querySelectorAll('#useCard .tile .k, #useCard .tile .s')].map(e => e.textContent).join(' | ')`)
+    check('the usage card says it counts this browser, not people', /counts this browser, not people/i.test(useTxt))
+    check('the usage card says there is no server', /no server/i.test(useTxt))
+    check('no usage tile claims to count users or people', !/\busers?\b|\bpeople\b/i.test(useLabels),
+          useLabels.match(/.{0,30}(users?|people).{0,30}/i)?.[0] || useLabels.slice(0, 60))
+    check('the usage card counts each tab separately',
+          /Findings opened/.test(useTxt) && /Grading opened/.test(useTxt) && /Healing opened/.test(useTxt))
+    check('the usage card counts uploads apart from demo images',
+          /Photographs uploaded/.test(useTxt) && /Demo images used/.test(useTxt))
+    check('the usage card counts completed analyses and gradings',
+          /Analyses completed/.test(useTxt) && /Gradings recorded/.test(useTxt))
+    /* One store, not two. A second usage tally beside the first is the defect this file has
+       already seen with the culture counts: two numbers for one question, free to disagree. */
+    check('there is one usage store, not two',
+          await pg2.evaluate(`!localStorage.getItem('wv_use_v1') && typeof USE_KEY === 'string'`))
+    check('the same figure is not printed in two cards',
+          !/Sittings on this device/.test(await pg2.evaluate(`(document.getElementById('dashTiles')||{}).innerText||''`)))
+
     check('the case log is the last card on the dashboard',
           !!logPos && logPos.index === logPos.total - 1 && logPos.cardTop >= logPos.maxTop - 1,
           logPos ? `it is ${logPos.index + 1} of ${logPos.total} visible, top ${logPos.cardTop}px, lowest ${logPos.maxTop}px`

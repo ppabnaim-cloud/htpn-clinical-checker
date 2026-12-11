@@ -1761,6 +1761,31 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   </section>
 
   <!-- ─── DIABETIC FOOT ULCER ─────────────────────────────────────────────── -->
+  <!-- Use of the app. Deliberately below the two readiness cards: it answers "is the tool
+       being picked up", which matters to the study but is not what decides the next clinic.
+       Every figure on it is this device's own, which the card states before it states a
+       number — the alternative is a tile labelled "users" that silently means "browsers". -->
+  <section class="card tight" id="useCard">
+    <div class="step"><span class="n">&#9719;</span><h3>Use of the app</h3>
+      <span class="hint"><b class="arm-name">&mdash;</b> &middot; this device only</span>
+      <div style="margin-left:auto"><button class="btn btn-ghost btn-sm" id="useCopy">Copy this device's line</button></div></div>
+    <div class="note" style="margin-bottom:11px"><b>This counts this browser, not people.</b>
+      The app has no server, so there is nowhere a count of users could live. The figures below
+      were written on this device and have never left it: two graders sharing one tablet appear
+      here as one, and one grader using a phone and a laptop appears as two. Clearing this
+      browser's site data clears them, as it clears the case log. To find out how many of the
+      study team actually use the app, each device has to send its own line — that is what the
+      copy button is for.</div>
+    <div class="tiles" id="useTiles"></div>
+    <div class="tiles" id="useWork" style="margin-top:10px"></div>
+    <p class="small" id="useSum" style="margin:10px 0 0;color:var(--muted)"></p>
+    <p class="small" style="margin:7px 0 0;color:var(--faint)">What is kept is running totals,
+      the number of separate days the app has been used on, and the first and last time it was
+      opened. No file names, no photographs, no record of which image was which, and no account
+      of the order things were done in. Tab counts are taps on the tab itself, so the tab the
+      app opens on at each visit is not counted as one.</p>
+  </section>
+
   <div data-arm="dfu">
     <section class="card">
       <div class="step"><span class="n">▤</span><h3>Grading · Wagner and Texas</h3><span class="hint">what the model can learn</span></div>
@@ -2125,6 +2150,11 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
      and the copy drifted: after detail stopped being a tab it was still calling
      setDetail(tabName), passing a string to something that now takes a boolean, so every tab
      click turned technical detail ON. */
+  /* Counted on the TAP, not inside openTab(). openTab() is also how the app returns to
+     Findings when study mode is left and when a training run finishes, and how the passcode
+     dialog drops you on Study team — none of which is anyone choosing a tab. Counting there
+     would quietly add a Findings visit to every training run. */
+  bumpUse('tab.' + b.dataset.tab);
   openTab(b.dataset.tab);
   if (PANE[b.dataset.tab] === 'findings') renderAssessJourney();
 });
@@ -2379,9 +2409,13 @@ async function fileToImage(file, name){
     img.src = url;
   }
 }
-$('camInput').onchange = e => e.target.files[0] && fileToImage(e.target.files[0], 'camera capture');
-$('fileInput').onchange = e => e.target.files[0] && fileToImage(e.target.files[0], e.target.files[0].name);
+$('camInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); fileToImage(e.target.files[0], 'camera capture'); } };
+$('fileInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); fileToImage(e.target.files[0], e.target.files[0].name); } };
+/* A demo image is counted apart from a real photograph. Someone tapping the samples is
+   looking at the app; someone uploading a ward photograph is using it, and a usage figure
+   that adds the two together cannot tell a demonstration from a clinic. */
 document.querySelectorAll('.sample').forEach(b => b.onclick = () => {
+  bumpUse('demo');
   const img = new Image(); img.onload = () => useImage(img, b.dataset.name); img.src = b.dataset.src;
 });
 
@@ -2736,6 +2770,9 @@ function showResults(){
   renderClass();
   fillClassReadout();
   renderDecide();
+  /* At the END of the function, so it counts analyses that FINISHED. Counting at the start
+     would count every attempt, including the ones that threw before a result existed. */
+  bumpUse('analysis');
 }
 function fillClassReadout(){
   const twoHead = active.kind === 'demo';
@@ -4417,7 +4454,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.28';
+const BUILD = '2026-12-11 \u00b7 v11.29';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');
@@ -5386,6 +5423,104 @@ $('occBtn') && ($('occBtn').onclick = async () => {
   } finally { btn.disabled = false; btn.textContent = 'Run occlusion test'; }
 });
 
+/* ═══════════════════════════ how the app gets used ═══════════════════════════ */
+/* These counters do NOT count people, and the card that shows them says so in those words.
+   There is no server: the tally is one row in this browser's localStorage, written on the
+   device that did the work and never sent anywhere. So two graders sharing a ward tablet are
+   one device, and one grader on a phone and a laptop is two. "Users" is the number this kind
+   of counter is usually labelled with, and it would be wrong here in both directions.
+
+   Nothing identifying is kept — no file names, no times of day, no sequence of what was done.
+   Only running totals, the first and last date of use, and the number of distinct days. The
+   figures survive a reload and die with the browser's site data, exactly like the case log.
+
+   To answer the real question — how many of the study team actually use it — each device has
+   to report its own line, which is what the copy button is for. */
+/* These counters go INTO the store the app already keeps (USE_KEY / noteUse(), further down),
+   not into a second one beside it. A second usage store would have been a second answer to the
+   same question, free to disagree with the first — which is the defect this file has already
+   been bitten by twice, with the culture counts and with "cases logged". */
+const saveUse = u => { try { localStorage.setItem(USE_KEY, JSON.stringify(u)); } catch(e){} };
+/* Counts kept per arm, because a diabetic foot ulcer session and a pressure injury session are
+   different studies and pooling their usage would answer neither. */
+function bumpUse(ev, n){
+  const u = loadUse(), d = today();
+  u.ev = u.ev || {};
+  const key = (typeof ARM !== 'undefined' ? ARM : 'dfu') + '.' + ev;
+  u.ev[key] = (u.ev[key] || 0) + (n == null ? 1 : n);
+  /* Full timestamps, in the same format noteUse() writes. Writing a date here and a timestamp
+     there left one field in two formats depending on which ran last, and the copy line then
+     reported first_use and last_use in different shapes. */
+  const now = new Date().toISOString();
+  u.first = u.first || now;
+  u.last = now;
+  if (u.lastDay !== d){ u.days = (u.days || 0) + 1; u.lastDay = d; }
+  saveUse(u);
+  /* Redraw only if the card is actually on screen, so a tick in step B does not rebuild the
+     dashboard on every keystroke. */
+  const tab = $('tab-data');
+  if (tab && !tab.classList.contains('hidden') && typeof renderUse === 'function') renderUse();
+}
+const useCount = (u, ev) => (u.ev || {})[(typeof ARM !== 'undefined' ? ARM : 'dfu') + '.' + ev] || 0;
+
+/* One row per device, tab-separated, for pooling by hand. Deliberately the same shape as the
+   tiles above it so a reader can check one against the other. */
+const USE_COLS = [
+  ['sittings', 'Sittings'], ['days', 'Days used'],
+  ['tab.findings', 'Findings opened'], ['tab.grading', 'Grading opened'],
+  ['tab.healing', 'Healing opened'], ['tab.train', 'Study team opened'],
+  ['tab.data', 'Dashboard opened'],
+  ['upload', 'Photographs uploaded'], ['demo', 'Demo images used'],
+  ['analysis', 'Analyses completed'], ['grade', 'Gradings recorded'],
+  ['heal.capture', 'Healing photographs captured'], ['heal.compare', 'Healing comparisons produced']
+];
+function useRowTsv(){
+  const u = loadUse();
+  const head = ['arm', 'first_use', 'last_use'].concat(USE_COLS.map(c => c[0]));
+  const vals = [(typeof ARM !== 'undefined' ? ARM : 'dfu'), u.first || '', u.last || '']
+    .concat(USE_COLS.map(c => c[0] === 'days' ? (u.days || 0)
+                             : c[0] === 'sittings' ? (u.sittings || 0) : useCount(u, c[0])));
+  return head.join('\t') + '\n' + vals.join('\t');
+}
+
+function renderUse(){
+  const el = $('useTiles'); if (!el) return;
+  const u = loadUse();
+  const tile = (v, k, sub) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div>`
+                            + (sub ? `<div class="s">${sub}</div>` : '') + `</div>`;
+  const n = ev => useCount(u, ev);
+  /* Counted from the case log, so it is the one figure here that is NOT limited to this
+     device: every row carries the device that wrote it, so an imported CSV, or a Sheet pulled
+     back in, brings its devices with it. It is the nearest thing the app has to a count of
+     people, and it still is not one — it counts devices that produced data. */
+  const devices = new Set(loadLog().map(r => r.device).filter(Boolean)).size;
+  el.innerHTML = [
+    tile(u.days || 0, 'Days used', u.first ? `first ${u.first.slice(0, 10)}, last ${(u.last || '').slice(0, 10)}` : 'not used yet'),
+    tile(u.sittings || 0, 'Sittings', 'times the app was opened here'),
+    tile(devices, 'Devices contributing', 'distinct, from the case log'),
+    tile(n('tab.findings'), 'Findings opened', 'tapped — the landing tab is not counted'),
+    tile(n('tab.grading'), 'Grading opened', 'tapped'),
+    tile(n('tab.healing'), 'Healing opened', 'tapped'),
+    tile(n('tab.train'), 'Study team opened', 'tapped'),
+    tile(n('tab.data'), 'Dashboard opened', 'tapped')
+  ].join('');
+  const el2 = $('useWork'); if (!el2) return;
+  el2.innerHTML = [
+    tile(n('upload'), 'Photographs uploaded', 'camera or file, not the demo images'),
+    tile(n('demo'), 'Demo images used', 'the built-in examples'),
+    tile(n('analysis'), 'Analyses completed', 'an outline and a result were returned'),
+    tile(n('grade'), 'Gradings recorded', 'case-log rows written in step B'),
+    tile(n('heal.capture'), 'Healing captures', 'photographs put into a slot'),
+    tile(n('heal.compare'), 'Healing comparisons', 'a percentage was produced')
+  ].join('');
+  const sum = $('useSum');
+  const loaded = n('upload') + n('demo');
+  if (sum) sum.textContent = !loaded
+    ? 'No photograph has been loaded on this device yet.'
+    : `${n('analysis')} of the ${loaded} photograph${loaded === 1 ? '' : 's'} loaded on this device `
+      + `went on to a completed analysis, and ${n('grade')} grading${n('grade') === 1 ? ' was' : 's were'} recorded.`;
+}
+
 /* ═══════════════════════════ ground truth + case log ═══════════════════════════ */
 const LOG_KEY = 'dfu_vision_cases_v1';
 const loadLog = () => { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch(e){ return []; } };
@@ -5654,6 +5789,11 @@ function captureHealSlot(which){
     app_build: BUILD, model_sha: (segMetrics && segMetrics.weights_sha256) || ''
   };
   saveHealSlots(slots);
+  bumpUse('heal.capture');
+  /* The comparison is counted when a capture completes a measurable pair, not inside
+     renderHealing(), which runs on every visit to the tab and would turn one comparison into
+     a tally of how often it was looked at. */
+  if (healCompare(slots.a || null, slots.b || null).ok) bumpUse('heal.compare');
   renderHealing();
   toast(which === 'a' ? 'Captured as the earlier photograph' : 'Captured as the later photograph');
 }
@@ -6308,6 +6448,7 @@ const tally = (rows, fn) => rows.reduce((m, r) => { const k = fn(r); if (k) m[k]
 
 function renderDashboard(){
   if (!$('dashTiles')) return;
+  renderUse();
   const pi = DISEASE === 'pi';
 
   /* Only this arm's cases. Pooling the two was the defect: a card cannot meaningfully average a
@@ -6354,14 +6495,11 @@ function renderDashboard(){
   /* The tiles differ by arm, not only in their numbers. "Awaiting culture" is a foot-ulcer
      question; a pressure injury is not cultured, so counting it there would invent a gap that
      ought not to be filled. */
-  const use = loadUse();
-  const devices = new Set(log.map(r => r.device).filter(Boolean));
-
   const tiles = [
-    /* Real counts, from rows that exist. Not "how many people opened the app" \u2014 nothing here
-       can know that without sending something, and nothing is sent. */
-    [devices.size ? 'v' : 'w', devices.size, 'Devices contributing', 'distinct, from the case log'],
-    ['v', use.sittings || 0, 'Sittings on this device', use.first ? 'since ' + use.first.slice(0,10) : 'first one now'],
+    /* "Devices contributing" and "Sittings on this device" left this row for the Use of the app
+       card, which holds the rest of the usage figures. They were the only two tiles here that
+       said nothing about the DATA, and a copy in both places is one more number free to
+       disagree with itself. */
     [files ? 'v' : 'w', files, 'Image files loaded now', files ? 'ready to train' : 'none \u2014 re-select in step A'],
     [labelled_n ? 'v' : 'w', labelled_n, 'Images labelled', pi ? 'pressure injuries' : 'foot ulcers'],
     [last ? 'v' : 'w', last ? last.n_train_images : 0, 'Images in last training', last ? `+ ${last.n_val} held out` : 'never trained on this arm'],
@@ -6550,6 +6688,20 @@ $('sheetPush').onclick = () => {
   }
   pushToSheet(log, 'Sent');
 };
+
+/* Same clipboard fallback as the case log: on a ward phone over plain http the clipboard API
+   is refused, and a copy button that silently does nothing is worse than no button. */
+$('useCopy') && ($('useCopy').onclick = async () => {
+  const tsv = useRowTsv();
+  try { await navigator.clipboard.writeText(tsv); toast('This device\u2019s usage line copied'); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = tsv; ta.style.cssText = 'position:fixed;inset:20% 5%;width:90%;height:40%;z-index:99;font-size:12px';
+    document.body.appendChild(ta); ta.select();
+    ta.onclick = () => ta.remove();
+    toast('Copy blocked by the browser \u2014 select all in the box and copy, then tap it to close');
+  }
+});
 
 $('copyTsv').onclick = async () => {
   const log = loadLog();
@@ -7114,6 +7266,11 @@ function noteUse(){
         u.sittings = (u.sittings || 0) + 1;
         u.first = u.first || new Date().toISOString();
         u.last = new Date().toISOString();
+        /* The day count belongs here and not only in bumpUse(), or a sitting in which nobody
+           pressed anything would be a day the app was opened and not a day it was used on.
+           Opening it is use. */
+        const d = new Date().toISOString().slice(0, 10);
+        if (u.lastDay !== d){ u.days = (u.days || 0) + 1; u.lastDay = d; }
         localStorage.setItem(USE_KEY, JSON.stringify(u));
         return u; } catch(e){ return { sittings: 0 }; }
 }
@@ -7214,7 +7371,7 @@ function syncLabelsToLog(){
     written++;
     /* Rows written before the arm was inferred from the grade carry disease: 'diabetic foot ulcer'
        even where an NPIAP stage was recorded. Rebuilding the row corrects that in place. */
-    if (i < 0){ log.unshift(row); changed = true; return; }
+    if (i < 0){ log.unshift(row); changed = true; bumpUse('grade'); return; }
     row.when = log[i].when;                              // keep the first time it was recorded
     row.revisions = log[i].revisions;
     if (JSON.stringify(log[i]) !== JSON.stringify(row)){ log[i] = row; changed = true; }

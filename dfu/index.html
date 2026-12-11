@@ -1712,6 +1712,14 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
      sat in the same column, which is not a summary of anything. -->
 <div id="tab-data" class="hidden">
 
+  <!-- First card on the tab, by request: of everything on this screen it is the one table that
+       changes what gets photographed next. Behind the case log it was read last, or not at all. -->
+  <section class="card tight" id="readyCard">
+    <div class="step"><span class="n">&#9638;</span><h3>Readiness by class</h3>
+      <span class="hint"><b class="arm-name">&mdash;</b></span></div>
+    <div id="readyMatrix"></div>
+  </section>
+
   <!-- The case log lives here, not under Study team. It is the record of what was graded and
        what the model said, which is what a dashboard is for; it sat beside the labelling tools
        only because that is where it was first written. Its export, import and Sheet controls
@@ -1771,10 +1779,10 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <div class="tile"><div class="v" id="kCult">—</div><div class="k">Culture positive</div><div class="s">of those with a result</div></div>
       <div class="tile"><div class="v" id="kKappa">—</div><div class="k">Inter-rater κ</div><div class="s">needs 10 or more usable pairs</div></div>
     </div>
-    <!-- Per-class readiness. The tiles above answer "how much data do I have" in aggregate,
-         which cannot show that one stratum is starved: 400 Wagner 2 and 3 Wagner 4 look
-         healthy in a total. A study fails on the empty stratum, so it gets its own table. -->
-    <div id="readyMatrix" style="margin-top:14px"></div>
+    <!-- The per-class table that used to sit here now leads the tab, above the case log: it is
+         the table the collection is steered by, and it was three screens down. What stays here
+         is the aggregate, which cannot show that one stratum is starved — 400 Wagner 2 and 3
+         Wagner 4 look healthy in a total. -->
     <div class="note" id="kappaNote" style="margin:10px 0 0"></div>
     <div id="pending" style="margin-top:10px"></div>
 
@@ -4408,7 +4416,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.26';
+const BUILD = '2026-12-11 \u00b7 v11.27';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');
@@ -6014,8 +6022,8 @@ function renderReadyMatrix(){
     </tr>`;
   }).join('');
 
-  el.innerHTML = `<p class="small qgroup" style="margin-bottom:0">Readiness by class
-      <span>targets are editable · positives needed, not images to photograph</span></p>
+  el.innerHTML = `<p class="small" style="margin:0 0 9px;color:var(--muted)">Targets are
+      editable · <b>positives needed</b>, not images to photograph</p>
     <div class="rmxwrap"><table class="rmx">
       <tr><th>Class</th><th class="n">Images</th><th class="n">Trained</th><th class="n">Confirmed</th>
         ${graders.map(g => `<th class="n" title="${g}">${shortName(g)}</th>`).join('')}

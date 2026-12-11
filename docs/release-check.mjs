@@ -425,6 +425,28 @@ const main = async () => {
           deskRmx ? `table ${deskRmx.tbl}px in a ${deskRmx.wrap}px card; last column "${deskRmx.lastCol}"`
                   : 'no .rmx on the dashboard')
 
+    /* The per-class table is the one the collection is steered by, so it must be the first
+       thing on the tab. An ordering assertion, not a pixel one: the table's top must sit above
+       every other card on the tab, and no earlier card may exist in the DOM. It sat third for
+       several versions and nothing said so, because order is not something text can see. */
+    const rmxPos = await pg2.evaluate(`(() => {
+      /* Only cards that are actually on screen. The tab also holds the other arm's cards with
+         display:none, and a hidden element's rect is all zeros, which would make the highest
+         card 0px for ever and the comparison meaningless. */
+      const cards = [...document.querySelectorAll('#tab-data section.card')]
+                      .filter(c => c.getBoundingClientRect().height > 0)
+      const t = document.querySelector('.rmx')
+      if (!t || !cards.length) return null
+      const own = t.closest('section.card')
+      const tops = cards.map(c => Math.round(c.getBoundingClientRect().top))
+      return { index: cards.indexOf(own), total: cards.length,
+               cardTop: Math.round(own.getBoundingClientRect().top), minTop: Math.min(...tops) }
+    })()`)
+    check('the readiness table is the first card on the dashboard',
+          !!rmxPos && rmxPos.index === 0 && rmxPos.cardTop <= rmxPos.minTop + 1,
+          rmxPos ? `its card is ${rmxPos.index + 1} of ${rmxPos.total} visible, top ${rmxPos.cardTop}px, highest ${rmxPos.minTop}px`
+                 : 'no .rmx inside a card on the dashboard')
+
     const rmxText = await pg2.evaluate(`(() => (document.getElementById('readyMatrix') || {}).innerText || '')()`)
     const tileText = await pg2.evaluate(`(() => (document.getElementById('dashTiles') || {}).innerText || '')()`)
     /* An image logged with no Wagner grade appears in no Wagner row, so without this line the

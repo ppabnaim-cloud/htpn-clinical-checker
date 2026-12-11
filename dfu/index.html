@@ -1207,8 +1207,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <p class="healkeep"><b>Nothing here is saved or sent.</b> The two captures hold only
         numbers — the area, the scale, the tissue percentages, the file name and the dates — and
         they last until you clear them or close the browser. <b>No image is stored</b>, there is
-        no export, and <b>nothing leaves this device</b>. The dressing, the factors and the
-        HbA1c sit beside the measurement and are <b>not used to compute it</b>.</p>
+        no export, and <b>nothing leaves this device</b>.</p>
     </div>
 
     <div class="healslots">
@@ -1218,19 +1217,6 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <div id="healVerdict"></div>
 
-    <details id="healCtx"><summary>Context for this comparison <span class="cnt" id="healCtxCnt"></span></summary>
-      <p class="small">None of this is used in the calculation. It is recorded so the change can
-        later be read against what was on the wound and what was working against it.</p>
-      <div class="grid2">
-        <div class="field"><label>Dressing in use</label><select id="healDress"></select></div>
-        <div class="field"><label>HbA1c <em class="opt">optional</em></label>
-          <input id="healA1c" type="number" step="0.1" min="3" max="20" placeholder="%"></div>
-        <div class="field"><label>Date of that HbA1c</label><input id="healA1cDate" type="date"></div>
-      </div>
-      <span class="lab" style="margin-top:6px">What may be holding this wound back
-        <em>tick all that apply</em></span>
-      <div class="chips" id="healFactors"></div>
-    </details>
 
     <!-- No save and no export. This screen is for trying the measurement out, and a stored
          comparison would be a second record of a patient with no study using it. Clear stays,
@@ -4422,7 +4408,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.25';
+const BUILD = '2026-12-11 \u00b7 v11.26';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');
@@ -5622,24 +5608,6 @@ function renderPending(){
    patient measurements that no study reads. */
 const HEAL_SLOT_KEY = 'wv_healing_slots_v1';
 
-const DRESSINGS = ['Not recorded', 'Saline gauze', 'Hydrocolloid', 'Hydrogel', 'Alginate',
-                   'Foam', 'Silver dressing', 'Iodine (povidone/cadexomer)', 'Honey',
-                   'Negative pressure (NPWT)', 'Collagen', 'Other'];
-
-const HEAL_FACTORS = [
-  ['Perfusion and pressure', [['ischaemia','Ischaemia or absent pulses'],
-                              ['offloading','Offloading not achieved'],
-                              ['oedema','Oedema']]],
-  ['Infection and tissue',   [['infection','Ongoing infection'],
-                              ['osteo','Osteomyelitis'],
-                              ['biofilm','Slough or biofilm persisting'],
-                              ['necrosis','Necrotic tissue not debrided']]],
-  ['Patient factors',        [['glycaemia','Poor glycaemic control'],
-                              ['nutrition','Poor nutrition or low albumin'],
-                              ['smoking','Smoking'],
-                              ['renal','Renal impairment'],
-                              ['adherence','Dressing or offloading adherence']]]
-];
 
 /* PROVISIONAL, and labelled as such on screen. Segmentation Dice is 0.848, which implies
    boundary disagreement worth something like 10–15 % of area — but that is an inference, and
@@ -5783,25 +5751,6 @@ function renderHealing(){
       ${t}`;
   }
 
-  /* Built inline rather than with drop(), which is a local helper inside the labelling
-     renderer and not in scope here. */
-  const dsel = $('healDress'), dcur = (slots.ctx || {}).dressing || '';
-  dsel.innerHTML = '<option value="">\u2014 not recorded</option>'
-    + DRESSINGS.filter(x => x !== 'Not recorded')
-        .map(x => `<option value="${x}"${dcur === x ? ' selected' : ''}>${x}</option>`).join('');
-  dsel.onchange = () => {
-    const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { dressing: dsel.value }); saveHealSlots(o);
-    renderHealing();
-  };
-  tagPicker('healFactors', HEAL_FACTORS, ((slots.ctx || {}).factors) || [], vals => {
-    const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { factors: vals }); saveHealSlots(o);
-    renderHealing();
-  }, 'Add a factor…');
-  $('healA1c').value = (slots.ctx || {}).hba1c || '';
-  $('healA1cDate').value = (slots.ctx || {}).hba1c_date || '';
-  const nctx = ((slots.ctx || {}).factors || []).length + ((slots.ctx || {}).dressing ? 1 : 0)
-             + ((slots.ctx || {}).hba1c ? 1 : 0);
-  $('healCtxCnt').textContent = nctx ? nctx + ' filled' : '';
 
   $('healSlotA').querySelectorAll('[data-heal-cap],[data-heal-date]').forEach(wire);
   $('healSlotB').querySelectorAll('[data-heal-cap],[data-heal-date]').forEach(wire);
@@ -5814,14 +5763,8 @@ function renderHealing(){
   }
 }
 
-$('healA1c') && ($('healA1c').onchange = () => {
-  const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { hba1c: $('healA1c').value }); saveHealSlots(o);
-});
-$('healA1cDate') && ($('healA1cDate').onchange = () => {
-  const o = loadHealSlots(); o.ctx = Object.assign({}, o.ctx, { hba1c_date: $('healA1cDate').value }); saveHealSlots(o);
-});
 $('healClear') && ($('healClear').onclick = () => {
-  if (!confirm('Clear both captured photographs? The saved comparisons are kept.')) return;
+  if (!confirm('Clear both captured photographs?')) return;
   const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o); renderHealing();
 });
 

@@ -696,8 +696,13 @@ const main = async () => {
   check('the healing screen offers no save and no export',
         !/Save this comparison|Export healing/i.test(healText)
           && await pg5.evaluate(`!document.getElementById('healSave') && !document.getElementById('healExport')`))
-  check('the healing screen says the context fields do not affect the result',
-        /not used to compute it/.test(healText))
+  /* The context fields (dressing, poor-healing factors, HbA1c) were taken out: the screen is
+     for trying the measurement out, and fields nothing reads are just more to fill in. The
+     check that they did not affect the result went with them; this one holds the removal,
+     because a half-restored form is an easy accident and a silent one. */
+  check('the healing screen carries no context form',
+        await pg5.evaluate(`!document.getElementById('healCtx') && !document.getElementById('healDress')
+                            && !document.getElementById('healA1c') && !document.getElementById('healFactors')`))
   await ctx5.close()
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────

@@ -386,7 +386,10 @@ ol.guide b{color:var(--navy)}
    table never contributed to it, because this wrapper already clipped it. */
 .healwhat{margin-top:12px;border-left:3px solid var(--teal);background:var(--slate-soft);
   border-radius:0 8px 8px 0;padding:11px 14px}
-.healwhat b{color:var(--navy);font-size:12.5px}
+.healwhat p{font-size:12.5px;line-height:1.55;color:var(--muted);margin:0 0 8px}
+.healwhat p:last-child{margin-bottom:0}
+.healwhat b{color:var(--navy)}
+.healkeep{border-top:1px solid var(--rule);padding-top:8px;margin-top:10px !important;font-size:11.5px !important}
 .healwhat ul{margin:7px 0 0;padding-left:17px}
 .healwhat li{font-size:12.5px;line-height:1.55;color:var(--muted);margin-bottom:5px}
 .healwhat li:last-child{margin-bottom:0}
@@ -1171,24 +1174,40 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <p class="small" id="healHow"></p>
 
-    <!-- A screen that asks for two photographs of the same patient should say what becomes of
-         them before it is used, not in a policy somewhere else. All four lines are facts about
-         this build, not intentions: the models run in the browser, the slots hold numbers, and
-         the only route off the device is one the user presses. -->
+    <!-- The screen's own explanation. It answers the three questions a clinician asks before
+         using it: why two photographs, what is being judged, and how. The order matters — area
+         first, tissue second — because that is the order of what the measurements can support,
+         and a reader who takes the tissue percentages as the verdict has been misled by the
+         layout rather than by the numbers. -->
     <div class="healwhat">
-      <b>What this screen uses, and what it keeps</b>
+      <p><b>Why two photographs.</b> A single photograph says what a wound looks like today. It
+        cannot say whether the wound is getting better. Healing is a <i>change</i>, so it takes
+        two photographs of the same wound on two dates — before and after a course of dressing,
+        usually a few weeks apart.</p>
+
+      <p><b>What this assesses.</b> Whether the wound is closing, and fast enough to expect it to
+        heal. In diabetic foot ulcers, about <b>half the area gone by four weeks</b> is the point
+        at which healing by twelve weeks becomes likely, so that is what the result is read
+        against.</p>
+
+      <p><b>How it is measured.</b></p>
       <ul>
-        <li><b>The photograph you have already analysed</b>, from the Findings tab. It is read
-          where it sits; it is not copied here and not uploaded.</li>
-        <li><b>Numbers only.</b> What is kept is the wound area in cm², the ruler scale, the
-          tissue percentages, the file name and the date you give it. <b>No image is stored</b>,
-          so a comparison can never be re-opened as a picture.</li>
-        <li><b>This browser, this device.</b> The outline and the tissue map are produced by
-          models running here. Nothing is sent anywhere unless you press Export, and clearing
-          the browser's data deletes it.</li>
-        <li><b>The dressing, the factors and the HbA1c change nothing.</b> They are recorded
-          beside the measurement, not used to compute it.</li>
+        <li><b>Wound area, in cm² — the headline.</b> The ruler scale on each photograph turns
+          pixels into centimetres, and the two areas give the percentage the wound has shrunk.
+          This leads because it is the only one of these that can show healing on its own.</li>
+        <li><b>Tissue in the bed — alongside, as description.</b> Granulation, slough and necrosis,
+          each as a share of the bed, compared between the two dates. A rising granulation share
+          and a falling slough share are what a healing bed usually looks like. They are not the
+          verdict: a wound that halves in size with an unchanged mix shows <i>no</i> tissue change
+          while healing well, so a share of the bed cannot measure healing by itself.</li>
+        <li><b>What a photograph cannot show</b> — depth, probing to bone, pain, warmth — is not
+          on this screen. It belongs to your examination.</li>
       </ul>
+
+      <p class="healkeep"><b>What is kept.</b> The area, the scale, the tissue percentages, the
+        file name and the dates. <b>No image is stored</b>, and nothing is sent anywhere unless
+        you press Export. The dressing, the factors and the HbA1c are recorded beside the
+        measurement and are <b>not used to compute it</b>.</p>
     </div>
 
     <div class="healslots">
@@ -4402,7 +4421,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.23';
+const BUILD = '2026-12-11 \u00b7 v11.24';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');

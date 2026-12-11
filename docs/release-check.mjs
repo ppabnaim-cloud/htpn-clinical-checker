@@ -629,6 +629,14 @@ const main = async () => {
   check('the healing tab is reachable without the study-team passcode',
         await pg5.isVisible('#tabHealing'))
 
+  /* Healing is a clinical screen, so it sits with the clinical ones and before the locked
+     pair, not stranded between them. */
+  const tabOrder = await pg5.evaluate(`[...document.querySelectorAll('.tabs button')].map(b => b.dataset.tab)`)
+  check('healing sits after grading and before the study-team tabs',
+        tabOrder.indexOf('healing') === tabOrder.indexOf('grading') + 1
+          && tabOrder.indexOf('healing') < tabOrder.indexOf('train'),
+        tabOrder.join(' | '))
+
   const gates = await pg5.evaluate(`(() => {
     if (typeof healCompare !== 'function') return null
     const M = o => Object.assign({ area_state:'measured', area_cm2:10, photo_date:'2026-01-01',
@@ -676,6 +684,15 @@ const main = async () => {
         /never be given one/.test(healText), healText.slice(0, 110).replace(/\s+/g, ' '))
   check('the healing screen does not headline a tissue percentage',
         !/granulation increase|slough reduc/i.test(healText))
+
+  /* A screen that asks for two photographs of a patient says what becomes of them on the
+     screen itself, not in a policy elsewhere. Each clause is a fact about this build. */
+  check('the healing screen says no image is stored',
+        /No image is stored/.test(healText))
+  check('the healing screen says nothing leaves the device unprompted',
+        /Nothing is sent anywhere unless you press Export/.test(healText))
+  check('the healing screen says the context fields do not affect the result',
+        /not used to compute it/.test(healText))
   await ctx5.close()
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────

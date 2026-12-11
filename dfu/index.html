@@ -384,6 +384,12 @@ ol.guide b{color:var(--navy)}
    did not. The page overflow measured alongside it was the header's lock pill, a
    separate fault on every tab in study mode, fixed in the `header .wrap` rule. The
    table never contributed to it, because this wrapper already clipped it. */
+.healwhat{margin-top:12px;border-left:3px solid var(--teal);background:var(--slate-soft);
+  border-radius:0 8px 8px 0;padding:11px 14px}
+.healwhat b{color:var(--navy);font-size:12.5px}
+.healwhat ul{margin:7px 0 0;padding-left:17px}
+.healwhat li{font-size:12.5px;line-height:1.55;color:var(--muted);margin-bottom:5px}
+.healwhat li:last-child{margin-bottom:0}
 .healslots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 @media (max-width:560px){.healslots{grid-template-columns:1fr}}
 .healcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
@@ -869,8 +875,8 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <nav class="tabs">
     <button class="on" data-tab="findings" id="tabFindings">Findings</button>
     <button data-tab="grading" id="tabGrading">Grading</button>
-    <button data-tab="train" id="tabTrain">Study team <span class="lock" id="tabLock">&#9679;</span></button>
     <button data-tab="healing" id="tabHealing">Healing</button>
+    <button data-tab="train" id="tabTrain">Study team <span class="lock" id="tabLock">&#9679;</span></button>
     <button data-tab="data" id="tabData">Dashboard <span class="lock" id="tabLock2">&#9679;</span></button>
   </nav>
 </header>
@@ -1164,6 +1170,26 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <span class="hint">two dated photographs</span></div>
 
     <p class="small" id="healHow"></p>
+
+    <!-- A screen that asks for two photographs of the same patient should say what becomes of
+         them before it is used, not in a policy somewhere else. All four lines are facts about
+         this build, not intentions: the models run in the browser, the slots hold numbers, and
+         the only route off the device is one the user presses. -->
+    <div class="healwhat">
+      <b>What this screen uses, and what it keeps</b>
+      <ul>
+        <li><b>The photograph you have already analysed</b>, from the Findings tab. It is read
+          where it sits; it is not copied here and not uploaded.</li>
+        <li><b>Numbers only.</b> What is kept is the wound area in cm², the ruler scale, the
+          tissue percentages, the file name and the date you give it. <b>No image is stored</b>,
+          so a comparison can never be re-opened as a picture.</li>
+        <li><b>This browser, this device.</b> The outline and the tissue map are produced by
+          models running here. Nothing is sent anywhere unless you press Export, and clearing
+          the browser's data deletes it.</li>
+        <li><b>The dressing, the factors and the HbA1c change nothing.</b> They are recorded
+          beside the measurement, not used to compute it.</li>
+      </ul>
+    </div>
 
     <div class="healslots">
       <div class="healslot" id="healSlotA"></div>
@@ -4376,7 +4402,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-07 \u00b7 v11.22';
+const BUILD = '2026-12-11 \u00b7 v11.23';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');

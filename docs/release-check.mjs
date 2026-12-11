@@ -442,6 +442,24 @@ const main = async () => {
       return { index: cards.indexOf(own), total: cards.length,
                cardTop: Math.round(own.getBoundingClientRect().top), minTop: Math.min(...tops) }
     })()`)
+    /* And the case log last. It is the raw record, read when you want to confirm a sitting
+       saved, not when you want to know where the collection stands; first on the tab it put
+       hundreds of file-name rows between you and every summary. Same reason as above for
+       asserting order rather than pixels. */
+    const logPos = await pg2.evaluate(`(() => {
+      const cards = [...document.querySelectorAll('#tab-data section.card')]
+                      .filter(c => c.getBoundingClientRect().height > 0)
+      const own = document.getElementById('logCard')
+      if (!own || !cards.length) return null
+      const tops = cards.map(c => Math.round(c.getBoundingClientRect().top))
+      return { index: cards.indexOf(own), total: cards.length,
+               cardTop: Math.round(own.getBoundingClientRect().top), maxTop: Math.max(...tops) }
+    })()`)
+    check('the case log is the last card on the dashboard',
+          !!logPos && logPos.index === logPos.total - 1 && logPos.cardTop >= logPos.maxTop - 1,
+          logPos ? `it is ${logPos.index + 1} of ${logPos.total} visible, top ${logPos.cardTop}px, lowest ${logPos.maxTop}px`
+                 : 'no #logCard on the dashboard')
+
     check('the readiness table is the first card on the dashboard',
           !!rmxPos && rmxPos.index === 0 && rmxPos.cardTop <= rmxPos.minTop + 1,
           rmxPos ? `its card is ${rmxPos.index + 1} of ${rmxPos.total} visible, top ${rmxPos.cardTop}px, highest ${rmxPos.minTop}px`

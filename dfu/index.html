@@ -1720,50 +1720,6 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div id="readyMatrix"></div>
   </section>
 
-  <!-- The case log lives here, not under Study team. It is the record of what was graded and
-       what the model said, which is what a dashboard is for; it sat beside the labelling tools
-       only because that is where it was first written. Its export, import and Sheet controls
-       come with it — this tab is no longer strictly read-only, and that is the right trade:
-       the place you look at the data is the place you want to get it out of. -->
-  <section class="card" id="logCard">
-    <div class="step"><span class="n">&#9679;</span><h3>Case log</h3><div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-ghost btn-sm" id="copyTsv">Copy for Sheets</button>
-        <button class="btn btn-ghost btn-sm" id="exportCsv">Export CSV</button>
-        <label class="btn btn-ghost btn-sm" style="cursor:pointer">Import CSV<input type="file" accept=".csv,text/csv" id="importCsv" hidden></label>
-      </div></div>
-    <div class="sheetstate" id="sheetState"></div>
-    <!-- The summary tiles, the kappa note and the awaiting-culture list moved up into Data
-         readiness. "cases logged" and "Cases in the log" were the same number printed twice on
-         one screen, and the two culture counts disagreed because they scoped the arm by
-         different predicates. A log is a log; the counting belongs in one place. -->
-    <!-- It was called "model vs ground truth" and could not show that comparison: step B does
-         not run the model, deliberately, because a grader who can see the app's answer is being
-         measured for anchoring rather than agreement. So every row read "model ?" and always
-         would. The comparison happens afterwards and outside the app. -->
-    <p class="small" style="margin:2px 0 8px;color:var(--muted)">Written from your grading in
-      <b>step B</b> — one row per image per grader. Tap a case to add what was not known when you
-      graded it: the culture result, and the outcome at follow-up. <b>The app's own predictions
-      are not recorded here</b>, because the models are not run while you grade; they are joined
-      on afterwards by <code>docs/batch-predict.mjs</code>. Newest first, so you can check that
-      the last sitting saved — the list of cases waiting longest for a culture is under
-      <b>Data readiness</b>.</p>
-    <ul class="log-list" id="logList"></ul>
-    <p id="logEmpty" class="small" style="margin-top:8px;color:var(--faint)">No cases logged yet.</p>
-    <div class="note" id="logStorage" style="margin-top:10px"></div>
-    <details class="sheetsync" id="sheetSync">
-      <summary>Send straight to a Google Sheet</summary>
-      <p class="small">Paste the web app URL of the Apps Script bound to your sheet. It is stored in this browser only, never in the code. Until a URL is set, nothing is sent anywhere and the copy button remains the way data leaves.</p>
-      <div class="field"><label>Apps Script web app URL</label><input id="sheetUrl" placeholder="https://script.google.com/macros/s/AKfy…/exec"></div>
-      <label class="tickrow"><input type="checkbox" id="sheetAuto"> Send each case automatically when it is saved</label>
-      <div class="labnav">
-        <button class="btn btn-ghost btn-sm" id="sheetTest">Test connection</button>
-        <button class="btn btn-teal btn-sm" id="sheetPush">Send all cases now</button>
-      </div>
-      <div class="small" id="sheetStatus" style="margin-top:8px"></div>
-      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail. Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
-    </details>
-  </section>
-
   <section class="card tight">
     <div class="step"><span class="n">▦</span><h3>Data readiness</h3>
       <span class="hint"><b class="arm-name">—</b> · <span id="dashWhen"></span></span></div>
@@ -1893,6 +1849,51 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     ground truth was complete, which is what the early ones are. The class counts sit beside the accuracy so a high
     number on a thin class cannot be mistaken for a good result.</p>
     <div id="dashRuns"></div>
+  </section>
+
+  <!-- Last card on the tab. The log is the raw record: useful when you want to check that a
+       particular sitting saved, not when you want to know where the collection stands. It sat
+       first, so every visit to this tab opened on 558 rows of file names. The summaries read
+       first now and the record is underneath, which is the order you actually use them in.
+       Its export, import and Sheet controls come with it: the place you look at the data is
+       the place you want to get it out of. -->
+  <section class="card" id="logCard">
+    <div class="step"><span class="n">&#9679;</span><h3>Case log</h3><div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" id="copyTsv">Copy for Sheets</button>
+        <button class="btn btn-ghost btn-sm" id="exportCsv">Export CSV</button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer">Import CSV<input type="file" accept=".csv,text/csv" id="importCsv" hidden></label>
+      </div></div>
+    <div class="sheetstate" id="sheetState"></div>
+    <!-- The summary tiles, the kappa note and the awaiting-culture list moved up into Data
+         readiness. "cases logged" and "Cases in the log" were the same number printed twice on
+         one screen, and the two culture counts disagreed because they scoped the arm by
+         different predicates. A log is a log; the counting belongs in one place. -->
+    <!-- It was called "model vs ground truth" and could not show that comparison: step B does
+         not run the model, deliberately, because a grader who can see the app's answer is being
+         measured for anchoring rather than agreement. So every row read "model ?" and always
+         would. The comparison happens afterwards and outside the app. -->
+    <p class="small" style="margin:2px 0 8px;color:var(--muted)">Written from your grading in
+      <b>step B</b> — one row per image per grader. Tap a case to add what was not known when you
+      graded it: the culture result, and the outcome at follow-up. <b>The app's own predictions
+      are not recorded here</b>, because the models are not run while you grade; they are joined
+      on afterwards by <code>docs/batch-predict.mjs</code>. Newest first, so you can check that
+      the last sitting saved — the list of cases waiting longest for a culture is under
+      <b>Data readiness</b>.</p>
+    <ul class="log-list" id="logList"></ul>
+    <p id="logEmpty" class="small" style="margin-top:8px;color:var(--faint)">No cases logged yet.</p>
+    <div class="note" id="logStorage" style="margin-top:10px"></div>
+    <details class="sheetsync" id="sheetSync">
+      <summary>Send straight to a Google Sheet</summary>
+      <p class="small">Paste the web app URL of the Apps Script bound to your sheet. It is stored in this browser only, never in the code. Until a URL is set, nothing is sent anywhere and the copy button remains the way data leaves.</p>
+      <div class="field"><label>Apps Script web app URL</label><input id="sheetUrl" placeholder="https://script.google.com/macros/s/AKfy…/exec"></div>
+      <label class="tickrow"><input type="checkbox" id="sheetAuto"> Send each case automatically when it is saved</label>
+      <div class="labnav">
+        <button class="btn btn-ghost btn-sm" id="sheetTest">Test connection</button>
+        <button class="btn btn-teal btn-sm" id="sheetPush">Send all cases now</button>
+      </div>
+      <div class="small" id="sheetStatus" style="margin-top:8px"></div>
+      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail. Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
+    </details>
   </section>
 
 </div>
@@ -4416,7 +4417,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.27';
+const BUILD = '2026-12-11 \u00b7 v11.28';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');

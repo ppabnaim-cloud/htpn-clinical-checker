@@ -94,6 +94,85 @@ ck('first and last use are written in the same format', /T\d\d:/.test(stamps[0])
 ck('the card shows the tab counts', /Grading opened/.test(cardTxt) && /Healing opened/.test(cardTxt))
 ck('the card shows what was done', /Analyses completed/.test(cardTxt) && /Photographs uploaded/.test(cardTxt))
 ck('no page errors overall', errs.length === 0, errs[0])
+
+/* ── the Sheet route ───────────────────────────────────────────────────────────────────────
+   Stubbed at fetch, because the real endpoint is a Google deployment this check cannot reach
+   and must not write to. What is tested here is what the app SENDS and how it reads each kind
+   of reply; docs/sheet-sync-check.mjs tests what the script does with it. */
+const stub = (reply, probe) => pg.evaluate(`(() => {
+  window.__sent = []
+  window.fetch = async (url, opt) => {
+    const isGet = !opt || !opt.method || opt.method === 'GET'
+    if (!isGet) window.__sent.push({ url, body: JSON.parse(opt.body) })
+    else window.__sent.push({ url, probe: true })
+    return { ok: true, status: 200,
+             text: async () => isGet ? ${JSON.stringify(JSON.stringify(probe))}
+                                     : ${JSON.stringify(JSON.stringify(reply))} }
+  }
+})()`)
+const forgetProbe = () => pg.evaluate(`localStorage.removeItem('wv_usage_script_ok_v1')`)
+const setUrl = u => pg.evaluate(`localStorage.setItem('wound_vision_sheet_url', ${JSON.stringify(u)})`)
+
+await setUrl('https://script.google.com/macros/s/AKfyTEST/exec')
+await stub({ usage: true, device: 'DTEST', updated: false, added: 1, newColumns: [] }, { ok: true, usage: true })
+let ok = await pg.evaluate('pushUsageToSheet(true)')
+let sent = (await pg.evaluate('window.__sent')).filter(x => !x.probe)
+ck('the usage push reports success on a marked reply', ok === true)
+ck('it posts to the Apps Script address', /script\.google\.com/.test(sent[0].url), sent[0].url)
+ck('it is labelled as a usage push', sent[0].body.kind === 'usage', JSON.stringify(sent[0].body.kind))
+ck('it sends one row, not a rows array', !!sent[0].body.row && !sent[0].body.row.length && !sent[0].body.rows)
+ck('the row carries the device id', /^D/.test(sent[0].body.row.device), sent[0].body.row.device)
+ck('the row carries the counters', sent[0].body.row['tab.grading'] >= 1 && sent[0].body.row.analysis >= 1,
+   JSON.stringify(sent[0].body.row).slice(0, 120))
+
+/* The whole point of the route is that it carries no clinical data. Asserted on the JSON that
+   actually goes out, not on the column list, because the column list is what you would also
+   have to remember to update. */
+const wire = JSON.stringify(sent[0].body)
+ck('nothing clinical is on the wire',
+   !/wagner|npiap|culture|organism|grader|thumb|image|case_id|skin/i.test(wire),
+   wire.match(/.{0,40}(wagner|npiap|culture|organism|grader|thumb|image|case_id|skin).{0,20}/i)?.[0])
+ck('no file name is on the wire', !/\.jpe?g|\.png|\.webp/i.test(wire))
+
+/* An old deployment, caught at the probe: the app must not POST to it at all, because the
+   POST is what would write usage column names into the case-log sheet. */
+await forgetProbe()
+await stub({ added: 0, received: 0, newColumns: [] }, { ok: true })
+ok = await pg.evaluate('pushUsageToSheet(true)')
+const attempts = await pg.evaluate('window.__sent')
+ck('an old deployment is never posted to', attempts.every(a => a.probe), JSON.stringify(attempts).slice(0, 120))
+let msg = await pg.evaluate(`document.getElementById('useSheetMsg').innerText`)
+ck('an old deployment is reported, not treated as success', ok === false, String(ok))
+ck('and the message says to redeploy the script', /older version/i.test(msg) && /Deploy/i.test(msg), msg.slice(0, 90))
+
+await stub({ usage: true, error: 'no device column' }, { ok: true, usage: true })
+ok = await pg.evaluate('pushUsageToSheet(true)')
+msg = await pg.evaluate(`document.getElementById('useSheetMsg').innerText`)
+ck('a refusal from the script is reported', ok === false && /refused/i.test(msg), msg.slice(0, 80))
+
+await forgetProbe()
+await setUrl('https://docs.google.com/spreadsheets/d/abc/edit')
+ok = await pg.evaluate('pushUsageToSheet(true)')
+msg = await pg.evaluate(`document.getElementById('useSheetMsg').innerText`)
+ck('the spreadsheet address is refused before anything is sent', ok === false && /not the script/i.test(msg), msg.slice(0, 80))
+
+await setUrl('')
+ok = await pg.evaluate('pushUsageToSheet(true)')
+ck('with no address nothing is sent', ok === false)
+
+/* Opt-in, and off by default: a usage line must not leave a device nobody asked. */
+const boxOn = await pg.evaluate(`(() => { const b = document.getElementById('sheetUsage'); return b ? b.checked : null })()`)
+ck('sending usage is off until it is ticked', boxOn === false, String(boxOn))
+/* Opened first. innerText on a collapsed <details> is the empty string, so reading it shut
+   passes every "the note does not say X" check and fails every "it does say X" one, for the
+   same reason either way: nothing is there to read. This file has been caught by that twice. */
+await pg.evaluate(`(() => { const d = document.getElementById('sheetSync'); if (d) d.open = true })()`)
+await pg.waitForTimeout(150)
+const disc = await pg.evaluate(`(document.getElementById('sheetSync') || {}).innerText || ''`)
+ck('the sheet settings section can be read', disc.length > 200, String(disc.length))
+ck('the what-leaves-the-device note mentions the usage line', /usage box above is ticked/i.test(disc))
+ck('the note says the usage line carries no patient data', /no patient data of any kind/i.test(disc))
+
 console.log(`\n${pass} of ${pass + fail} usage assertions passed`)
 await b.close()
 process.exit(fail ? 1 : 0)

@@ -478,6 +478,21 @@ const main = async () => {
     check('the same figure is not printed in two cards',
           !/Sittings on this device/.test(await pg2.evaluate(`(document.getElementById('dashTiles')||{}).innerText||''`)))
 
+    /* The Sheet route for usage. The behaviour is checked in docs/usage-check.mjs, which
+       stubs fetch; what belongs here is the wording and the default, because those are what a
+       one-line edit breaks and what a reader relies on. */
+    const sheetTxt = await pg2.evaluate(`(() => {
+      const d = document.getElementById('sheetSync'); if (!d) return ''
+      const was = d.open; d.open = true; const t = d.innerText; d.open = was; return t
+    })()`)
+    check('sending the usage line is off until it is ticked',
+          await pg2.evaluate(`(() => { const b = document.getElementById('sheetUsage'); return !!b && b.checked === false })()`))
+    check('the what-leaves-the-device note mentions the usage line', /usage box above is ticked/i.test(sheetTxt),
+          sheetTxt.slice(0, 80).replace(/\s+/g, ' '))
+    check('the note says the usage line carries no patient data', /no patient data of any kind/i.test(sheetTxt))
+    check('the usage card offers a send button and a copy button',
+          await pg2.evaluate(`!!document.getElementById('useSend') && !!document.getElementById('useCopy')`))
+
     check('the case log is the last card on the dashboard',
           !!logPos && logPos.index === logPos.total - 1 && logPos.cardTop >= logPos.maxTop - 1,
           logPos ? `it is ${logPos.index + 1} of ${logPos.total} visible, top ${logPos.cardTop}px, lowest ${logPos.maxTop}px`

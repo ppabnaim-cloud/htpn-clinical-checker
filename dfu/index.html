@@ -1768,17 +1768,23 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <section class="card tight" id="useCard">
     <div class="step"><span class="n">&#9719;</span><h3>Use of the app</h3>
       <span class="hint"><b class="arm-name">&mdash;</b> &middot; this device only</span>
-      <div style="margin-left:auto"><button class="btn btn-ghost btn-sm" id="useCopy">Copy this device's line</button></div></div>
+      <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" id="useCopy">Copy this device&rsquo;s line</button>
+        <button class="btn btn-teal btn-sm" id="useSend">Send to the sheet</button>
+      </div></div>
     <div class="note" style="margin-bottom:11px"><b>This counts this browser, not people.</b>
       The app has no server, so there is nowhere a count of users could live. The figures below
       were written on this device and have never left it: two graders sharing one tablet appear
       here as one, and one grader using a phone and a laptop appears as two. Clearing this
       browser's site data clears them, as it clears the case log. To find out how many of the
-      study team actually use the app, each device has to send its own line — that is what the
-      copy button is for.</div>
+      study team actually use the app, each device has to report its own line: <b>Send to the
+      sheet</b> writes it to the <b>usage</b> tab of the connected Google Sheet, one row per
+      device, replacing that device's previous line rather than adding to it. <b>Copy</b> puts
+      the same line on the clipboard where there is no sheet.</div>
     <div class="tiles" id="useTiles"></div>
     <div class="tiles" id="useWork" style="margin-top:10px"></div>
     <p class="small" id="useSum" style="margin:10px 0 0;color:var(--muted)"></p>
+    <div class="small" id="useSheetMsg" style="margin:8px 0 0"></div>
     <p class="small" style="margin:7px 0 0;color:var(--faint)">What is kept is running totals,
       the number of separate days the app has been used on, and the first and last time it was
       opened. No file names, no photographs, no record of which image was which, and no account
@@ -1912,12 +1918,16 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <p class="small">Paste the web app URL of the Apps Script bound to your sheet. It is stored in this browser only, never in the code. Until a URL is set, nothing is sent anywhere and the copy button remains the way data leaves.</p>
       <div class="field"><label>Apps Script web app URL</label><input id="sheetUrl" placeholder="https://script.google.com/macros/s/AKfy…/exec"></div>
       <label class="tickrow"><input type="checkbox" id="sheetAuto"> Send each case automatically when it is saved</label>
+      <!-- Default off, and it stays off until someone ticks it. Sending a usage line without
+           being asked would be a network call this app does not currently make, on a screen
+           whose whole promise is that it makes none. -->
+      <label class="tickrow"><input type="checkbox" id="sheetUsage"> Also send this device&rsquo;s usage line once per sitting <span class="small" style="color:var(--muted)">&mdash; counts only, written to a separate <b>usage</b> tab, one row per device</span></label>
       <div class="labnav">
         <button class="btn btn-ghost btn-sm" id="sheetTest">Test connection</button>
         <button class="btn btn-teal btn-sm" id="sheetPush">Send all cases now</button>
       </div>
       <div class="small" id="sheetStatus" style="margin-top:8px"></div>
-      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail. Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
+      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail. If the usage box above is ticked, one more thing leaves: a line of counts for this device — how many times each tab was opened, how many photographs were analysed, how many gradings were recorded — carrying no patient data of any kind. It goes to a separate <b>usage</b> tab and replaces that device's previous line rather than adding to it. Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
     </details>
   </section>
 
@@ -4454,7 +4464,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.29';
+const BUILD = '2026-12-11 \u00b7 v11.30';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');
@@ -5513,6 +5523,18 @@ function renderUse(){
     tile(n('heal.capture'), 'Healing captures', 'photographs put into a slot'),
     tile(n('heal.compare'), 'Healing comparisons', 'a percentage was produced')
   ].join('');
+  const msg = $('useSheetMsg');
+  if (msg && !msg.dataset.live){
+    let sent = 0; try { sent = +(localStorage.getItem(USE_SENT_KEY) || 0); } catch(e){}
+    const auto = (() => { try { return localStorage.getItem(SHEET_USE) === '1'; } catch(e){ return false; } })();
+    msg.innerHTML = !sheetUrl()
+      ? '<span style="color:var(--muted)">No Google Sheet is connected, so this line can only be copied. '
+        + 'The address is set under <b>Case log \u203a Send straight to a Google Sheet</b>.</span>'
+      : sent
+      ? `<span style="color:var(--muted)">Last sent to the sheet ${new Date(sent).toLocaleString()}`
+        + `${auto ? ', and once per sitting from now on' : ' \u2014 sending is manual'}.</span>`
+      : `<span style="color:var(--muted)">Never sent to the sheet${auto ? ' yet' : '; sending is manual'}.</span>`;
+  }
   const sum = $('useSum');
   const loaded = n('upload') + n('demo');
   if (sum) sum.textContent = !loaded
@@ -6339,6 +6361,8 @@ const cellText = v => String(Array.isArray(v) ? v.join('; ') : (v && typeof v ==
    The URL lives in localStorage, never in the repository: it is a capability, and anyone holding
    it can write to that sheet. */
 const SHEET_KEY = 'wound_vision_sheet_url', SHEET_AUTO = 'wound_vision_sheet_auto';
+const SHEET_USE = 'wound_vision_sheet_usage', USE_SENT_KEY = 'wv_usage_sent_v1';
+const USE_SCRIPT_OK = 'wv_usage_script_ok_v1';
 const sheetUrl = () => { try { return localStorage.getItem(SHEET_KEY) || ''; } catch(e){ return ''; } };
 
 /* Diagnose the URL before blaming the network. The commonest mistake by far is pasting the
@@ -6408,6 +6432,103 @@ async function pushToSheet(rows, label){
     return false;
   }
 }
+/* The usage line to the same Apps Script, on its own tab and keyed on the device, so a device
+   holds ONE row that is updated rather than a new row per sitting. A sheet that grew a row
+   every time someone opened the app would answer "how many of the team use this" only after
+   somebody deduplicated it by hand.
+
+   What travels: the device id already written into every case this device records, the arm,
+   the build, the first and last use, and the counters on the usage card. No patient data, no
+   image, no file name, no grade \u2014 there is nothing clinical in this row at all.
+
+   Failure is reported, never swallowed. An automatic send that fails silently is worse than no
+   automatic send: you would believe the sheet had the device and it would not. */
+const USE_SHEET_COLS = ['device', 'arm', 'app_build', 'sent_at', 'first_use', 'last_use',
+                        'sittings', 'days'].concat(USE_COLS.filter(c => c[0] !== 'sittings' && c[0] !== 'days').map(c => c[0]));
+function usageSheetRow(){
+  const u = loadUse(), row = {};
+  row.device = deviceId();
+  row.arm = (typeof ARM !== 'undefined' && ARM) ? ARM : (DISEASE === 'pi' ? 'pi' : 'dfu');
+  row.app_build = BUILD;
+  row.sent_at = new Date().toISOString();
+  row.first_use = u.first || '';
+  row.last_use = u.last || '';
+  row.sittings = u.sittings || 0;
+  row.days = u.days || 0;
+  USE_COLS.forEach(c => { if (c[0] !== 'sittings' && c[0] !== 'days') row[c[0]] = useCount(u, c[0]); });
+  return row;
+}
+async function pushUsageToSheet(quiet){
+  const url = sheetUrl();
+  const bad = sheetUrlProblem(url);
+  /* dataset.live stops the next renderUse() from replacing the outcome of this send with the
+     generic "last sent" line. What just happened is more use than what happened before. */
+  const say = m => {
+    const el = $('useSheetMsg');
+    if (el){ el.innerHTML = m; el.dataset.live = '1'; }
+    if (!quiet && $('sheetStatus')) $('sheetStatus').innerHTML = m;
+  };
+  if (bad){ say(`<b>Nothing sent.</b> ${bad}`); return false; }
+  /* Ask the script what it is before posting anything to it.
+     An OLD deployment does not know kind:"usage". It falls through to the case branch, finds
+     no rows to add, and — this is the damage — writes the usage COLUMN NAMES into the case
+     sheet's header row on the way past, because header extension happens before the row loop.
+     The reply is {added:0}, which reads like a quiet no-op. The case log holds hundreds of rows
+     of real grading; it is not somewhere to discover a mistake afterwards. So the first send to
+     any address is preceded by a GET, which the script answers with a marked line, and the
+     answer is remembered per address so this costs one extra request, once. */
+  let okScript = false;
+  try { okScript = localStorage.getItem(USE_SCRIPT_OK) === url; } catch(e){}
+  if (!okScript){
+    say('Checking the sheet script\u2019s version\u2026');
+    let probe = null;
+    try { probe = JSON.parse(await (await fetch(url, { method: 'GET' })).text()); } catch(e){ probe = null; }
+    if (!probe || probe.usage !== true){
+      say('<b>Nothing sent.</b> ' + (probe
+        ? 'That deployment is an older version of the script, which would write the usage column '
+        + 'names into your <b>case-log</b> sheet instead. '
+        : 'The script\u2019s version could not be read, so nothing was sent rather than risk writing '
+        + 'into the case-log sheet. ')
+        + 'Open the sheet \u203a <b>Extensions \u203a Apps Script</b>, replace Code.gs with the current '
+        + '<code>docs/sheet-sync.gs</code>, then <b>Deploy \u203a Manage deployments \u203a New version</b>. '
+        + 'The <code>/exec</code> address does not change, and sending cases is unaffected either way.');
+      return false;
+    }
+    try { localStorage.setItem(USE_SCRIPT_OK, url); } catch(e){}
+  }
+  say('Sending this device\u2019s usage line\u2026');
+  try {
+    const res = await fetch(url, { method: 'POST',
+      body: JSON.stringify({ kind: 'usage', columns: USE_SHEET_COLS, row: usageSheetRow() }) });
+    const txt = await res.text();
+    let j = null; try { j = JSON.parse(txt); } catch(_){}
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    /* An OLD deployment of sheet-sync.gs knows nothing about kind:"usage". It would treat the
+       body as a case push, find no rows, and cheerfully reply {added:0} \u2014 which reads as
+       success. The new script marks its reply, so the absence of that mark is the one thing
+       that distinguishes "written" from "quietly ignored". */
+    if (!j || j.usage !== true){
+      say('<b>The sheet script is an older version.</b> It accepted the request but does not '
+        + 'know what a usage line is, so nothing was written. Open the sheet \u203a Extensions \u203a Apps '
+        + 'Script, replace Code.gs with the current <code>docs/sheet-sync.gs</code>, then '
+        + '<b>Deploy \u203a Manage deployments \u203a New version</b>. The /exec address does not change.');
+      return false;
+    }
+    if (j.error){ say(`<b>The sheet script refused it:</b> ${j.error}.`); return false; }
+    try { localStorage.setItem(USE_SENT_KEY, String(Date.now())); } catch(e){}
+    say(j.updated
+      ? `Usage line updated on the sheet for this device (${j.device}), on the <b>usage</b> tab.`
+      : `Usage line added to the sheet for this device (${j.device}), on the <b>usage</b> tab.`);
+    renderUse();
+    return true;
+  } catch (e) {
+    say(`<b>Not sent:</b> ${e.message}. The case-log route and this one share the same address, `
+      + 'so if cases are arriving the deployment is alive and this is most likely an older '
+      + 'version of the script \u2014 redeploy <code>docs/sheet-sync.gs</code>.');
+    return false;
+  }
+}
+
 /* Label the button with the number it will actually send, so an empty log is visible before
    the button is pressed rather than after. */
 /* Say whether the sheet is connected, at the top of the log, rather than leaving it to be
@@ -6671,6 +6792,15 @@ $('sheetUrl').oninput = $('sheetUrl').onchange = () => {
 };
 try { $('sheetAuto').checked = localStorage.getItem(SHEET_AUTO) === '1'; } catch(e){}
 $('sheetAuto').onchange = () => { try { localStorage.setItem(SHEET_AUTO, $('sheetAuto').checked ? '1' : '0'); } catch(e){} renderSheetState(); };
+try { $('sheetUsage').checked = localStorage.getItem(SHEET_USE) === '1'; } catch(e){}
+$('sheetUsage') && ($('sheetUsage').onchange = () => {
+  try { localStorage.setItem(SHEET_USE, $('sheetUsage').checked ? '1' : '0'); } catch(e){}
+  /* Send at once on ticking, rather than waiting for the next sitting: someone who ticks the
+     box and sees nothing on the sheet reasonably concludes it does not work. */
+  if ($('sheetUsage').checked && sheetUrl()) pushUsageToSheet(true);
+  renderSheetState(); renderUse();
+});
+$('useSend') && ($('useSend').onclick = () => pushUsageToSheet(false));
 $('sheetTest').onclick = () => pushToSheet([{ id:'test-' + Date.now(), when:new Date().toISOString(),
   image:'connection test', disease:'test row — delete me', model:'none' }], 'Test');
 $('sheetPush').onclick = () => {
@@ -6839,6 +6969,13 @@ $('exportCsv').onclick = () => {
   markExported();
 };
 renderLog();
+/* Once per sitting, and only if the box is ticked and an address is set. Not on every event:
+   a counter that posted on each tap would be a tracker, and would spend a ward phone's data
+   doing it. The send is fire-and-forget \u2014 its failure is written into the card, not thrown. */
+try {
+  if (localStorage.getItem(SHEET_USE) === '1' && sheetUrl())
+    setTimeout(() => pushUsageToSheet(true), 2500);
+} catch(e){}
 /* With an arm locked, the wound-type toggle is removed rather than merely preset: a control
    that can only hold one value is an invitation to wonder what the other one does. */
 if (ARM){

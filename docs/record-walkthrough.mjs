@@ -337,7 +337,7 @@ await p.waitForFunction(() => {
   const c = document.getElementById('labelCard'); return c && !c.classList.contains('hidden')
 }, null, { timeout: 25000 }).catch(() => {})
 await beat(900)
-await p.locator('#labGrader').selectOption({ label: 'Dr Naim Bin Abdul Malek' }).catch(() => {})
+await p.locator('#labGrader').selectOption({ label: 'Dr Naim' }).catch(() => {})
 await beat(1200)
 await show('#labFeats', 5500)
 

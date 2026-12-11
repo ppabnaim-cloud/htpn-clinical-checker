@@ -410,6 +410,9 @@ ol.guide b{color:var(--navy)}
 .healout.none{background:var(--slate-soft)}
 .healout b{font-size:19px;color:var(--navy)}
 .healsub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px}
+.rmxnote{margin:7px 0 0;padding-left:17px;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.rmxnote li{margin-bottom:5px}
+.rmxnote li:last-child{margin-bottom:0}
 .rmxwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%}
 .rmx{min-width:500px}
 .rmx th,.rmx td{padding:5px 4px}
@@ -4474,7 +4477,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.31';
+const BUILD = '2026-12-11 \u00b7 v11.32';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6216,33 +6219,40 @@ function renderReadyMatrix(){
       ${rows}
     </table></div>
     <p class="small" style="margin:8px 0 0;color:var(--muted)">
-      <b>Confirmed</b> means something different per block and the heading of each says which:
-      culture settles infection, it does not settle depth or tissue type.
-      ${allGraders.length
-        ? `Graders on this arm, by rows contributed: ${allGraders.map(g =>
+      <b>How to read this table</b></p>
+    <ul class="rmxnote">
+      <li><b>Confirmed</b> means something different in each block, and the heading of each says
+        which. Culture settles infection; it does not settle depth or tissue type.</li>
+      <li><b>A dash</b> means the figure cannot be computed, not that it is zero.</li>
+      <li><b>Both</b> means two graders ticked the same class on the same image — which, on the
+        tissue and peri-wound rows, is what their <i>confirmed</i> column measures.</li>
+      <li>${allGraders.length
+        ? `<b>Graders on this arm</b>, by rows contributed: ${allGraders.map(g =>
             `<b>${g}</b> ${byGrader[g]}${graders.includes(g) ? '' : ' <i>(in Other)</i>'}`).join(', ')}.
            Only the two with the most rows get a column; the rest are counted under <b>Other</b>,
            which is why that column can be non-zero while both named graders read 0.`
-        : 'No grader is recorded on any row yet.'}
-      A dash means the figure cannot be computed, not that it is zero.
-      <b>Grader columns on the tissue and infection rows count only ticks made from v11.17
-      onwards</b>, when the tick store began keeping a record per grader; before that it held
-      one set of ticks per image and a second grader overwrote the first, so earlier labels
-      appear under whoever was recorded against them and cannot be retro-split.
-      <b>Both</b> means two graders ticked the same class on the same image, which on the tissue
-      and peri-wound rows is what their <i>confirmed</i> column measures.</p>
-    <p class="small" style="margin:8px 0 0;color:var(--muted)">
-      <b>The target is the number of positive examples needed to show inter-rater agreement</b>
-      — κ of 0.7 against a null of 0.4, two graders, 80 % power — which works out at about 20
-      whatever the sign's prevalence. Prevalence does not change how many positives you need; it
-      changes how many feet you must photograph to find them, so a rare sign is a longer study,
-      not a smaller one. <b>40</b> is used where a false positive escalates care: pus, abscess
-      and wet gangrene each set the headline on their own, and peri-wound erythema is the one
-      IWGDF criterion measured here, so those need the tighter κ of 0.8 against 0.6.
-      <b>This does not size a training set.</b> A pus detector needs positives in the hundreds;
-      a full bar here means the agreement study is powered, not that the class is ready to train.
-      Targets are not lowered to what is reachable — Wagner 5 will stay red, and that is the
-      finding: pool it with Wagner 4 rather than quote a κ on four cases.</p>`;
+        : '<b>No grader is recorded</b> on any row yet.'}</li>
+      <li>On the <b>tissue and infection</b> rows, the grader columns count only ticks made from
+        v11.17 onwards, when the tick store began keeping a record per grader. Before that it
+        held one set of ticks per image and a second grader overwrote the first, so earlier
+        labels sit under whoever was recorded against them and cannot be retro-split.</li>
+    </ul>
+    <p class="small qgroup" style="margin:12px 0 0">What the target means</p>
+    <ul class="rmxnote">
+      <li><b>It is the number of positive examples needed to show inter-rater agreement</b> —
+        κ of 0.7 against a null of 0.4, two graders, 80 % power — which works out at about 20
+        whatever the sign's prevalence.</li>
+      <li><b>Prevalence does not change how many positives you need.</b> It changes how many feet
+        you must photograph to find them, so a rare sign is a longer study, not a smaller one.</li>
+      <li><b>40</b> where a false positive escalates care: pus, abscess and wet gangrene each set
+        the headline on their own, and peri-wound erythema is the one IWGDF criterion measured
+        here, so those need the tighter κ of 0.8 against 0.6.</li>
+      <li><b>This does not size a training set.</b> A pus detector needs positives in the
+        hundreds; a full bar here means the agreement study is powered, not that the class is
+        ready to train.</li>
+      <li><b>Targets are not lowered to what is reachable.</b> Wagner 5 will stay red, and that
+        is the finding: pool it with Wagner 4 rather than quote a κ on four cases.</li>
+    </ul>`;
 
   el.querySelectorAll('input[data-rmx]').forEach(inp => inp.onchange = () => {
     const t = loadTargets();
@@ -6960,7 +6970,19 @@ function renderStorage(){
           + (unsent ? ` <b>${unsent} saved since the last send</b> — press <i>Send all cases now</i>.` : '')
           + (unknown ? ` ${unknown} ${unknown === 1 ? 'was' : 'were'} saved before sending was tracked, so whether the sheet has ${unknown === 1 ? 'it' : 'them'} is unknown; one <i>Send all cases now</i> settles it, and duplicates are not added twice.` : '')
         : `<b>No Google Sheet is connected</b>, so the CSV export is the only copy.`)
-    + ' Thumbnails are the bulk of the size here, and they are not included in the export or the copy.';
+    + ' Thumbnails are the bulk of the size here, and they are not included in the export or the copy.'
+    /* A renamed grader changes the row ids, and a sheet that already holds the old ones cannot
+       be reconciled from here: the script matches on id, so a re-send writes the renamed rows
+       again rather than updating them. Said once, with the two ways out, rather than left for
+       someone to find as duplicate rows weeks later. */
+    + (() => {
+        let m = null; try { m = JSON.parse(localStorage.getItem(GRADER_MIG_KEY) || 'null'); } catch(e){}
+        if (!m || !m.ids || !sheetUrl()) return '';
+        return ` <b>A grader was renamed, and ${m.ids} row${m.ids === 1 ? '' : 's'} changed identity.</b> `
+             + 'The sheet still holds them under the old name. The script matches on the row id, so '
+             + '<i>Send all cases now</i> would write them a second time rather than update them \u2014 '
+             + 'either rename them in the sheet, or re-send and delete the old rows.';
+      })();
 }
 const markExported = () => { try { localStorage.setItem(LOG_KEY + '_exported', String(Date.now())); } catch(e){} renderStorage(); };
 /* Stamps sheet_sent on the rows a successful push carried. Rows saved before this build carry
@@ -7350,7 +7372,7 @@ const NPIAP_OPTS  = [['1','1 · non-blanchable erythema'],['2','2 · exposed der
 /* The people who grade for this study. A grading is attributable or it is not a reference
    standard, and free text produces "NBM", "N.B.M." and "naim" in the same column. Add a name
    here when a new grader joins; Other keeps the form usable in the meantime. */
-const GRADERS = ['Dr Naim Bin Abdul Malek', 'Dr Farah Hana Binti Hasan', 'Dr Azfar'];
+const GRADERS = ['Dr Naim', 'Dr Farah Hana Binti Hasan', 'Dr Azfar'];
 const SKIN_OPTS   = [['I','I'],['II','II'],['III','III'],['IV','IV'],['V','V'],['VI','VI']];
 /* Grouped, because pus, an abscess and wet gangrene are the same kind of observation \u2014 signs of
    active infection \u2014 and listing them between "epithelialising" and "bleeding" asked the grader to
@@ -8246,6 +8268,97 @@ $('labAttrGo') && ($('labAttrGo').onclick = () => {
   toast(`${n} label${n === 1 ? '' : 's'} attributed to ${who}`);
 });
 
+/* ── renaming a grader, everywhere the name is stored ────────────────────────────────
+   A grader's name is not a label on this data, it is part of its identity. It is written into
+   the tick store, into every case row, and — this is the part that bites — into the row's ID,
+   which is `B|<image>|<grader>`. Change the list alone and the next tick computes a new id, so
+   the same reading appears as two rows: one grader becomes two on the readiness table, and the
+   inter-rater statistic is computed between a person and a copy of themselves.
+
+   So the rename moves all four at once: the tick store, the case rows, the row ids, and the
+   formulary's "entered by". It runs at start-up and is idempotent — after the first pass there
+   are no old names left to find — which also catches rows arriving later by CSV import.
+
+   What it cannot reach is a Google Sheet that already holds the old ids. That is reported on
+   the case log rather than fixed silently, because the fix is a decision: re-send and remove
+   the old rows, or rename them in the sheet. */
+const GRADER_RENAMES = [['Dr Naim Bin Abdul Malek', 'Dr Naim']];
+const GRADER_MIG_KEY = 'wv_grader_renamed_v1';
+function migrateGraderNames(){
+  const map = new Map(GRADER_RENAMES);
+  const fix = v => (typeof v === 'string' && map.has(v.trim())) ? map.get(v.trim()) : v;
+  const filled = r => Object.keys(r).filter(k => r[k] !== '' && r[k] !== null && r[k] !== undefined).length;
+  let fields = 0, ids = 0, dropped = 0;
+
+  try {
+    const store = loadLabels(); let touched = false;
+    Object.keys(store).forEach(k => {
+      const r = store[k] && store[k].r; if (!r) return;
+      ['grader', 'rater2'].forEach(f => {
+        const n = fix(r[f]); if (n !== r[f]){ r[f] = n; touched = true; fields++; }
+      });
+    });
+    if (touched) localStorage.setItem(LABELS_KEY, JSON.stringify(store));
+  } catch(e){}
+
+  try {
+    const log = loadLog(); let touched = false;
+    const byId = new Map(log.map(r => [String(r.id), r]));
+    for (let i = log.length - 1; i >= 0; i--){
+      const r = log[i];
+      ['grader', 'rater2'].forEach(f => {
+        const n = fix(r[f]); if (n !== r[f]){ r[f] = n; touched = true; fields++; }
+      });
+      /* The id is `B|<image>|<size>|<grader>`, because the image key is itself `name|size`.
+         The grader is therefore the LAST segment, not everything after the second: reading it
+         as the tail left the ids untouched while the grader fields were renamed, which is the
+         exact split this migration exists to prevent. Found by the seeded test. */
+      const parts = String(r.id || '').split('|');
+      if (parts.length < 3) continue;
+      const tail = parts[parts.length - 1], nt = fix(tail);
+      if (nt === tail) continue;
+      const to = parts.slice(0, -1).concat([nt]).join('|');
+      byId.delete(String(r.id));
+      const clash = byId.get(to);
+      /* A row may already exist under the short name. Keeping the fuller of the two rather than
+         a fixed one of them: the old row may carry a culture result and an outcome typed into
+         the log months ago, and the new row may carry a correction made this morning. Dropping
+         either by position would throw away whichever happened to be in the wrong place. */
+      if (clash){
+        if (filled(r) > filled(clash)){
+          const at = log.indexOf(clash); if (at >= 0) log.splice(at, 1);
+          r.id = to; byId.set(to, r);
+        } else {
+          log.splice(i, 1);
+        }
+        dropped++; touched = true; continue;
+      }
+      r.id = to; byId.set(to, r); ids++; touched = true;
+    }
+    if (touched) saveLog(log);
+  } catch(e){}
+
+  try {
+    const raw = localStorage.getItem(NAG_KEY);
+    if (raw){
+      const f = JSON.parse(raw), n = fix(f.by);
+      if (n !== f.by){ f.by = n; localStorage.setItem(NAG_KEY, JSON.stringify(f)); fields++; }
+    }
+  } catch(e){}
+
+  /* The chosen grader in step B is held on its own, and a stale value here would write the old
+     name back onto the next label ticked. */
+  try {
+    const n = fix(labGrader);
+    if (n !== labGrader){ labGrader = n; localStorage.setItem(GRADER_KEY, labGrader); fields++; }
+  } catch(e){}
+
+  if (ids || dropped){
+    try { localStorage.setItem(GRADER_MIG_KEY, JSON.stringify({ ids, dropped, when: new Date().toISOString() })); } catch(e){}
+  }
+  return { fields, ids, dropped };
+}
+
 function labChanged(){
   /* Attribution happens here rather than in each control, so a label set by a dropdown carries
      the grader's name exactly as one set by a chip does. */
@@ -8396,6 +8509,17 @@ renderFormulary();
    in its temporal dead zone. */
 wireMask();
 noteUse();
+/* BEFORE syncLabelsToLog(), not after. The sync builds a row id from each label's grader, so a
+   store still holding the old name would recreate under the old id exactly the rows the
+   migration has just renamed — and the second pass would find two of everything. */
+try {
+  const m = migrateGraderNames();
+  if (m.fields || m.ids)
+    console.info(`grader rename: ${m.fields} field(s), ${m.ids} row id(s)`
+                 + (m.dropped ? `, ${m.dropped} duplicate row(s) merged` : ''));
+  if (m.ids || m.dropped){ if (typeof renderLog === 'function') renderLog();
+                           if (typeof renderDashboard === 'function') renderDashboard(); }
+} catch (e) { console.error('grader rename failed', e); }
 try {
   const n = syncLabelsToLog();
   if (n) console.info(`case log synced from ${n} graded labels`);

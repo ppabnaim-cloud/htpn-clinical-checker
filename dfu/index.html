@@ -107,20 +107,15 @@ header small{display:block;font-size:11.5px;opacity:.7;margin-top:1px}
 /* Single-class specificity ties with .readout and .occ, and those are declared later in the
    sheet, so they won. This rule has to win outright: it decides what a user is shown. */
 .study-only{display:none !important}
-#modeBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#0f766e;color:#fff;
-  padding:9px 16px;font-size:13px;line-height:1.5}
-#modeBar.hidden{display:none}
-#modeBar span{flex:1;min-width:200px}
-#modeBar b{font-weight:700}
-#modeBar button{flex:none;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.45);color:#fff;font-weight:600}
-#modeBar button:hover{background:rgba(255,255,255,.3)}
-@media (max-width:560px){#modeBar{padding:9px 12px;font-size:12.5px}}
 .locked-note{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted);
   background:var(--slate-soft);border:1px solid var(--rule);border-radius:8px;padding:8px 11px}
 .locked-note b{color:var(--navy)}
 .lockpill{border:1px solid rgba(255,255,255,.35);background:var(--teal-glow);color:#fff;
   cursor:pointer;font-weight:600;white-space:nowrap}
 .lockpill:hover{background:var(--teal-dim)}
+/* The detail pill reports a state as well as offering an action, so ON has to look
+   different from OFF — otherwise the only way to know is to read the word. */
+#detailBtn.on{background:#fff;color:var(--ink);border-color:#fff}
 main{max-width:600px;margin:0 auto;padding:16px 16px 60px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
 .step{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
@@ -410,7 +405,11 @@ ol.guide b{color:var(--navy)}
 .healout.none{background:var(--slate-soft)}
 .healout b{font-size:19px;color:var(--navy)}
 .healsub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px}
+/* One list style for every explanatory block on this screen. They were paragraphs of 60 to
+   120 words each, and a reader looking for one fact had to read all of it. */
 .rmxnote{margin:7px 0 0;padding-left:17px;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.note .rmxnote{color:inherit}
+.note .rmxnote li{margin-bottom:4px}
 .rmxnote li{margin-bottom:5px}
 .rmxnote li:last-child{margin-bottom:0}
 .rmxwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%}
@@ -789,7 +788,6 @@ body.arm-pi{
    enough to sit behind white button text. The button takes the darker tone — 6.0:1 against
    white, where the accent itself would be 2.5:1. */
 body.arm-pi .btn-teal{background:var(--teal-dim)}
-body.arm-pi #modeBar{background:var(--teal-dim)}
 body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
 .model-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
 .model-row .who{flex:1}
@@ -888,6 +886,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
          is jargon, and a clinician reading it learns nothing they can act on. So a tester gets
          the build and nothing else once the models are up, and the study team gets the lot. -->
     <span class="pill" id="modelPill">Preparing…</span>
+    <button class="pill lockpill hidden" id="detailBtn" title="Show or hide the technical detail: Grad-CAM, the overlay readouts, timings">Technical detail: off</button>
     <button class="pill lockpill hidden" id="lockBtn" title="Return to the tester's view">Study team · lock</button>
   </div>
   <nav class="tabs">
@@ -918,11 +917,14 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 <!-- Which view you are in has to be unmissable. The consequence of getting it wrong is
      believing an admin-only panel is leaking to testers, and a small pill in the header did not
      carry that weight. -->
-<div id="modeBar" class="hidden">
-  <span><b>Study team view.</b> You are seeing the grading screens, the case log and the model card. A tester sees none of this.</span>
-  <button class="btn btn-sm" id="detailBtn">Technical detail: off</button>
-  <button class="btn btn-sm" id="modeBarLock">See the tester's view</button>
-</div>
+<!-- The green study-team bar is gone. It held three things and two of them were already on
+     screen: "See the tester's view" did exactly what the lock pill in the header does, and the
+     sentence restated what the pill, the ○ marks on the two study tabs and the passcode you
+     had just typed all say. A full-width band on every screen to say so was the loudest
+     element in the app and carried the least.
+     The third thing was real — Technical detail is the only control for the 24 .tech elements,
+     Grad-CAM among them — so it moved to the header beside the lock, where the other
+     study-team control already lives. -->
 
 <main>
 <!-- ═══════════════════════════ ASSESS TAB ═══════════════════════════ -->
@@ -1788,31 +1790,40 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <button class="btn btn-teal btn-sm" id="useSend">Send to the sheet</button>
       </div></div>
     <div class="note" style="margin-bottom:11px"><b>This counts this browser, not people.</b>
-      The app has no server, so there is nowhere a count of users could live. The figures below
-      were written on this device and have never left it: two graders sharing one tablet appear
-      here as one, and one grader using a phone and a laptop appears as two. Clearing this
-      browser's site data clears them, as it clears the case log. To find out how many of the
-      study team actually use the app, each device has to report its own line: <b>Send to the
-      sheet</b> writes it to the <b>usage</b> tab of the connected Google Sheet, one row per
-      device, replacing that device's previous line rather than adding to it. <b>Copy</b> puts
-      the same line on the clipboard where there is no sheet.</div>
+      <ul class="rmxnote">
+        <li>The app has <b>no server</b>, so there is nowhere a count of users could live.</li>
+        <li>Two graders sharing one tablet appear here as one. One grader using a phone and a
+          laptop appears as two.</li>
+        <li>The figures were written on this device and have never left it. Clearing this
+          browser's site data clears them, as it clears the case log.</li>
+        <li>To find out how many of the study team use the app, each device reports its own
+          line. <b>Send to the sheet</b> writes it to the <b>usage</b> tab, one row per device,
+          replacing that device's previous line. <b>Copy</b> does the same where there is no
+          sheet.</li>
+      </ul></div>
     <div class="tiles" id="useTiles"></div>
     <div class="tiles" id="useWork" style="margin-top:10px"></div>
     <p class="small" id="useSum" style="margin:10px 0 0;color:var(--muted)"></p>
     <div class="small" id="useSheetMsg" style="margin:8px 0 0"></div>
-    <p class="small" style="margin:7px 0 0;color:var(--faint)">What is kept is running totals,
-      the number of separate days the app has been used on, and the first and last time it was
-      opened. No file names, no photographs, no record of which image was which, and no account
-      of the order things were done in. Tab counts are taps on the tab itself, so the tab the
-      app opens on at each visit is not counted as one.</p>
+    <ul class="rmxnote" style="color:var(--faint);margin-top:9px">
+      <li><b>Kept:</b> running totals, the number of separate days the app has been used on, and
+        the first and last time it was opened.</li>
+      <li><b>Not kept:</b> file names, photographs, which image was which, or the order things
+        were done in.</li>
+      <li><b>Tab counts are taps</b> on the tab itself, so the tab the app opens on at each
+        visit is not counted as one.</li>
+    </ul>
   </section>
 
   <div data-arm="dfu">
     <section class="card">
       <div class="step"><span class="n">▤</span><h3>Grading · Wagner and Texas</h3><span class="hint">what the model can learn</span></div>
-      <p class="small" style="margin-bottom:10px">A classifier learns the grades you give it examples of. A grade with
-      three images will be predicted badly however good the architecture, and no amount of training fixes it — only
-      collecting more of that grade does. Amber marks a class under 10.</p>
+      <ul class="rmxnote" style="margin-bottom:10px">
+        <li>A classifier learns the grades you give it <b>examples</b> of.</li>
+        <li>A grade with three images will be predicted badly however good the architecture.
+          No amount of training fixes it — only collecting more of that grade does.</li>
+        <li><b>Amber</b> marks a class under 10.</li>
+      </ul>
       <div class="row2">
         <div><span class="lab">Meggitt–Wagner grade</span><div id="dashWagner"></div></div>
         <div><span class="lab">University of Texas grade</span><div id="dashTexasG"></div></div>
@@ -1825,16 +1836,21 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <section class="card">
       <div class="step"><span class="n">▤</span><h3>Microbiology</h3><span class="hint">the reference standard for infection</span></div>
-      <p class="small" style="margin-bottom:10px">Organisms isolated, counted across cases with a culture result. A case
-      may grow more than one, so these do not sum to the number of cases. A deep tissue specimen is the standard here,
-      not a surface swab.</p>
+      <ul class="rmxnote" style="margin-bottom:10px">
+        <li>Organisms isolated, counted across cases with a culture result.</li>
+        <li>A case may grow more than one, so these <b>do not sum</b> to the number of cases.</li>
+        <li>A <b>deep tissue specimen</b> is the standard here, not a surface swab.</li>
+      </ul>
       <div id="dashOrgs"></div>
     </section>
 
     <section class="card">
       <div class="step"><span class="n">▤</span><h3>Case mix</h3><span class="hint">who is in the dataset</span></div>
-      <p class="small" style="margin-bottom:10px">Skin type matters most. The public training sets are predominantly
-      lighter skin, so performance in a Malaysian population cannot be claimed — or disproved — without the spread below.</p>
+      <ul class="rmxnote" style="margin-bottom:10px">
+        <li><b>Skin type matters most.</b> The public training sets are predominantly lighter skin.</li>
+        <li>So performance in a Malaysian population cannot be claimed — or disproved — without
+          the spread below.</li>
+      </ul>
       <div class="row2">
         <div><span class="lab">Fitzpatrick skin type</span><div id="dashSkinD"></div></div>
         <div><span class="lab">Ulcer site</span><div id="dashSiteD"></div></div>
@@ -1880,8 +1896,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <section class="card">
       <div class="step"><span class="n">▤</span><h3>Case mix</h3><span class="hint">who is in the dataset</span></div>
-      <p class="small" style="margin-bottom:10px">Skin type matters most. Non-blanchable erythema over intact skin is
-      the stage most easily missed on darker skin, and that is a stage 1 — the one the camera cannot see anyway.</p>
+      <ul class="rmxnote" style="margin-bottom:10px">
+        <li><b>Skin type matters most.</b> Non-blanchable erythema over intact skin is the stage
+          most easily missed on darker skin.</li>
+        <li>That is a <b>stage 1</b> — the one the camera cannot see anyway.</li>
+      </ul>
       <div class="row2">
         <div><span class="lab">Fitzpatrick skin type</span><div id="dashSkinP"></div></div>
         <div><span class="lab">Findings present in the image</span><div id="dashFeatP"></div></div>
@@ -1891,9 +1910,13 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
   <section class="card">
     <div class="step"><span class="n">▤</span><h3>Training history</h3><span class="hint">what the model has actually seen</span></div>
-    <p class="small" style="margin-bottom:10px">Every completed run, most recent first — including runs made before the
-    ground truth was complete, which is what the early ones are. The class counts sit beside the accuracy so a high
-    number on a thin class cannot be mistaken for a good result.</p>
+    <ul class="rmxnote" style="margin-bottom:10px">
+      <li>Every completed run, most recent first.</li>
+      <li>That includes runs made <b>before the ground truth was complete</b>, which is what the
+        early ones are.</li>
+      <li>The class counts sit beside the accuracy, so a high number on a thin class cannot be
+        mistaken for a good result.</li>
+    </ul>
     <div id="dashRuns"></div>
   </section>
 
@@ -1918,13 +1941,15 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
          not run the model, deliberately, because a grader who can see the app's answer is being
          measured for anchoring rather than agreement. So every row read "model ?" and always
          would. The comparison happens afterwards and outside the app. -->
-    <p class="small" style="margin:2px 0 8px;color:var(--muted)">Written from your grading in
-      <b>step B</b> — one row per image per grader. Tap a case to add what was not known when you
-      graded it: the culture result, and the outcome at follow-up. <b>The app's own predictions
-      are not recorded here</b>, because the models are not run while you grade; they are joined
-      on afterwards by <code>docs/batch-predict.mjs</code>. Newest first, so you can check that
-      the last sitting saved — the list of cases waiting longest for a culture is under
-      <b>Data readiness</b>.</p>
+    <ul class="rmxnote" style="margin:2px 0 9px">
+      <li>Written from your grading in <b>step B</b> — one row per image per grader.</li>
+      <li><b>Tap a case</b> to add what was not known when you graded it: the culture result and
+        the outcome at follow-up.</li>
+      <li><b>The app's own predictions are not recorded here.</b> The models are not run while
+        you grade; they are joined on afterwards by <code>docs/batch-predict.mjs</code>.</li>
+      <li>Newest first, so you can check that the last sitting saved. The list of cases waiting
+        longest for a culture is under <b>Data readiness</b>.</li>
+    </ul>
     <ul class="log-list" id="logList"></ul>
     <p id="logEmpty" class="small" style="margin-top:8px;color:var(--faint)">No cases logged yet.</p>
     <div class="note" id="logStorage" style="margin-top:10px"></div>
@@ -2082,7 +2107,7 @@ function setStudyMode(on){
      way back: once unlocked, the owner could never see what a tester sees, and would reasonably
      conclude the admin-only panels were leaking. This is that way back. */
   $('lockBtn').classList.toggle('hidden', !on);
-  $('modeBar').classList.toggle('hidden', !on);
+  $('detailBtn') && $('detailBtn').classList.toggle('hidden', !on);
   /* The pill says more in study mode, so it is repainted here rather than only when the models
      finish loading — unlocking after the app is ready must not leave the short version up. */
   if (typeof paintModelPill === 'function') paintModelPill();
@@ -2139,7 +2164,6 @@ const leaveStudyMode = () => {
   toast('Locked — this is exactly what a tester sees');
 };
 $('lockBtn') && ($('lockBtn').onclick = leaveStudyMode);
-$('modeBarLock') && ($('modeBarLock').onclick = leaveStudyMode);
 
 /* Two assessment tabs, ONE assessment pane. Two panes would be two copies of the same markup
    to fix twice and drift apart; the tab chooses how much of the one pane is shown. */
@@ -4477,7 +4501,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.32';
+const BUILD = '2026-12-11 \u00b7 v11.33';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6288,10 +6312,11 @@ function renderKappa(log){
   $('kKappa').textContent = (k === null || best[1].length < 10) ? '—' : k.toFixed(2);
   const done = sets.reduce((a, s) => a + s[1].length, 0);
   if (!done){
-    $('kappaNote').innerHTML = '<b>No second grading yet.</b> Every figure above is agreement with a single '
-      + 'grader. Open any case and fill in <b>second grader</b> to start building the subset — 100 to 150 '
-      + 'double-graded cases is the usual ask, and it is what turns "the model agrees with me" into a '
-      + 'measured reference standard.';
+    $('kappaNote').innerHTML = '<b>No second grading yet.</b><ul class="rmxnote">'
+      + '<li>Every figure above is agreement with a <b>single grader</b>.</li>'
+      + '<li>Open any case and fill in <b>second grader</b> to start building the subset.</li>'
+      + '<li><b>100 to 150</b> double-graded cases is the usual ask — it is what turns "the model '
+      + 'agrees with me" into a measured reference standard.</li></ul>';
   } else {
     $('kappaNote').innerHTML = sets.filter(s => s[1].length).map(([name, ps]) => {
       const kk = cohenKappa(ps);
@@ -6960,17 +6985,22 @@ function renderStorage(){
   const bad = pct >= 85 || since === null || (since !== null && since > 14) || atRisk > 0;
   el.className = 'note' + (bad ? ' rose' : (pct >= 70 || (since !== null && since > 7) ? '' : ' teal'));
 
-  el.innerHTML = `<b>${log.length} case${log.length === 1 ? '' : 's'} in this browser</b>, about ${mb.toFixed(2)} MB of a roughly 5 MB limit (${pct} %). `
-    + `<b>There is no server.</b> Clearing this browser’s site data deletes every case that has not left the device. `
-    + (pct >= 70 ? '<b>Approaching the storage limit</b> — once it is reached a saved case is silently lost. Export, then clear older cases. ' : '')
-    + (last ? `Last CSV export ${since === 0 ? 'today' : since + ' day' + (since === 1 ? '' : 's') + ' ago'}. `
-            : '<b>Never exported to CSV.</b> ')
+  /* One fact per line. This was a single paragraph of up to ninety words in which the storage
+     figure, the export date, the sheet coverage and a migration warning all ran together, and
+     a reader looking for one of them had to read all four. */
+  const li = t => `<li>${t}</li>`
+  el.innerHTML = `<b>${log.length} case${log.length === 1 ? '' : 's'} in this browser</b>, about ${mb.toFixed(2)} MB of a roughly 5 MB limit (${pct} %).`
+    + '<ul class="rmxnote">'
+    + li(`<b>There is no server.</b> Clearing this browser’s site data deletes every case that has not left the device.`)
+    + (pct >= 70 ? li('<b>Approaching the storage limit</b> — once it is reached a saved case is silently lost. Export, then clear older cases.') : '')
+    + li(last ? `Last CSV export <b>${since === 0 ? 'today' : since + ' day' + (since === 1 ? '' : 's') + ' ago'}</b>.`
+              : '<b>Never exported to CSV.</b>')
     + (sheetUrl()
-        ? `Confirmed written to the Google Sheet: <b>${sent}</b> of ${log.length}.`
-          + (unsent ? ` <b>${unsent} saved since the last send</b> — press <i>Send all cases now</i>.` : '')
-          + (unknown ? ` ${unknown} ${unknown === 1 ? 'was' : 'were'} saved before sending was tracked, so whether the sheet has ${unknown === 1 ? 'it' : 'them'} is unknown; one <i>Send all cases now</i> settles it, and duplicates are not added twice.` : '')
-        : `<b>No Google Sheet is connected</b>, so the CSV export is the only copy.`)
-    + ' Thumbnails are the bulk of the size here, and they are not included in the export or the copy.'
+        ? li(`Confirmed written to the Google Sheet: <b>${sent}</b> of ${log.length}.`)
+          + (unsent ? li(`<b>${unsent} saved since the last send</b> — press <i>Send all cases now</i>.`) : '')
+          + (unknown ? li(`${unknown} ${unknown === 1 ? 'was' : 'were'} saved before sending was tracked, so whether the sheet has ${unknown === 1 ? 'it' : 'them'} is unknown. One <i>Send all cases now</i> settles it, and duplicates are not added twice.`) : '')
+        : li('<b>No Google Sheet is connected</b>, so the CSV export is the only copy.'))
+    + li('Thumbnails are the bulk of the size here. They are not included in the export or the copy.')
     /* A renamed grader changes the row ids, and a sheet that already holds the old ones cannot
        be reconciled from here: the script matches on id, so a re-send writes the renamed rows
        again rather than updating them. Said once, with the two ways out, rather than left for
@@ -6978,11 +7008,12 @@ function renderStorage(){
     + (() => {
         let m = null; try { m = JSON.parse(localStorage.getItem(GRADER_MIG_KEY) || 'null'); } catch(e){}
         if (!m || !m.ids || !sheetUrl()) return '';
-        return ` <b>A grader was renamed, and ${m.ids} row${m.ids === 1 ? '' : 's'} changed identity.</b> `
-             + 'The sheet still holds them under the old name. The script matches on the row id, so '
-             + '<i>Send all cases now</i> would write them a second time rather than update them \u2014 '
-             + 'either rename them in the sheet, or re-send and delete the old rows.';
-      })();
+        return li(`<b>A grader was renamed, and ${m.ids} row${m.ids === 1 ? '' : 's'} changed identity.</b> `
+             + 'The sheet still holds them under the old name, and the script matches on the row id, so '
+             + '<i>Send all cases now</i> would write them a second time rather than update them. '
+             + 'Either rename them in the sheet, or re-send and delete the old rows.');
+      })()
+    + '</ul>';
 }
 const markExported = () => { try { localStorage.setItem(LOG_KEY + '_exported', String(Date.now())); } catch(e){} renderStorage(); };
 /* Stamps sheet_sent on the rows a successful push carried. Rows saved before this build carry

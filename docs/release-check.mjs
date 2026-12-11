@@ -199,6 +199,9 @@ const main = async () => {
   check('build stamp is visible to a tester', stampSeen === 'ok', stampSeen)
   /* The other half of the same decision: visible, but without the machine jargon. A clinician
      reading "webgl" learns nothing they can act on. */
+  check('a tester cannot reach the technical detail',
+        await page.evaluate(`(() => { const b = document.getElementById('detailBtn')
+          return !b || b.classList.contains('hidden') || getComputedStyle(b).display === 'none' })()`))
   check('a tester is not shown the backend or the load time',
         !/webgl|cpu/.test(liveStamp) && !/\ds\b/.test(liveStamp), liveStamp)
 
@@ -506,6 +509,33 @@ const main = async () => {
     check('the study team sees the backend and the load time in the pill',
           /webgl|cpu/.test(pillStudy) && /\ds/.test(pillStudy), pillStudy)
     check('the study team also sees the build', /v\d+\.\d+/.test(pillStudy), pillStudy)
+
+    /* Technical detail. The green study-team bar was removed in v11.33 and this control moved
+       to the header; nothing in this suite noticed, because nothing covered it. It is the only
+       way to reach 24 elements — Grad-CAM, the overlay readouts, the timing — so losing it
+       would have taken those with it silently. Checked now: it exists, it is for the study
+       team only, and it actually flips the class the 24 elements hang off. */
+    const detailState = await pg2.evaluate(`(() => {
+      const b = document.getElementById('detailBtn')
+      if (!b) return { gone: true }
+      const before = document.body.classList.contains('detail-full')
+      b.click()
+      const after = document.body.classList.contains('detail-full')
+      const label = b.textContent
+      b.click()
+      return { gone: false, before, after, label,
+               back: document.body.classList.contains('detail-full'),
+               tech: document.querySelectorAll('.tech').length }
+    })()`)
+    check('the technical-detail control still exists', !detailState.gone)
+    check('it flips the class the technical elements hang off',
+          detailState.before !== detailState.after && detailState.back === detailState.before,
+          JSON.stringify(detailState))
+    check('it says which state it is in', /on|off/i.test(detailState.label || ''), detailState.label)
+    check('there is technical detail for it to govern', detailState.tech > 10, String(detailState.tech))
+    check('the lock back to the tester view is reachable',
+          await pg2.evaluate(`(() => { const b = document.getElementById('lockBtn')
+            return !!b && !b.classList.contains('hidden') })()`))
 
     check('the case log is the last card on the dashboard',
           !!logPos && logPos.index === logPos.total - 1 && logPos.cardTop >= logPos.maxTop - 1,

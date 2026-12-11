@@ -40,7 +40,7 @@ discards nothing at the edge of the frame. Derived images, same provenance.
 
 Source: wound unit, Hospital Tengku Permaisuri Norashikin, Kajang.
 
-**Released for publication by** Dr Naim Bin Abdul Malek, as custodian of these images,
+**Released for publication by** Dr Naim, as custodian of these images,
 on 23 September 2026.
 
 **De-identification performed before they were added:** no ruler, name or identity card

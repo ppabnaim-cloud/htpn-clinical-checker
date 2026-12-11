@@ -71,8 +71,7 @@ const localHtml = (() => { try { return readFileSync(`${REPO}/dfu/index.html`, '
 const stampOf = html => {
   const b = html.match(/const BUILD = '([^']+)'/)
   if (b) return b[1]
-  return (html.match(/id="buildStamp"[^>]*>([^<]+)</) || [, ''])[1]
-    .replace(/&middot;/g, '·').trim()
+  return ''
 }
 const EXPECT = expectIx >= 0 ? args[expectIx + 1] : (stampOf(localHtml).match(/v[\d.]+/) || [])[0]
 if (expectIx < 0 && !EXPECT) {
@@ -173,8 +172,11 @@ const main = async () => {
   await capture('gate passed')
 
   // ── A. build stamp ──────────────────────────────────────────────────────────────────────
+  /* The footer went in v11.31 and the version moved into the header pill. The requirement did
+     not change: a tester has to be able to read which build they are on, or a fault report
+     names an unknown app. Only where it is read changed. */
   const liveStamp = await page.evaluate(
-    `(document.getElementById('buildStamp')||{}).textContent || ''`).then(s => s.trim())
+    `(document.getElementById('modelPill')||{}).textContent || ''`).then(s => s.trim())
   log(`  build stamp served: ${liveStamp || '(none)'}`)
   if (EXPECT) check(`build stamp is ${EXPECT}`, liveStamp.includes(EXPECT), liveStamp)
   else log('  (no --expect and no local build stamp to compare against — reporting only)')
@@ -185,7 +187,7 @@ const main = async () => {
      blind spot is what let the default --expect silently stop working. Assert what a person
      can actually see. */
   const stampSeen = await page.evaluate(`(() => {
-    const el = document.getElementById('buildStamp')
+    const el = document.getElementById('modelPill')
     if (!el) return 'no element'
     const cs = getComputedStyle(el)
     if (cs.display === 'none' || cs.visibility === 'hidden') return 'hidden by css'
@@ -195,6 +197,10 @@ const main = async () => {
     return document.body.innerText.includes(t) ? 'ok' : 'not in rendered text'
   })()`)
   check('build stamp is visible to a tester', stampSeen === 'ok', stampSeen)
+  /* The other half of the same decision: visible, but without the machine jargon. A clinician
+     reading "webgl" learns nothing they can act on. */
+  check('a tester is not shown the backend or the load time',
+        !/webgl|cpu/.test(liveStamp) && !/\ds\b/.test(liveStamp), liveStamp)
 
   // ── models must load, or nothing below means anything ───────────────────────────────────
   const loaded = await page.waitForFunction(
@@ -492,6 +498,14 @@ const main = async () => {
     check('the note says the usage line carries no patient data', /no patient data of any kind/i.test(sheetTxt))
     check('the usage card offers a send button and a copy button',
           await pg2.evaluate(`!!document.getElementById('useSend') && !!document.getElementById('useCopy')`))
+
+    /* The header pill. A tester must get the build and no jargon; the study team must get the
+       machine state, because "cpu" instead of "webgl" is the first thing to check when someone
+       says the app is slow, and nobody else can act on that word. */
+    const pillStudy = await pg2.evaluate(`(document.getElementById('modelPill')||{}).textContent || ''`)
+    check('the study team sees the backend and the load time in the pill',
+          /webgl|cpu/.test(pillStudy) && /\ds/.test(pillStudy), pillStudy)
+    check('the study team also sees the build', /v\d+\.\d+/.test(pillStudy), pillStudy)
 
     check('the case log is the last card on the dashboard',
           !!logPos && logPos.index === logPos.total - 1 && logPos.cardTop >= logPos.maxTop - 1,

@@ -5,7 +5,7 @@ without re-deriving any of it. Nothing below is specific to the diabetic foot ul
 work is used only as the worked example, with its real numbers, so each rule has evidence
 attached rather than being an assertion.
 
-Prepared for Dr Naim Bin Abdul Malek, HTPN. 9 November 2026.
+Prepared for Dr Naim, HTPN. 9 November 2026.
 
 ---
 

@@ -1,6 +1,6 @@
 # Wound Vision — where it sits in the literature, and how many images to label
 
-Prepared 9 November 2026 for Dr Naim Bin Abdul Malek, HTPN.
+Prepared 9 November 2026 for Dr Naim, HTPN.
 Written to answer three questions: what has been done already, what has not,
 and how many labelled images the next step needs.
 

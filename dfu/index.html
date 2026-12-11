@@ -118,7 +118,6 @@ header small{display:block;font-size:11.5px;opacity:.7;margin-top:1px}
 .locked-note{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted);
   background:var(--slate-soft);border:1px solid var(--rule);border-radius:8px;padding:8px 11px}
 .locked-note b{color:var(--navy)}
-#buildStamp{display:block;margin-top:7px;font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.03em}
 .lockpill{border:1px solid rgba(255,255,255,.35);background:var(--teal-glow);color:#fff;
   cursor:pointer;font-weight:600;white-space:nowrap}
 .lockpill:hover{background:var(--teal-dim)}
@@ -452,8 +451,6 @@ table.provt tr.flag td{color:#8a3a00;font-weight:600}
 .modelcard{font-size:12.5px;color:var(--muted)}
 .modelcard dt{font-weight:600;color:var(--navy);margin-top:8px}
 .modelcard dd{margin:0}
-footer{text-align:center;font-size:11.5px;color:var(--faint);padding:10px 16px 30px;max-width:600px;margin:0 auto;line-height:1.7}
-footer b{color:var(--muted)}
 .labimg .badge.case{left:auto;right:8px;background:rgba(19,38,60,.78)}
 .labsaved{margin-top:10px;font-size:13px;line-height:1.5;padding:9px 12px;border-radius:9px;
   background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
@@ -803,7 +800,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 <div id="gate">
   <div class="gate-box">
     <h2>Wound Vision</h2>
-    <p style="font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:14px">A prototype by Dr Naim Bin Abdul Malek</p>
+    <p style="font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:14px">A prototype by Dr Naim</p>
 
     <!-- What this is and what it aims to change are one subject, so they are one section
          rather than a list at the door and a second list behind a toggle saying much the same
@@ -829,8 +826,17 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <ol class="chain">
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 21 21"/></svg>
+          <!-- This read "An ulcer that is deeper or more infected than it looks." The clinical
+               statement is sound — a neuropathic ulcer routinely understates its depth and its
+               infection — but on the screen where someone ticks "I understand", under a heading
+               about what this work changes, it is read as a claim about the app. The app cannot
+               make it. Depth is not in a photograph at all: it is why the tool asks the grader
+               for probe-to-bone rather than reporting it. And its infection label is a colour
+               proxy, not the IWGDF criteria, only about two of which a photograph can reach.
+               What it can honestly offer is a consistent reading of what IS visible, and the
+               prompt to go and check what is not. -->
           <div><b>Recognise it sooner</b>
-            <span class="only-dfu">An ulcer that is deeper or more infected than it looks.</span>
+            <span class="only-dfu">A consistent reading of what the photograph shows, and a prompt to check what it cannot show — depth and infection are settled at the bedside.</span>
             <span class="only-pi">A pressure injury that is deteriorating, before the damage is full-thickness.</span></div>
         </li>
         <li>
@@ -854,7 +860,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
           <div><b>Back to work</b><span>Measured as disability- and quality-adjusted life years.</span></div>
         </li>
       </ol>
-      <p>Built for the Deep Learning Healthcare Project, Hospital Tengku Permaisuri Norashikin.</p>
+      <p>Built for the Deep Learning Lab, Hospital Tengku Permaisuri Norashikin.</p>
     </details>
 
     <label><input type="checkbox" id="ack1"> I understand this is a clinical support tool with data training and validation still ongoing.</label>
@@ -867,12 +873,18 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <div class="wrap">
     <div>
       <h1>Wound <span>Vision</span></h1>
-      <small>Dr Naim Bin Abdul Malek · Deep Learning Healthcare Project</small>
+      <small>Dr Naim · Deep Learning Lab</small>
       <!-- Which wound type this link grades. On screen at all times, because every scale, panel
            and model below depends on it and a grader should never have to infer it. -->
       <small class="armbar"><b class="arm-name">—</b></small>
     </div>
-    <span class="pill" id="modelPill">model: loading…</span>
+    <!-- Two readings of one pill. "ready · webgl · 1.2s" is the state of the machine: models
+         loaded, TensorFlow.js on the graphics card rather than the processor, and how long that
+         took. It is worth having — a device that falls back to cpu runs several times slower,
+         and that is the first thing to check when someone reports the app is sluggish — but it
+         is jargon, and a clinician reading it learns nothing they can act on. So a tester gets
+         the build and nothing else once the models are up, and the study team gets the lot. -->
+    <span class="pill" id="modelPill">Preparing…</span>
     <button class="pill lockpill hidden" id="lockBtn" title="Return to the tester's view">Study team · lock</button>
   </div>
   <nav class="tabs">
@@ -1679,7 +1691,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       continue to come from the colour rule and every tissue row names which of the two produced
       it. Pus has no viewer layer for that reason: pus and fibrinous slough share a hue window,
       so a colour rule cannot separate them.</dd>
-      <dt>Author</dt><dd>Dr Naim Bin Abdul Malek. Built as a demonstrator for the Deep Learning Healthcare Project and as the technical pilot for a DrPH study on diabetic foot ulcer infection classification, extended to pressure injury staging.</dd>
+      <dt>Author</dt><dd>Dr Naim. Built as a demonstrator for the Deep Learning Lab and as the technical pilot for a DrPH study on diabetic foot ulcer infection classification, extended to pressure injury staging.</dd>
       <dt>Patient data</dt><dd>Images are processed entirely in this browser and are not transmitted anywhere. Photographs must be de&#8209;identified before use: no name, no identity card number, no face, and no identifying metadata.</dd>
     </dl>
   </section>
@@ -1934,19 +1946,12 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 </div>
 
 </main>
-<footer>
-  <b>Wound Vision</b> &middot; developed by Dr Naim Bin Abdul Malek<br>
-  Deep Learning Healthcare Project &middot; diabetic foot ulcer and pressure injury<br>
-  Built to help a wound be caught earlier and graded consistently, so that treatment starts sooner
-  and fewer patients lose a limb. A clinical decision support tool: it supports the clinician’s
-  judgement and does not replace it. Under evaluation — the outcomes are being studied.
-  <!-- The version is a maintenance detail, not something a patient or a visiting clinician needs
-       to read. It stays for the study team, who need it to tell a real fault from a cached copy. -->
-  <!-- No study-hide. A tester who hits something odd on a ward has to be able to say which
-       build they were on, and until now the version was hidden from exactly the people whose
-       reports depend on it. Faint monospace in the footer: out of the way, and readable. -->
-  <span id="buildStamp"></span>
-</footer>
+<!-- The footer is gone. It restated at the bottom of every screen what the door already
+     says and what each result says for itself: "decision support only" sits on every finding
+     and "Decision support, not a prescription" on every antibiotic panel, attached to the
+     output it qualifies, which is a stronger place for it than a page footer nobody reads.
+     The build stamp moved into the header pill — see #modelPill — because a tester who hits
+     something odd on a ward still has to be able to say which build they were on. -->
 <div class="toast" id="toast"></div>
 
 <script>
@@ -2075,6 +2080,9 @@ function setStudyMode(on){
      conclude the admin-only panels were leaking. This is that way back. */
   $('lockBtn').classList.toggle('hidden', !on);
   $('modeBar').classList.toggle('hidden', !on);
+  /* The pill says more in study mode, so it is repainted here rather than only when the models
+     finish loading — unlocking after the app is ready must not leave the short version up. */
+  if (typeof paintModelPill === 'function') paintModelPill();
   /* The note about the fuller view is shown on the public tab only, and only to someone who
      could actually open it \u2014 a tester who cannot unlock does not need to hear about a tab they
      have no passcode for. */
@@ -2242,7 +2250,9 @@ async function loadModel(){
     if (!TISSUE_FROM_MODEL.length){ tissueModel = null; console.warn('tissue model has no class list; ignoring it'); }
   } catch(e){ tissueModel = null; tissueMetrics = null; }
 
-  $('modelPill').textContent = `ready · ${tf.getBackend()} · ${((performance.now()-t0)/1000).toFixed(1)}s`;
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  modelPillReady = `ready · ${tf.getBackend()} · ${secs}s`;
+  paintModelPill();
   $('modelPill').classList.add('ok');
   if (!segModel){
     preferred = demo;
@@ -4463,12 +4473,23 @@ function srgbToLab(r, g, b){
 /* The build, in one place. It used to live only in the footer's text node, which meant the
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
-   keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.30';
-/* Rendered rather than typed into the markup, so the footer and the case log can never
+   keeping one. Rendered into the header pill at start-up, written into every case row. */
+const BUILD = '2026-12-11 \u00b7 v11.31';
+/* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
-try { const bs = document.getElementById('buildStamp');
-      if (bs) bs.textContent = 'build ' + BUILD; } catch(e){}
+/* The pill holds two things and shows one or both. The build is for everyone — a fault report
+   that cannot name a version is a fault report about an unknown app — and the machine state
+   is for the study team, who are the only people who can do anything with the word "cpu". */
+let modelPillReady = '';
+function paintModelPill(){
+  const el = document.getElementById('modelPill'); if (!el) return;
+  const v = (BUILD.split('\u00b7').pop() || '').trim();
+  el.textContent = !modelPillReady ? 'Preparing\u2026'
+                 : studyMode ? `${modelPillReady} \u00b7 ${v}`
+                 : v;
+  el.title = modelPillReady ? modelPillReady + ' \u00b7 build ' + BUILD : 'Loading the models';
+}
+try { paintModelPill(); } catch(e){}
 
 const ERY_DA = 3;
 /* IWGDF/IDSA: erythema extending MORE THAN 0.5 cm from the ulcer margin. */
@@ -6044,9 +6065,10 @@ const RMX_ROWS = [
 ];
 const REF_WORD = { pr: 'probe', cx: 'culture', ec: 'consensus' };
 
-/* A column heading needs a short name, and taking the LAST word is wrong here. In
-   "Dr Naim Bin Abdul Malek", Malek is the father's name, not a surname — bin and binti mean
-   "son of" and "daughter of". The heading read MALEK and HASAN, which named the wrong people.
+/* A column heading needs a short name, and taking the LAST word is wrong here. In a name of
+   the form "Dr Ahmad Bin Abdul Rahman", Rahman is the father's name, not a surname — bin and
+   binti mean "son of" and "daughter of". The heading read the father's name for one grader and
+   HASAN for the other, which named the wrong people in both cases.
    The given name comes first in Malay names, so that is what is used, after dropping an
    honorific. */
 const NAME_TITLES = ['dr', 'dr.', 'prof', 'prof.', 'mr', 'mrs', 'ms', 'miss', 'datuk', 'dato',

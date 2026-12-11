@@ -1,7 +1,7 @@
 # Grading a diabetic foot ulcer — Wagner and Texas
 
 **Wound Vision · guide for the study team**
-Deep Learning Healthcare Project, Hospital Tengku Permaisuri Norashikin
+Deep Learning Lab, Hospital Tengku Permaisuri Norashikin
 
 ---
 

@@ -1,7 +1,7 @@
 # Wound healing progress — specification
 
 **Status: design only. No application code has been changed.**
-Prepared for Dr Naim Bin Abdul Malek, HTPN. Decisions taken 6 December 2026: ulcer site is
+Prepared for Dr Naim, HTPN. Decisions taken 6 December 2026: ulcer site is
 required on a healing-pathway image, a visit with no scale is recorded and marked rather than
 refused, and the measurements live in the existing case log.
 

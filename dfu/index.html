@@ -1204,10 +1204,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
           on this screen. It belongs to your examination.</li>
       </ul>
 
-      <p class="healkeep"><b>What is kept.</b> The area, the scale, the tissue percentages, the
-        file name and the dates. <b>No image is stored</b>, and nothing is sent anywhere unless
-        you press Export. The dressing, the factors and the HbA1c are recorded beside the
-        measurement and are <b>not used to compute it</b>.</p>
+      <p class="healkeep"><b>Nothing here is saved or sent.</b> The two captures hold only
+        numbers — the area, the scale, the tissue percentages, the file name and the dates — and
+        they last until you clear them or close the browser. <b>No image is stored</b>, there is
+        no export, and <b>nothing leaves this device</b>. The dressing, the factors and the
+        HbA1c sit beside the measurement and are <b>not used to compute it</b>.</p>
     </div>
 
     <div class="healslots">
@@ -1231,12 +1232,12 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <div class="chips" id="healFactors"></div>
     </details>
 
+    <!-- No save and no export. This screen is for trying the measurement out, and a stored
+         comparison would be a second record of a patient with no study using it. Clear stays,
+         because starting a fresh pair is the one thing still needed. -->
     <div class="row" style="margin-top:12px">
-      <button class="btn btn-primary" id="healSave">Save this comparison</button>
-      <button class="btn btn-ghost btn-sm" id="healExport">Export healing CSV</button>
       <button class="btn btn-ghost btn-sm" id="healClear">Clear both</button>
     </div>
-    <div id="healSaved" class="small" style="margin-top:8px;color:var(--muted)"></div>
   </section>
 </div>
 
@@ -4421,7 +4422,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the footer at start-up, written into every case row. */
-const BUILD = '2026-12-11 \u00b7 v11.24';
+const BUILD = '2026-12-11 \u00b7 v11.25';
 /* Rendered rather than typed into the markup, so the footer and the case log can never
    disagree about which version is running. */
 try { const bs = document.getElementById('buildStamp');
@@ -5616,7 +5617,9 @@ function renderPending(){
    WHY NOT THE CASE LOG. A case-log row is written in step B with the model deliberately NOT
    run, so that a grader is not anchored by the app's answer. Writing app measurements into
    those rows would contaminate the one thing they are for. Healing keeps its own store. */
-const HEAL_KEY = 'wv_healing_v1';
+/* Only the two live captures are held, under HEAL_SLOT_KEY. There is deliberately no store of
+   saved comparisons: nothing on this screen is exported, so keeping a history would accumulate
+   patient measurements that no study reads. */
 const HEAL_SLOT_KEY = 'wv_healing_slots_v1';
 
 const DRESSINGS = ['Not recorded', 'Saline gauze', 'Hydrocolloid', 'Hydrogel', 'Alginate',
@@ -5648,7 +5651,6 @@ const HEAL_NOISE_PCT = 20;
 
 const loadHealSlots = () => { try { return JSON.parse(localStorage.getItem(HEAL_SLOT_KEY) || '{}'); } catch(e){ return {}; } };
 const saveHealSlots = o => { try { localStorage.setItem(HEAL_SLOT_KEY, JSON.stringify(o)); } catch(e){} };
-const loadHealing = () => { try { return JSON.parse(localStorage.getItem(HEAL_KEY) || '[]'); } catch(e){ return []; } };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -5810,10 +5812,6 @@ function renderHealing(){
       if (o[n.dataset.healDate]) { o[n.dataset.healDate].photo_date = n.value; saveHealSlots(o); renderHealing(); }
     };
   }
-  const saved = loadHealing();
-  $('healSaved').textContent = saved.length
-    ? `${saved.length} comparison${saved.length === 1 ? '' : 's'} saved in this browser.`
-    : 'Nothing saved yet.';
 }
 
 $('healA1c') && ($('healA1c').onchange = () => {
@@ -5825,48 +5823,6 @@ $('healA1cDate') && ($('healA1cDate').onchange = () => {
 $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs? The saved comparisons are kept.')) return;
   const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o); renderHealing();
-});
-$('healSave') && ($('healSave').onclick = () => {
-  const slots = loadHealSlots(), a = slots.a, b = slots.b, ctx = slots.ctx || {};
-  const r = healCompare(a, b);
-  /* A comparison with no measurement is still worth keeping: it is a visit that happened, and
-     the reason it could not be measured is itself the record. */
-  if (!a || !b) return toast('Capture both photographs first');
-  const rows = loadHealing();
-  rows.unshift({
-    id: 'H|' + Date.now(), saved: new Date().toISOString(), app_build: BUILD,
-    image_before: a.image, image_after: b.image,
-    date_before: a.photo_date, date_after: b.photo_date,
-    days: r.ok ? r.days : null,
-    area_before_cm2: a.area_cm2, area_after_cm2: b.area_cm2,
-    px_per_cm_before: a.px_per_cm, px_per_cm_after: b.px_per_cm,
-    area_state_before: a.area_state, area_state_after: b.area_state,
-    par_pct: r.ok ? +r.par.toFixed(1) : null,
-    within_error: r.ok ? r.noise : null,
-    noise_threshold_pct: HEAL_NOISE_PCT,
-    tissue_before: a.tissue, tissue_after: b.tissue,
-    dressing: ctx.dressing || '', factors: (ctx.factors || []).join('; '),
-    hba1c: ctx.hba1c || '', hba1c_date: ctx.hba1c_date || ''
-  });
-  try { localStorage.setItem(HEAL_KEY, JSON.stringify(rows)); } catch(e){ return toast('Could not save'); }
-  renderHealing();
-  toast(r.ok ? 'Comparison saved' : 'Saved, with the reason it could not be measured');
-});
-$('healExport') && ($('healExport').onclick = () => {
-  const rows = loadHealing();
-  if (!rows.length) return toast('Nothing to export');
-  const cols = ['id','saved','app_build','image_before','image_after','date_before','date_after','days',
-                'area_before_cm2','area_after_cm2','px_per_cm_before','px_per_cm_after',
-                'area_state_before','area_state_after','par_pct','within_error','noise_threshold_pct',
-                'tissue_before','tissue_after','dressing','factors','hba1c','hba1c_date'];
-  const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => {
-    const v = r[c]; const t = v && typeof v === 'object' ? JSON.stringify(v) : (v ?? '');
-    return /[",\n]/.test(String(t)) ? '"' + String(t).replace(/"/g, '""') + '"' : String(t);
-  }).join(','))).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'wound-vision-healing.csv'; a.click();
-  toast('Healing CSV exported');
 });
 
 /* ── per-class readiness ──────────────────────────────────────────────────────

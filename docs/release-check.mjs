@@ -689,10 +689,13 @@ const main = async () => {
      screen itself, not in a policy elsewhere. Each clause is a fact about this build. */
   check('the healing screen says no image is stored',
         /No image is stored/.test(healText))
-  /* Case-insensitive: the claim is what is being checked, not where the sentence happens to
-     start. Pinning the capital letter made this fail on a rewrite that said the same thing. */
-  check('the healing screen says nothing leaves the device unprompted',
-        /nothing is sent anywhere unless you press Export/i.test(healText))
+  /* The claim, not its wording or its capitalisation. This screen has no export at all now,
+     so the earlier phrasing promised a button that no longer exists. */
+  check('the healing screen says nothing leaves the device',
+        /nothing leaves this device/i.test(healText))
+  check('the healing screen offers no save and no export',
+        !/Save this comparison|Export healing/i.test(healText)
+          && await pg5.evaluate(`!document.getElementById('healSave') && !document.getElementById('healExport')`))
   check('the healing screen says the context fields do not affect the result',
         /not used to compute it/.test(healText))
   await ctx5.close()

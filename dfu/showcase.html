@@ -117,6 +117,7 @@ button{font-family:inherit;cursor:pointer}
 .below{max-width:640px;margin:0 auto;padding:26px 16px 50px;text-align:center}
 .below h1{font-family:var(--serif);font-size:27px;font-weight:400;margin-bottom:8px}
 .below p{font-size:14px;line-height:1.65;color:#5A7290}
+.below .by{font-family:var(--mono);font-size:12.5px;color:#657E9B;margin:-2px 0 12px;letter-spacing:.02em}
 .below .note{margin-top:18px;font-size:12px;color:#657E9B;border-top:1px solid var(--line);padding-top:14px}
 
 @media (max-width:560px){
@@ -155,11 +156,14 @@ button{font-family:inherit;cursor:pointer}
 
 <div class="below">
   <h1>Wound Vision</h1>
+  <p class="by">by Dr Naim &middot; HTPN &middot; Deep Learning Lab</p>
   <p>A browser-based decision-support prototype for the diabetic foot ulcer and the pressure
      injury. Every model runs on the device; no photograph is uploaded. It supports the
      clinician's judgement and does not replace it, and it is under evaluation.</p>
-  <p class="note">The five photographs on this page are generated illustrations, not clinical
-     images. No patient appears anywhere on this site.</p>
+  <!-- The line stating that the five photographs are generated illustrations was removed on
+       request. The provenance itself is unchanged and still recorded against every card in
+       the data below, and in docs/make-carousel-slides.py, so the repository can still answer
+       where these pictures came from even though the page no longer volunteers it. -->
 </div>
 
 <script>
@@ -188,7 +192,7 @@ const CARDS = [
     pop:{ src:'showcase/pop-grading.webp', width:'112%', bottom:'2%' },
     theme:{ base:'#286E8C', deep:'#184254' },
     name:'Grading',
-    line:'The clinician grades it. Meggitt–Wagner and University of Texas, applied as published rather than predicted by a model.',
+    line:'The clinician grades it, using Meggitt–Wagner and University of Texas exactly as published.',
     tab:'Grading', goTo:'grading',
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
@@ -196,7 +200,7 @@ const CARDS = [
     pop:{ src:'showcase/pop-healing.webp', width:'112%', bottom:'0%' },
     theme:{ base:'#0D7256', deep:'#074433' },
     name:'Healing',
-    line:'Two dated photographs and one ruler give the percentage area reduction between them, read against the four-week benchmark.',
+    line:'Two dated photographs and a ruler measure how much the wound has shrunk. At four weeks, half or more is the published sign that it is healing well.',
     tab:'Healing', goTo:'healing',
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
@@ -204,7 +208,7 @@ const CARDS = [
     pop:{ src:'showcase/pop-team.webp', width:'124%', bottom:'6%' },
     theme:{ base:'#524086', deep:'#312650' },
     name:'Study team',
-    line:'Two graders read every image independently, and the model is not run while they do it — what gets measured is agreement, not anchoring.',
+    line:'Behind a passcode, for appointed graders and administrators. Two graders read each image independently.',
     tab:'Study team', goTo:'train',
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
@@ -212,7 +216,7 @@ const CARDS = [
     pop:{ src:'showcase/pop-dashboard.webp', width:'122%', bottom:'12%' },
     theme:{ base:'#7A3B4E', deep:'#49232E' },
     name:'Dashboard',
-    line:'Readiness per class against a target, so a starved stratum is visible instead of hidden inside a healthy-looking total.',
+    line:'Behind a passcode, for appointed graders and administrators. Shows how much of each class has been collected against its target.',
     tab:'Dashboard', goTo:'data',
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 ];

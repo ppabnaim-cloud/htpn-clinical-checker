@@ -70,11 +70,29 @@ button{font-family:inherit;cursor:pointer}
   box-shadow:0 0 0 2px rgba(255,255,255,.8), 0 8px 18px rgba(0,0,0,.26)}
 .showcard[data-off="far"]{transform:translateX(-50%) translateZ(-620px) translateY(16%);z-index:1;opacity:0;pointer-events:none}
 
-/* There is no cut-out layer on these cards, so the two rules the pattern
-   normally carries — `img.pop` and `:not([data-off="0"]){overflow:hidden}` —
-   are deliberately absent rather than present and inert. The clip rule exists
-   only to keep a cut-out inside its own oval; with no cut-out it would also
-   force `transform-style: flat` on every side card for no reason. */
+/* ── the cut-out ───────────────────────────────────────────────────────────
+   Each card is a ground plus its own subject drawn again on top, free of the
+   frame: the oval is a window and the subject stands in front of it. The
+   ground is the same photograph, blurred and dimmed, so the sharp subject
+   lies over its own soft self.
+
+   aspect-ratio:auto and height:auto are not tidiness. The rule above gives
+   every .showcard img a 3/4 box, and left alone it would stretch a 150%-wide
+   figure to the card's shape and crop the heads off. */
+.showcard img.pop{
+  position:absolute;left:50%;bottom:0;
+  height:auto;aspect-ratio:auto;object-fit:contain;
+  background:none;padding:0;border-radius:0;
+  transform:translateX(-50%);transform-origin:50% 100%;
+  pointer-events:none;display:block;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.42))}
+
+/* Only the CENTRED card lets its subject out of the frame. Five subjects loose
+   on one stage is noise, not depth; the side cards still show theirs, so none
+   of them is a blank colour plate, but it stays inside its own oval.
+   Any overflow other than visible forces transform-style:flat on that element,
+   which is harmless here because the side cards have no 3D children. */
+.showcard:not([data-off="0"]){overflow:hidden}
 
 .showplate{position:relative;z-index:9;text-align:center;padding:4px 10px 0;min-height:76px}
 .showplate h2{font-family:var(--serif);font-size:25px;font-weight:400;line-height:1.15;letter-spacing:.2px}
@@ -107,6 +125,10 @@ button{font-family:inherit;cursor:pointer}
   .showplate h2{font-size:21px}
 }
 @media (prefers-reduced-motion: reduce){
+  /* Named img.pop, not .pop. The rule above is `.showcard img.pop`, and a
+     bare `.pop` here loses on specificity and stops applying without any
+     visible sign. WCAG 2.2.2, and it fails silently. */
+  .showcard img.pop{transition:none}
   .showcard{transition:opacity 1ms linear}
   .showband{transition:none}
   .showdots i{transition:none}
@@ -155,6 +177,7 @@ button{font-family:inherit;cursor:pointer}
    conversation, because a reader of this file is the person who needs it. */
 const CARDS = [
   { id:'findings',  photo:'showcase/findings.webp',
+    pop:{ src:'showcase/pop-findings.webp', width:'106%', bottom:'0%' },
     theme:{ base:'#0A1C36', deep:'#061020' },
     name:'Findings',
     line:'It reads the photograph and reports what it can see — the wound outline, the tissue mix, and a measurement once a ruler is in frame.',
@@ -162,6 +185,7 @@ const CARDS = [
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
   { id:'grading',   photo:'showcase/grading.webp',
+    pop:{ src:'showcase/pop-grading.webp', width:'112%', bottom:'2%' },
     theme:{ base:'#286E8C', deep:'#184254' },
     name:'Grading',
     line:'The clinician grades it. Meggitt–Wagner and University of Texas, applied as published rather than predicted by a model.',
@@ -169,6 +193,7 @@ const CARDS = [
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
   { id:'healing',   photo:'showcase/healing.webp',
+    pop:{ src:'showcase/pop-healing.webp', width:'112%', bottom:'0%' },
     theme:{ base:'#0D7256', deep:'#074433' },
     name:'Healing',
     line:'Two dated photographs and one ruler give the percentage area reduction between them, read against the four-week benchmark.',
@@ -176,6 +201,7 @@ const CARDS = [
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
   { id:'team',      photo:'showcase/team.webp',
+    pop:{ src:'showcase/pop-team.webp', width:'124%', bottom:'6%' },
     theme:{ base:'#524086', deep:'#312650' },
     name:'Study team',
     line:'Two graders read every image independently, and the model is not run while they do it — what gets measured is agreement, not anchoring.',
@@ -183,6 +209,7 @@ const CARDS = [
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
   { id:'dashboard', photo:'showcase/dashboard.webp',
+    pop:{ src:'showcase/pop-dashboard.webp', width:'122%', bottom:'12%' },
     theme:{ base:'#7A3B4E', deep:'#49232E' },
     name:'Dashboard',
     line:'Readiness per class against a target, so a starved stratum is visible instead of hidden inside a healthy-looking total.',
@@ -199,7 +226,8 @@ CARDS.forEach((c, n) => {
   b.className = 'showcard';
   b.dataset.id = c.id;
   b.setAttribute('aria-label', c.name);
-  b.innerHTML = `<img src="${c.photo}" alt="" width="900" height="1200" loading="${n === i ? 'eager' : 'lazy'}">`;
+  b.innerHTML = `<img src="${c.photo}" alt="" width="900" height="1200" loading="${n === i ? 'eager' : 'lazy'}">`
+    + `<img class="pop" src="${c.pop.src}" alt="" style="width:${c.pop.width};bottom:${c.pop.bottom}" loading="${n === i ? 'eager' : 'lazy'}">`;
   b.onclick = () => { n === i ? open_(CARDS[i]) : to(n); };
   $('stage').appendChild(b);
 

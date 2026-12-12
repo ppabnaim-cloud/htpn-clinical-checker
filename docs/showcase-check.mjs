@@ -3,9 +3,9 @@
  *   node docs/showcase-check.mjs            (with the site served at 127.0.0.1:8777)
  *
  * Section 7 of the spec, translated to this project: no React, no build step, no public/,
- * so the data lives in dfu/showcase.html and the images in dfu/showcase/. Two assertions in
- * the spec do not apply and are absent rather than faked — there is no cut-out layer on these
- * cards, so nothing declares a pop width and nothing needs clipping.
+ * so the data lives in dfu/showcase.html and the images in dfu/showcase/. One assertion in
+ * the spec does not apply: no flat colour is baked into a ground, because every ground is a
+ * photograph, so there is nothing to compare against theme.base.
  *
  * Every check here has been made to fail on purpose. A check that has never gone red is a
  * comment.
@@ -22,15 +22,39 @@ const html = readFileSync(new URL('../dfu/showcase.html', import.meta.url), 'utf
 const APP  = readFileSync(new URL('../dfu/index.html', import.meta.url), 'utf8')
 
 /* ── the data, read out of the page rather than duplicated here ──────────────────────────── */
-const cards = [...html.matchAll(/\{\s*id:'([a-z]+)',\s*photo:'([^']+)'[\s\S]*?base:'(#[0-9A-Fa-f]{6})',\s*deep:'(#[0-9A-Fa-f]{6})'[\s\S]*?goTo:'([a-z]+)'/g)]
-  .map(m => ({ id: m[1], photo: m[2], base: m[3], deep: m[4], goTo: m[5] }))
+const cards = [...html.matchAll(/\{\s*id:'([a-z]+)',\s*photo:'([^']+)'[\s\S]*?pop:\{ src:'([^']+)', width:'([^']+)', bottom:'([^']+)' \}[\s\S]*?base:'(#[0-9A-Fa-f]{6})',\s*deep:'(#[0-9A-Fa-f]{6})'[\s\S]*?goTo:'([a-z]+)'/g)]
+  .map(m => ({ id: m[1], photo: m[2], pop: m[3], popW: m[4], popB: m[5], base: m[6], deep: m[7], goTo: m[8] }))
 ck('the five cards parse out of the page', cards.length === 5, `${cards.length} found`)
 
 /* ── assets ──────────────────────────────────────────────────────────────────────────────── */
-const missing = cards.filter(c => !existsSync(new URL('../dfu/' + c.photo, import.meta.url)))
-ck('every image the data names exists', missing.length === 0, missing.map(c => c.photo).join(', '))
-const big = cards.filter(c => statSync(new URL('../dfu/' + c.photo, import.meta.url)).size > 160 * 1024)
-ck('no image is over 160 KB', big.length === 0, big.map(c => c.photo).join(', '))
+const all = cards.flatMap(c => [c.photo, c.pop])
+const missing = all.filter(f => !existsSync(new URL('../dfu/' + f, import.meta.url)))
+ck('every image the data names exists', missing.length === 0, missing.join(', '))
+
+/* A cut-out without an alpha channel breaks nothing a build can see: it lays a rectangle of
+   somebody else's background over the card and looks, at a glance, like a photograph. A re-run
+   of a lift script that writes JPEG does exactly that. */
+const hasAlpha = f => {
+  const b = readFileSync(new URL('../dfu/' + f, import.meta.url))
+  const head = b.subarray(0, 1024).toString('latin1')
+  return head.includes('ALPH') || head.includes('VP8L')
+}
+const flat = cards.filter(c => !hasAlpha(c.pop))
+ck('every cut-out actually has an alpha channel', flat.length === 0, flat.map(c => c.pop).join(', '))
+ck('no ground image carries an alpha channel', cards.every(c => !hasAlpha(c.photo)))
+ck('every cut-out declares a width', cards.every(c => /^\d+%$/.test(c.popW)),
+   cards.map(c => `${c.id} ${c.popW}`).join(', '))
+
+/* The generic .showcard img rule gives every image a 3/4 box. Left to apply, it stretches a
+   124%-wide figure to the card's shape and crops the heads off. */
+ck('the cut-out keeps its own shape',
+   /\.showcard img\.pop\{[\s\S]*?height:auto[\s\S]*?aspect-ratio:auto[\s\S]*?\}/.test(html))
+/* Renaming the selector from .pop to img.pop raises its specificity above a reduced-motion
+   block that still names .pop, which then loses and stops applying with no visible sign. */
+ck('the reduced-motion block names img.pop', /prefers-reduced-motion[\s\S]{0,400}\.showcard img\.pop\{/.test(html))
+ck('side cards clip their cut-out', /\.showcard:not\(\[data-off="0"\]\)\{overflow:hidden\}/.test(html))
+const big = all.filter(f => statSync(new URL('../dfu/' + f, import.meta.url)).size > 160 * 1024)
+ck('no image is over 160 KB', big.length === 0, big.join(', '))
 
 /* ── colour ──────────────────────────────────────────────────────────────────────────────── */
 const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
@@ -74,7 +98,7 @@ ck('no two NEIGHBOURS are within 30', worstNb >= 30, `closest neighbours ${worst
 const nesting = { note: 'checked in the browser below' }
 ck('the swipe handlers are on the deck, not the stage',
    /\$\('deck'\)\.addEventListener\('touchstart'/.test(html) && !/\$\('stage'\)\.addEventListener\('touch/.test(html))
-ck('the reduced-motion block stills the cards', /prefers-reduced-motion[\s\S]{0,220}\.showcard\{transition:/.test(html))
+ck('the reduced-motion block stills the cards', /prefers-reduced-motion[\s\S]{0,600}\.showcard\{transition:/.test(html))
 ck('the band opens on the middle card', /Math\.floor\(CARDS\.length \/ 2\)/.test(html))
 
 /* ── routing ─────────────────────────────────────────────────────────────────────────────── */
@@ -108,6 +132,17 @@ for (const [w, h] of VIEWS) {
       outLeft: Math.min(...cards.map(c => c.getBoundingClientRect().left)) < -2,
       outRight: Math.max(...cards.map(c => c.getBoundingClientRect().right)) > bb.right + 2,
       broken: [...document.images].filter(im => !im.complete || im.naturalWidth === 0).length,
+      centredOverflow: getComputedStyle(centred).overflow,
+      sideOverflow: [...document.querySelectorAll('.showcard:not([data-off="0"])')]
+        .map(c => getComputedStyle(c).overflow).filter((v, n, a) => a.indexOf(v) === n).join(','),
+      /* The centred card is NOT clipped, so a rect comparison is meaningful here: the spec's
+         warning about getBoundingClientRect ignoring ancestor clipping applies to the SIDE
+         cards, which is why those are asserted on computed overflow instead. */
+      popEscapes: (() => {
+        const p = centred.querySelector('img.pop'); if (!p) return 0
+        const pr = p.getBoundingClientRect(), cr2 = centred.getBoundingClientRect()
+        return Math.round(Math.max(cr2.top - pr.top, pr.right - cr2.right, cr2.left - pr.left))
+      })(),
       plateOutsideStage: !stage.contains(document.getElementById('plate')),
       plateTop: (() => { const p = document.getElementById('plate').getBoundingClientRect()
         const el = document.elementFromPoint(p.left + p.width / 2, p.top + 14)
@@ -119,6 +154,9 @@ for (const [w, h] of VIEWS) {
   ck(`${w}x${h}: nothing runs out of the band's sides`, !r.outLeft && !r.outRight,
      `left ${r.outLeft} right ${r.outRight}`)
   ck(`${w}x${h}: no broken image`, r.broken === 0, String(r.broken))
+  ck(`${w}x${h}: the centred card lets its subject out of the frame`,
+     r.centredOverflow === 'visible' && r.popEscapes > 4, `overflow ${r.centredOverflow}, escapes ${r.popEscapes}px`)
+  ck(`${w}x${h}: the side cards keep theirs inside`, r.sideOverflow === 'hidden', r.sideOverflow)
   ck(`${w}x${h}: the name plate is NOT inside the 3D stage`, r.plateOutsideStage)
   ck(`${w}x${h}: the plate is the topmost element at its own centre`, r.plateTop)
   await pg.close()

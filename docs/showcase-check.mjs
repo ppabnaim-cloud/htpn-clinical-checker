@@ -161,6 +161,19 @@ ck('the band opens on the middle card', /Math\.floor\(CARDS\.length \/ 2\)/.test
    already. */
 ck('the page says the photographs are illustrations', /Photographs are illustrations/.test(html))
 
+/* The two study-team screens are passcode-gated in the app, and the showcase page has to say
+   so: a visitor who taps through expecting them to open, and meets a passcode, has been
+   misled by this page rather than stopped by the app. Asserted per card rather than once, so
+   neither caption can lose it on its own. */
+const gated = cards.filter(c => ['train', 'data'].includes(c.goTo))
+const lines = Object.fromEntries([...html.matchAll(/goTo:'([a-z]+)'/g)].map(m => [m[1], true]))
+const restricted = gated.every(c => {
+  const seg = html.slice(html.indexOf(`id:'${c.id}'`), html.indexOf(`goTo:'${c.goTo}'`))
+  return /Restricted access/i.test(seg)
+})
+ck('both passcode-gated cards say the access is restricted', gated.length === 2 && restricted,
+   gated.map(c => c.id).join(', '))
+
 /* ── routing ─────────────────────────────────────────────────────────────────────────────── */
 const tabIds = (APP.match(/const TABS = \[([^\]]+)\]/) || [, ''])[1]
   .split(',').map(s => s.trim().replace(/'/g, '')).filter(Boolean)

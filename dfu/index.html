@@ -4501,7 +4501,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-12 \u00b7 v11.36';
+const BUILD = '2026-12-12 \u00b7 v11.37';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6255,9 +6255,12 @@ function renderReadyMatrix(){
     </tr>`;
   }).join('');
 
-  el.innerHTML = `<p class="small" style="margin:0 0 9px;color:var(--muted)">Targets are
-      editable · <b>positives needed</b>, not images to photograph</p>
-    <div class="rmxwrap"><table class="rmx">
+  /* The strap line above the table is gone: "targets are editable" is what the spinner on each
+     input says by being there, and "positives needed, not images to photograph" is made twice
+     over in What the target means below — once as the number of positive examples, once as the
+     difference between positives needed and feet photographed. A line that repeats what is
+     under it is a line a reader learns to skip, and then skips the one that matters. */
+  el.innerHTML = `<div class="rmxwrap"><table class="rmx">
       <!-- Trained is gone by request. It reported how many of a class were in the last
            training run — a question about the model, on a table about collection — and the
            Training history card below already prints exactly those counts, per run and per
@@ -6279,8 +6282,11 @@ function renderReadyMatrix(){
       <li>${allGraders.length
         ? `<b>Graders on this arm</b>, by rows contributed: ${allGraders.map(g =>
             `<b>${g}</b> ${byGrader[g]}${graders.includes(g) ? '' : ' <i>(in Other)</i>'}`).join(', ')}.
-           Only the ${GRADER_COLS} with the most rows get a column; the rest are counted under
-           <b>Other</b>, which is why that column can be non-zero while every named grader reads 0.`
+           <b>Every grader on the study team gets a column</b>, up to ${GRADER_COLS}, whether or
+           not they have graded anything yet — a column of zeros is the point. Anyone else who
+           appears in the log, and any label carrying no grader at all, is counted under
+           <b>Other</b>, which is why that column can be non-zero while every named grader
+           reads 0.`
         : '<b>No grader is recorded</b> on any row yet.'}</li>
       <li>On the <b>tissue and infection</b> rows, the grader columns count only ticks made from
         v11.17 onwards, when the tick store began keeping a record per grader. Before that it

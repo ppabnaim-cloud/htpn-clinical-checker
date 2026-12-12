@@ -508,8 +508,14 @@ const main = async () => {
 
     check('every grader is named under the table, column or not',
           everyGrader.length === 0, 'missing: ' + everyGrader.join(', '))
-    check('the note says how many graders get a column',
-          /with the most rows get a column/.test(rmxFull), rmxFull.slice(0, 60).replace(/\s+/g, ' '))
+    /* The note has to describe how the columns are ACTUALLY chosen. It said "only the N with
+       the most rows get a column", which was true until v11.36 made them come from the roster
+       instead, and a stale sentence next to a correct table is the quieter of the two faults. */
+    check('the note says every grader on the team gets a column',
+          /Every grader on the study team gets a column/.test(rmxFull),
+          rmxFull.slice(0, 60).replace(/\s+/g, ' '))
+    check('the note no longer describes the old most-rows rule',
+          !/with the most rows get a column/.test(rmxFull))
 
     check('the readiness table fits its card on a desktop',
           !!deskRmx && !deskRmx.scrolls,

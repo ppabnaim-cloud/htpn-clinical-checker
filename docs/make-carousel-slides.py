@@ -36,20 +36,20 @@ SLIDES=[
            'the tissue mix, and a measurement once a ruler is in the frame.',
       base='#0A1C36', cx=0.47, cy=0.44, zoom=0.92),
  dict(f='grading', n=2, kicker='02', title='Grading',
-      body='The clinician grades it. Meggitt–Wagner and University of Texas, applied as '
-           'published rather than predicted by a model.',
+      body='Clinical decision support — Meggitt–Wagner and University of Texas '
+           'classification.',
       base='#286E8C', cx=0.54, cy=0.46, zoom=0.92),
  dict(f='healing', n=3, kicker='03', title='Healing',
-      body='Two dated photographs and one ruler give the percentage area reduction between '
-           'them, read against the four-week benchmark.',
+      body='Two photographs of the same wound, before and after the dressing, let the app '
+           'estimate how the healing is progressing.',
       base='#0D7256', cx=0.50, cy=0.43, zoom=0.92),
  dict(f='team', n=4, kicker='04', title='Study team',
-      body='Two graders read every image independently, and the model is not run while they '
-           'do it — what gets measured is agreement, not anchoring.',
+      body='Restricted access. For appointed graders and administrators, who label images '
+           'and match them with ground truth to improve the training data.',
       base='#524086', cx=0.50, cy=0.46, zoom=0.92),
  dict(f='dashboard', n=5, kicker='05', title='Dashboard',
-      body='Readiness per class against a target, so a starved stratum is visible instead of '
-           'hidden inside a healthy-looking total.',
+      body='Restricted access. For appointed graders and administrators, tracking how much of '
+           'each class has been collected against its target.',
       base='#7A3B4E', cx=0.47, cy=0.42, zoom=0.92),
 ]
 FOOT='Runs on the device · no photograph is uploaded · decision support, under evaluation'

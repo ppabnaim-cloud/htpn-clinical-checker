@@ -107,11 +107,16 @@ The images are the backdrop; this is the argument they sit under. Add the words 
 
 | Slide | Title | The one sentence under it |
 |---|---|---|
-| 1 | Findings | It reads a wound photograph and reports what it can see — outline, tissue, scale. |
-| 2 | Grading | The clinician grades it, using Meggitt–Wagner and Texas as published, not as predicted. |
-| 3 | Healing | Two dated photographs, one ruler, and the percentage area reduction between them. |
-| 4 | Study team | Two graders read every image independently, and the model is not run while they do. |
-| 5 | Dashboard | Readiness per class, so the starved stratum is visible instead of hidden in a total. |
+| 1 | Findings | It reads the photograph and reports what it can see — the wound outline, the tissue mix, and a measurement once a ruler is in frame. |
+| 2 | Grading | Clinical decision support — Meggitt–Wagner and University of Texas classification. |
+| 3 | Healing | Two photographs of the same wound, before and after the dressing, let the app estimate how the healing is progressing. |
+| 4 | Study team | Restricted access. For appointed graders and administrators, who label images and match them with ground truth to improve the training data. |
+| 5 | Dashboard | Restricted access. For appointed graders and administrators, tracking how much of each class has been collected against its target. |
+
+These captions are kept in step with `dfu/showcase.html`, which carries the same five lines on
+the live band, and with `docs/make-carousel-slides.py`, which burns them into the slides. When
+one changes, all three change — they drifted apart once already and the slides spent a week
+carrying wording the page had dropped.
 
 Two things worth saying on whichever slide carries the disclaimer: **it runs entirely on the
 device and no image is uploaded**, and **it is decision support, under evaluation, not a

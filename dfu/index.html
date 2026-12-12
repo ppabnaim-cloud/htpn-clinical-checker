@@ -2316,6 +2316,23 @@ $('lockBtn') && ($('lockBtn').onclick = leaveStudyMode);
 /* Two assessment tabs, ONE assessment pane. Two panes would be two copies of the same markup
    to fix twice and drift apart; the tab chooses how much of the one pane is shown. */
 const TABS = ['home', 'findings', 'grading', 'healing', 'train', 'data'];
+/* Where this browser was last working. Home earns its place on a first visit, when nobody
+   knows what the five screens are; it does not earn one more tap before every photograph
+   thereafter. Remembered per arm, because the two arms are different studies. */
+const LAST_TAB_KEY = 'wv_last_tab_v1';
+const lastTabKey = () => LAST_TAB_KEY + ':' + (ARM || 'none');
+const rememberTab = t => { try { localStorage.setItem(lastTabKey(), t); } catch(e){} };
+function restoreTab(){
+  let want = null;
+  try { want = localStorage.getItem(lastTabKey()); } catch(e){}
+  if (!want || !TABS.includes(want)) return false;            // first visit: Home
+  /* A remembered study-team screen must not open the passcode dialog the moment the app
+     loads. Fall back to Home and let the reader choose. */
+  if ((want === 'train' || want === 'data') && !studyMode) return false;
+  if (want === 'home') return false;
+  openTab(want);
+  return true;
+}
 const PANE = { home: 'home', findings: 'findings', grading: 'grading', healing: 'healing', train: 'train', data: 'data' };
 /* Technical detail used to be a tab of its own, "Assess (full)". With the audience settled as
    clinicians, a whole tab to say the same thing twice stopped earning its place: it is a
@@ -2348,6 +2365,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
      dialog drops you on Study team — none of which is anyone choosing a tab. Counting there
      would quietly add a Findings visit to every training run. */
   bumpUse('tab.' + b.dataset.tab);
+  rememberTab(b.dataset.tab);
   openTab(b.dataset.tab);
   if (PANE[b.dataset.tab] === 'findings') renderAssessJourney();
 });
@@ -4649,7 +4667,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-13 \u00b7 v11.42';
+const BUILD = '2026-12-13 \u00b7 v11.43';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7304,8 +7322,6 @@ if (ARM === 'pi'){
   try { buildHome(); renderHome(); } catch(e){ console.error('home band', e); }
 }
 renderLog();
-/* Only when the disclaimer is not in the way; otherwise the enter handler does it. */
-try { if ($('gate') && $('gate').classList.contains('hidden')) openHashTab(); } catch(e){}
 /* Once per sitting, and only if the box is ticked and an address is set. Not on every event:
    a counter that posted on each tap would be a tracker, and would spend a ward phone's data
    doing it. The send is fire-and-forget \u2014 its failure is written into the card, not thrown. */
@@ -9081,6 +9097,17 @@ function renderModelList(){
   $('modelList').innerHTML = rows.map(e => `<div class="model-row"><div class="who"><b>${e.name}</b><small>${e.kind === 'demo' ? 'MobileNetV2 · 2 heads · FUSeg weak labels' : `${e.classes.length} classes: ${e.classes.join(', ')}` + (e.metrics && e.metrics.accuracy !== undefined ? ` · held-out acc ${(e.metrics.accuracy*100).toFixed(0)} %` : '') + (e.when ? ` · ${new Date(e.when).toLocaleDateString()}` : '')}<br>covers: <b>${covers(e)}</b></small></div>${active === e ? '<span class="agree">active</span>' : `<button class="btn btn-ghost btn-sm" data-name="${e.name}">Use</button>`}</div>`).join('') || '<p class="small">No models yet.</p>';
   $('modelList').querySelectorAll('button[data-name]').forEach(b => b.onclick = () => { setActive(registry[b.dataset.name]); toast(`Active: ${b.dataset.name}`); });
 }
+
+/* ── last thing of all ────────────────────────────────────────────────────────
+   Opening a remembered tab runs that tab's renderer, and the Dashboard's reaches loadUse(),
+   which is declared further down this file. Run from where the rest of start-up sits, it
+   threw a TDZ error, the catch swallowed it, and the Dashboard pane appeared EMPTY — visible,
+   selected and never rendered. Found only because a deliberately broken version of the
+   gated-tab guard surfaced the same error in a check.
+   So both of these run at the end of the script, after every declaration exists, and in this
+   order: what the browser remembers first, then an explicit link, which must win over it. */
+try { restoreTab(); } catch(e){ console.error('restore tab', e); }
+try { if ($('gate') && $('gate').classList.contains('hidden')) openHashTab(); } catch(e){}
 </script>
 </body>
 </html>

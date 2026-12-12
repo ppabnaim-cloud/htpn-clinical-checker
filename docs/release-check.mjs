@@ -195,8 +195,69 @@ const main = async () => {
   /* v11.42 lands on the Home band, not on Findings. Everything below works the capture and
      analysis flow, which lives in the Findings pane, so go there first — otherwise the suite
      spends thirty seconds trying to click a demo sample inside a hidden pane. */
-  check('the app lands on the Home band', await page.evaluate(
+  check('a first visit lands on the Home band', await page.evaluate(
     `!document.getElementById('tab-home').classList.contains('hidden')`))
+
+  /* Home earns its place on a first visit, when nobody knows what the five screens are. It
+     does not earn one more tap before every photograph thereafter, so the browser remembers
+     where it was last working. Driven with a real reload each time: going from ?arm=dfu to
+     ?arm=dfu#x is a same-document fragment change, the page never reloads, no start-up code
+     runs, and a test that does it measures nothing. That cost a wrong diagnosis once. */
+  const landings = await (async () => {
+    const out = {}
+    const seen = async () => page.evaluate(
+      `[...document.querySelectorAll('[id^=tab-]')].filter(e=>!e.classList.contains('hidden')).map(e=>e.id).join(',')`)
+    const reopen = async (suffix, hash) => {
+      await page.goto(`${APP}?arm=dfu&rc=${suffix}${hash || ''}`, { waitUntil: 'domcontentloaded' })
+      await page.waitForTimeout(1500)
+      for (const id of ['#ack1', '#ack2']) { const el = await page.$(id); if (el) await page.check(id) }
+      const go = await page.$('#enter:not([disabled])'); if (go) await go.click()
+      await page.waitForTimeout(1200)
+    }
+    await page.click('#tabGrading').catch(() => {})
+    await page.waitForTimeout(300)
+    await reopen('a');            out.remembered = await seen()
+    await reopen('b', '#healing'); out.hashWins  = await seen()
+    await page.evaluate(`localStorage.setItem('wv_last_tab_v1:dfu','data');localStorage.setItem('wound_vision_study_mode','0')`)
+    await reopen('c');            out.gatedLocked = await seen()
+    await page.evaluate(`localStorage.removeItem('wv_last_tab_v1:dfu')`)
+    await reopen('d');            out.cleared = await seen()
+    return out
+  })()
+  check('the browser returns to the tab it was last working in',
+        landings.remembered === 'tab-grading', landings.remembered)
+  check('a deep link beats the remembered tab', landings.hashWins === 'tab-healing', landings.hashWins)
+  /* A remembered study-team screen must not throw the passcode dialog up the moment the app
+     opens; it falls back to Home and lets the reader choose. */
+  check('a remembered study screen does not open the passcode on load',
+        landings.gatedLocked === 'tab-home', landings.gatedLocked)
+  check('with nothing remembered it is Home again', landings.cleared === 'tab-home', landings.cleared)
+  /* A restored tab has to be RENDERED, not merely selected. Opening the Dashboard from memory
+     ran its renderer before loadUse() existed, the catch swallowed the TDZ error, and the
+     pane appeared empty: selected, visible, and blank. Asserting the pane is showing would
+     have passed. Assert something the renderer had to produce. */
+  await page.evaluate(`localStorage.setItem('wv_last_tab_v1:dfu','data');localStorage.setItem('wound_vision_study_mode','1')`)
+  await page.goto(`${APP}?arm=dfu&rc=e`, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(1800)
+  for (const id of ['#ack1', '#ack2']) { const el = await page.$(id); if (el) await page.check(id) }
+  const g3 = await page.$('#enter:not([disabled])'); if (g3) await g3.click()
+  await page.waitForTimeout(1200)
+  const restored = await page.evaluate(`({
+    pane: [...document.querySelectorAll('[id^=tab-]')].filter(e=>!e.classList.contains('hidden')).map(e=>e.id).join(','),
+    rendered: !!document.querySelector('.rmx')
+  })`)
+  check('a restored Dashboard is actually rendered, not just selected',
+        restored.pane === 'tab-data' && restored.rendered, JSON.stringify(restored))
+  /* Put study mode back as it was found. Leaving it on turned the two tester-view checks
+     further down red, and they were right to go red: the page really was in study mode. */
+  await page.evaluate(`localStorage.removeItem('wv_last_tab_v1:dfu');localStorage.setItem('wound_vision_study_mode','0')`)
+
+  /* Back to a known state for everything below. */
+  await page.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(1500)
+  for (const id of ['#ack1', '#ack2']) { const el = await page.$(id); if (el) await page.check(id) }
+  const g2 = await page.$('#enter:not([disabled])'); if (g2) await g2.click()
+  await page.waitForTimeout(1000)
   await page.click('#tabFindings').catch(() => {})
   await page.waitForTimeout(500)
 

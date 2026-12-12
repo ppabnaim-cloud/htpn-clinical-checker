@@ -462,6 +462,26 @@ const main = async () => {
       const t = (document.getElementById('readyMatrix') || {}).innerText || ''
       return names.filter(n => !t.includes(n))
     })()`)
+    /* The table fits at EXACTLY the card width with four graders, so there is no headroom and
+       the only thing keeping a long name from breaking it is the heading cap. Asserted with a
+       name far longer than any real one: if the cap is ever removed or raised, this fails
+       rather than the layout quietly breaking on the day someone with a long given name
+       joins the study. */
+    const longName = await pg2.evaluate(`(() => {
+      const log = JSON.parse(localStorage.getItem('dfu_vision_cases_v1') || '[]')
+      for (let i = 0; i < 99; i++) log.push({ id: 'B|long' + i + '.jpg|120|Dr Bartholomewquist Vandersteenhoven',
+        image: 'long' + i + '.jpg', grader: 'Dr Bartholomewquist Vandersteenhoven',
+        gt_wagner: '2', disease: 'diabetic foot ulcer', when: new Date().toISOString() })
+      localStorage.setItem('dfu_vision_cases_v1', JSON.stringify(log))
+      renderDashboard()
+      const w = document.querySelector('.rmxwrap'), t = document.querySelector('.rmx')
+      const hs = [...t.querySelectorAll('tr')[0].querySelectorAll('th')].map(h => h.innerText.trim())
+      return { scrolls: w.scrollWidth > w.clientWidth + 1, wrap: w.clientWidth,
+               tbl: Math.round(t.getBoundingClientRect().width), heads: hs.join(',') }
+    })()`)
+    check('a long grader name does not widen the table out of its card',
+          !longName.scrolls, `table ${longName.tbl}px in a ${longName.wrap}px card — ${longName.heads}`)
+
     check('every grader is named under the table, column or not',
           everyGrader.length === 0, 'missing: ' + everyGrader.join(', '))
     check('the note says how many graders get a column',

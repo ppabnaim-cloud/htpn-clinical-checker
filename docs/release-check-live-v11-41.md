@@ -48,8 +48,27 @@ once the target is settled, so a run reports what the app did rather than what f
   window, nothing saved, nothing exported, no context form.
 - The usage card states the figures are this device only; no tile claims to count users.
 
-## Still not covered by any live run
+## The showcase page, also live
 
-`/dfu/showcase.html` is served (HTTP 200) but `docs/showcase-check.mjs` was run against the
-local copy only. The two suites take different targets and the showcase one has no URL
-argument yet.
+**65 of 65 passed**, exit code 0, against `https://htpn-clinical-checker.vercel.app/dfu/showcase.html`.
+Log in `release-check-live-v11-41-showcase.log`.
+
+`docs/showcase-check.mjs` now takes a URL. Given one it reads **everything** over HTTP — the
+page, the card data parsed out of it, and the bytes of all ten images — because reading the
+page from disk while driving a deployed copy checks one artefact and reports on another, which
+is the fault the suite exists to catch in the thing it tests.
+
+Getting there needed two fixes, the second of which is the release check's fault repeating
+itself:
+
+- Playwright's `request` context does not read `HTTPS_PROXY` either, so every call failed at
+  DNS. It takes an explicit `proxy` option.
+- The prefix probe — is the page at `/showcase.html` or `/dfu/showcase.html`? — caught *every*
+  error and fell back to the root. A transport failure therefore looked like "wrong prefix".
+  It now aborts loudly on anything that is not a clean 200 or a 404.
+
+Run it with `NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`, which is what lets that request
+context trust the proxy's CA.
+
+One branch is still unproven: the loud abort on an unreachable host has not been exercised,
+because doing so means pointing the suite at a host this environment refuses.

@@ -1,6 +1,12 @@
 /* The showcase band, checked.
  *
- *   node docs/showcase-check.mjs            (with the site served at 127.0.0.1:8777)
+ *   node docs/showcase-check.mjs                                    (local, 127.0.0.1:8777)
+ *   NODE_USE_ENV_PROXY=1 node docs/showcase-check.mjs https://…      (a deployment)
+ *
+ * Given a URL, EVERYTHING is read over HTTP: the page, the card data inside it, and the bytes
+ * of every image. Reading the page from disk while driving a deployed copy would check one
+ * artefact and report on another, which is the fault this suite exists to catch in the thing
+ * it tests.
  *
  * Section 7 of the spec, translated to this project: no React, no build step, no public/,
  * so the data lives in dfu/showcase.html and the images in dfu/showcase/. One assertion in
@@ -13,13 +19,59 @@
 import { readFileSync, existsSync, statSync } from 'fs'
 import { createRequire } from 'module'
 const require = createRequire(import.meta.url)
-const { chromium } = require('playwright')
+const { chromium, request } = require('playwright')
 
 let pass = 0, fail = 0
 const ck = (n, ok, d) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + d : ''}`) }
 
-const html = readFileSync(new URL('../dfu/showcase.html', import.meta.url), 'utf8')
-const APP  = readFileSync(new URL('../dfu/index.html', import.meta.url), 'utf8')
+const BASE = (process.argv.slice(2).find(a => a.startsWith('http')) || 'http://127.0.0.1:8777')
+  .replace(/\/$/, '')
+const REMOTE = !/127\.0\.0\.1|localhost/.test(BASE)
+
+/* Playwright's request context, and it has to be told about the proxy: like Node's fetch it
+   does not read HTTPS_PROXY, and without the option every request fails at DNS. */
+const api = REMOTE
+  ? await request.newContext(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {})
+  : null
+
+/* The deployment serves the app under /dfu/; a local `python -m http.server` started inside
+   dfu/ serves it at the root. Resolved by asking — and a transport failure is NOT allowed to
+   look like "wrong prefix". The first version caught everything and quietly chose the root,
+   which is the same silent-retarget fault the release check had. */
+let PREFIX = ''
+if (REMOTE) {
+  let r
+  try { r = await api.get(`${BASE}/dfu/showcase.html`) }
+  catch (e) {
+    console.error(`\n  cannot reach ${BASE}: ${e.message.split('\n')[0]}\n`)
+    process.exit(2)
+  }
+  if (r.ok()) PREFIX = '/dfu'
+  else if (r.status() !== 404) {
+    console.error(`\n  ${BASE}/dfu/showcase.html answered ${r.status()}; refusing to guess a prefix\n`)
+    process.exit(2)
+  }
+}
+const PAGE = `${BASE}${PREFIX}/showcase.html`
+
+const getText = async rel => {
+  if (!REMOTE) return readFileSync(new URL('../dfu/' + rel, import.meta.url), 'utf8')
+  const r = await api.get(`${BASE}${PREFIX}/${rel}`)
+  if (!r.ok()) throw new Error(`${r.status()} ${rel}`)
+  return r.text()
+}
+const getBytes = async rel => {
+  if (!REMOTE) {
+    const u = new URL('../dfu/' + rel, import.meta.url)
+    return existsSync(u) ? readFileSync(u) : null
+  }
+  const r = await api.get(`${BASE}${PREFIX}/${rel}`).catch(() => null)
+  return r && r.ok() ? await r.body() : null
+}
+
+const html = await getText('showcase.html')
+const APP  = await getText('index.html')
+console.log(`\n  showcase check\n  target : ${PAGE}\n`)
 
 /* ── the data, read out of the page rather than duplicated here ──────────────────────────── */
 const cards = [...html.matchAll(/\{\s*id:'([a-z]+)',\s*photo:'([^']+)'[\s\S]*?pop:\{ src:'([^']+)', width:'([^']+)', bottom:'([^']+)' \}[\s\S]*?base:'(#[0-9A-Fa-f]{6})',\s*deep:'(#[0-9A-Fa-f]{6})'[\s\S]*?goTo:'([a-z]+)'/g)]
@@ -28,14 +80,16 @@ ck('the five cards parse out of the page', cards.length === 5, `${cards.length} 
 
 /* ── assets ──────────────────────────────────────────────────────────────────────────────── */
 const all = cards.flatMap(c => [c.photo, c.pop])
-const missing = all.filter(f => !existsSync(new URL('../dfu/' + f, import.meta.url)))
+const bytes = {}
+for (const f of all) bytes[f] = await getBytes(f)
+const missing = all.filter(f => !bytes[f])
 ck('every image the data names exists', missing.length === 0, missing.join(', '))
 
 /* A cut-out without an alpha channel breaks nothing a build can see: it lays a rectangle of
    somebody else's background over the card and looks, at a glance, like a photograph. A re-run
    of a lift script that writes JPEG does exactly that. */
 const hasAlpha = f => {
-  const b = readFileSync(new URL('../dfu/' + f, import.meta.url))
+  const b = bytes[f]; if (!b) return false
   const head = b.subarray(0, 1024).toString('latin1')
   return head.includes('ALPH') || head.includes('VP8L')
 }
@@ -53,8 +107,9 @@ ck('the cut-out keeps its own shape',
    block that still names .pop, which then loses and stops applying with no visible sign. */
 ck('the reduced-motion block names img.pop', /prefers-reduced-motion[\s\S]{0,400}\.showcard img\.pop\{/.test(html))
 ck('side cards clip their cut-out', /\.showcard:not\(\[data-off="0"\]\)\{overflow:hidden\}/.test(html))
-const big = all.filter(f => statSync(new URL('../dfu/' + f, import.meta.url)).size > 160 * 1024)
-ck('no image is over 160 KB', big.length === 0, big.join(', '))
+const big = all.filter(f => bytes[f] && bytes[f].length > 160 * 1024)
+ck('no image is over 160 KB', big.length === 0,
+   big.map(f => `${f} ${Math.round(bytes[f].length / 1024)} KB`).join(', '))
 
 /* ── colour ──────────────────────────────────────────────────────────────────────────────── */
 const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
@@ -120,7 +175,7 @@ for (const [w, h] of VIEWS) {
   const pg = await b.newPage({ viewport: { width: w, height: h } })
   pg.on('pageerror', e => errs.push(`${w}x${h}: ${e.message}`))
   pg.on('requestfailed', r => errs.push(`${w}x${h}: failed ${r.url().split('/').pop()}`))
-  await pg.goto('http://127.0.0.1:8777/showcase.html'); await pg.waitForTimeout(900)
+  await pg.goto(PAGE); await pg.waitForTimeout(900)
   const r = await pg.evaluate(`(() => {
     const band = document.getElementById('band'), stage = document.getElementById('stage')
     const centred = document.querySelector('.showcard[data-off="0"]')
@@ -165,7 +220,7 @@ for (const [w, h] of VIEWS) {
 /* behaviour, once */
 const pg = await b.newPage({ viewport: { width: 412, height: 915 } })
 pg.on('pageerror', e => errs.push('behaviour: ' + e.message))
-await pg.goto('http://127.0.0.1:8777/showcase.html'); await pg.waitForTimeout(800)
+await pg.goto(PAGE); await pg.waitForTimeout(800)
 const first = await pg.evaluate(`document.querySelector('.showcard[data-off="0"]').dataset.id`)
 ck('the band opens on the middle card', first === 'healing', first)
 await pg.evaluate(`(() => { const d = document.getElementById('deck'), r = d.getBoundingClientRect()

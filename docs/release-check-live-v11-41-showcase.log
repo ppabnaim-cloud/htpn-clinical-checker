@@ -1,0 +1,71 @@
+
+  showcase check
+  target : https://htpn-clinical-checker.vercel.app/dfu/showcase.html
+
+PASS  the five cards parse out of the page  — 5 found
+PASS  every image the data names exists
+PASS  every cut-out actually has an alpha channel
+PASS  no ground image carries an alpha channel
+PASS  every cut-out declares a width  — findings 106%, grading 112%, healing 112%, team 124%, dashboard 122%
+PASS  the cut-out keeps its own shape
+PASS  the reduced-motion block names img.pop
+PASS  side cards clip their cut-out
+PASS  no image is over 160 KB
+PASS  every card has both theme colours
+PASS  no two cards share a base colour
+PASS  white text clears 4.5:1 on every card base  — findings 17.04, grading 5.68, healing 5.90, team 8.62, dashboard 8.19
+PASS  no two card colours are within 18 of CIELAB dE  — closest pair 35.5
+PASS  no two NEIGHBOURS are within 30  — closest neighbours 36.6
+PASS  the swipe handlers are on the deck, not the stage
+PASS  the reduced-motion block stills the cards
+PASS  the band opens on the middle card
+PASS  every goTo is a real tab in the app  — app tabs: findings, grading, healing, train, data; bad: none
+PASS  one card per tab, in tab order  — findings,grading,healing,train,data vs findings,grading,healing,train,data
+PASS  the app honours a deep link without bypassing the passcode
+PASS  360x640: no horizontal page scroll
+PASS  360x640: nothing clipped at the band's top
+PASS  360x640: nothing runs out of the band's sides  — left false right false
+PASS  360x640: no broken image  — 0
+PASS  360x640: the centred card lets its subject out of the frame  — overflow visible, escapes 9px
+PASS  360x640: the side cards keep theirs inside  — hidden
+PASS  360x640: the name plate is NOT inside the 3D stage
+PASS  360x640: the plate is the topmost element at its own centre
+PASS  375x667: no horizontal page scroll
+PASS  375x667: nothing clipped at the band's top
+PASS  375x667: nothing runs out of the band's sides  — left false right false
+PASS  375x667: no broken image  — 0
+PASS  375x667: the centred card lets its subject out of the frame  — overflow visible, escapes 9px
+PASS  375x667: the side cards keep theirs inside  — hidden
+PASS  375x667: the name plate is NOT inside the 3D stage
+PASS  375x667: the plate is the topmost element at its own centre
+PASS  412x915: no horizontal page scroll
+PASS  412x915: nothing clipped at the band's top
+PASS  412x915: nothing runs out of the band's sides  — left false right false
+PASS  412x915: no broken image  — 0
+PASS  412x915: the centred card lets its subject out of the frame  — overflow visible, escapes 9px
+PASS  412x915: the side cards keep theirs inside  — hidden
+PASS  412x915: the name plate is NOT inside the 3D stage
+PASS  412x915: the plate is the topmost element at its own centre
+PASS  768x1024: no horizontal page scroll
+PASS  768x1024: nothing clipped at the band's top
+PASS  768x1024: nothing runs out of the band's sides  — left false right false
+PASS  768x1024: no broken image  — 0
+PASS  768x1024: the centred card lets its subject out of the frame  — overflow visible, escapes 10px
+PASS  768x1024: the side cards keep theirs inside  — hidden
+PASS  768x1024: the name plate is NOT inside the 3D stage
+PASS  768x1024: the plate is the topmost element at its own centre
+PASS  800x1280: no horizontal page scroll
+PASS  800x1280: nothing clipped at the band's top
+PASS  800x1280: nothing runs out of the band's sides  — left false right false
+PASS  800x1280: no broken image  — 0
+PASS  800x1280: the centred card lets its subject out of the frame  — overflow visible, escapes 10px
+PASS  800x1280: the side cards keep theirs inside  — hidden
+PASS  800x1280: the name plate is NOT inside the 3D stage
+PASS  800x1280: the plate is the topmost element at its own centre
+PASS  the band opens on the middle card  — healing
+PASS  a swipe advances the band  — healing -> team
+PASS  white text clears 4.5:1 on the painted band  — 8.62:1 on rgb(82,64,134)
+PASS  reduced motion stills the card movement  — opacity
+PASS  no page errors anywhere
+
+65 of 65 showcase assertions passed

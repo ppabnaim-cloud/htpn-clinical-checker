@@ -4501,7 +4501,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-12 \u00b7 v11.37';
+const BUILD = '2026-12-12 \u00b7 v11.38';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6127,6 +6127,15 @@ function renderReadyMatrix(){
 
   /* Culture by image, so an infection tick can be matched to the case that carries the result. */
   const cultured = new Set(log.filter(r => (r.organisms || []).length).map(r => String(r.image)));
+  /* Tissue culture, split rather than merely counted. `culture_positive` is deliberately
+     tri-state: true where something grew, false where the specimen was taken and grew nothing,
+     and null where no specimen was sent. The old Confirmed column collapsed the first two into
+     "a culture result exists", which is the one distinction that matters when a photographic
+     sign is being validated against the reference standard — a sign that keeps appearing beside
+     NO GROWTH is a sign that is reading something other than bacterial infection.
+     Images, not rows, so a double-graded image is one culture and not two. */
+  const cultPos = new Set(log.filter(r => r.culture_positive === true).map(r => String(r.image)));
+  const cultNeg = new Set(log.filter(r => r.culture_positive === false).map(r => String(r.image)));
 
   /* The graders with the most rows, NAMED. "Grader 1" and "grader 2" as positions would
      silently re-point at different people as the log grows.
@@ -6144,6 +6153,7 @@ function renderReadyMatrix(){
   const byGrader = {};
   log.forEach(r => { const g = (r.grader || '').trim(); if (g) byGrader[g] = (byGrader[g] || 0) + 1; });
   const allGraders = Object.keys(byGrader).sort((a, b) => byGrader[b] - byGrader[a]);
+  const unattributed = log.filter(r => !(r.grader || '').trim()).length;
   /* Columns come from the STUDY TEAM, not from who happens to have rows yet. Driving them off
      the log meant a grader who had not started was invisible here — and "nobody has graded
      anything on this arm" is exactly what a readiness table exists to show. A column of zeros
@@ -6160,9 +6170,7 @@ function renderReadyMatrix(){
 
   const rows = RMX_ROWS.map(spec => {
     if (spec[0] === 'grp')
-      return `<tr class="grp"><th colspan="${5 + graders.length + 1}">${spec[1]}
-              <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--faint)">
-              · confirmed = ${spec[2]}</span></th></tr>`;
+      return `<tr class="grp"><th colspan="${3 + graders.length + 2}">${spec[1]}</th></tr>`;
 
     const [key, label, kind, val, ref] = spec;
 
@@ -6173,20 +6181,22 @@ function renderReadyMatrix(){
         const i = String(r.image); (imgs[i] = imgs[i] || new Set()).add((r.grader || '').trim()); });
       const n = Object.keys(imgs).length;
       const per = graders.map(g => Object.keys(imgs).filter(i => imgs[i].has(g)).length);
-      const oth = Object.keys(imgs).filter(i => ![...imgs[i]].some(g => graders.includes(g))).length;
+      /* One dash for Confirmed, and that is all. This row carried two of them and then a third
+         for Both. That was right while the Trained column existed and wrong from the moment it
+         was removed in v11.35: eleven cells under ten headings, so every figure on this row sat
+         one column to the right of its heading. Nothing caught it, because no check had ever
+         compared a row's cell count against the header's. One does now. */
       return `<tr class="gap${n ? ' bad' : ''}">
         <td class="lab">${label}<em>${n ? 'grade these first' : 'none'}</em></td>
         <td class="n">${n}</td>
-        <td class="na">\u2014</td>
-        <td class="na">\u2014</td>
         ${per.map(v => `<td class="n">${v}</td>`).join('')}
-        <td class="n">${oth}</td>
-        <td class="na">\u2014</td>
+        <td class="n">${Object.keys(imgs).filter(i => cultPos.has(i)).length}</td>
+        <td class="n">${Object.keys(imgs).filter(i => cultNeg.has(i)).length}</td>
         <td class="t"><span class="small" style="color:var(--faint)">target 0</span></td>
       </tr>`;
     }
 
-    let labelled, confirmed, perGrader, both, other = 0;
+    let labelled, perGrader, pos = 0, neg = 0;
 
     if (kind === 'wagner'){
       const mine = log.filter(r => String(r.gt_wagner) === val);
@@ -6200,14 +6210,9 @@ function renderReadyMatrix(){
         (imgs[i] = imgs[i] || new Set()).add((r.grader || '').trim()); });
       const names = Object.values(imgs);
       labelled = names.length;
-      /* Confirmed: a second grader recorded the SAME grade. Disagreement is not confirmation,
-         and counting any rater2 entry would have made a contradiction look like evidence. */
-      confirmed = new Set(mine.filter(r => r.rater2_wagner && String(r.rater2_wagner) === val)
-                              .map(r => String(r.image))).size;
       perGrader = graders.map(g => Object.keys(imgs).filter(i => imgs[i].has(g)).length);
-      other = Object.keys(imgs).filter(i =>
-        ![...imgs[i]].some(g => graders.includes(g))).length;
-      both = names.filter(x => [...x].filter(Boolean).length > 1).length;
+      pos = Object.keys(imgs).filter(i => cultPos.has(i)).length;
+      neg = Object.keys(imgs).filter(i => cultNeg.has(i)).length;
     } else {
       /* An image counts once, and a tick by ANY grader counts as a label for this class. */
       const ticked = Object.keys(store).filter(k => {
@@ -6216,27 +6221,9 @@ function renderReadyMatrix(){
             || Object.keys(vs).some(g => (vs[g].f || []).includes(val));
       });
       labelled = ticked.length;
-      /* Two graders ticking the same feature on the same image IS the expert consensus this
-         block's heading names, and it is computable now that the ticks carry a grader. It was
-         a dash until v11.17 because the store physically could not hold a second opinion. */
-      const agreed = ticked.filter(k => {
-        const vs = graderViews(store[k]);
-        return Object.keys(vs).filter(g => (vs[g].f || []).includes(val)).length > 1;
-      }).length;
-      confirmed = ref === 'cx'
-        ? ticked.filter(k => cultured.has(String(k.split('|')[0]))).length
-        : agreed;
       perGrader = graders.map(g => ticked.filter(k => ((graderViews(store[k])[g] || {}).f || []).includes(val)).length);
-      /* Ticks that belong to nobody in the named columns — another grader, or a label
-         carrying no grader at all, which is most of what predates v11.17. Without this the
-         columns did not add up to the total and the table looked broken when it was merely
-         incomplete. */
-      other = ticked.filter(k => {
-        const vs = graderViews(store[k]);
-        const who = Object.keys(vs).filter(g => (vs[g].f || []).includes(val));
-        return !who.some(g => graders.includes(g));
-      }).length;
-      both = agreed;
+      pos = ticked.filter(k => cultPos.has(String(k.split('|')[0]))).length;
+      neg = ticked.filter(k => cultNeg.has(String(k.split('|')[0]))).length;
     }
 
     const tgt = targets[key] ?? targetFor(key);
@@ -6247,10 +6234,9 @@ function renderReadyMatrix(){
     return `<tr>
       <td class="lab">${label}<em>${REF_WORD[ref]}</em></td>
       <td class="n">${labelled}</td>
-      ${cell(confirmed, '')}
       ${perGrader.map(v => cell(v, '')).join('')}
-      ${cell(other || 0, 'a grader outside the named columns, or none recorded')}
-      ${cell(both, '')}
+      ${cell(pos, 'images of this class whose tissue culture grew a pathogen')}
+      ${cell(neg, 'images of this class where a specimen was taken and nothing grew')}
       <td class="t" title="${targetWhy(key)}"><input type="number" min="0" max="9999" value="${tgt}" data-rmx="${key}">${bar}</td>
     </tr>`;
   }).join('');
@@ -6266,28 +6252,36 @@ function renderReadyMatrix(){
            Training history card below already prints exactly those counts, per run and per
            class, so the figure survives. It is not what made room for the fourth grader
            column: see GRADER_COLS. -->
-      <tr><th>Class</th><th class="n">Images</th><th class="n">Confirmed</th>
+      <tr><th>Class</th><th class="n">Images</th>
         ${graders.map(g => `<th class="n" title="${g}">${colName(g)}</th>`).join('')}
-        <th class="n">Other</th><th class="n">Both</th><th class="n">Target</th></tr>
+        <th class="n" title="tissue culture grew a bacterial pathogen">C&amp;S +ve</th>
+        <th class="n" title="specimen taken, nothing grew">No growth</th>
+        <th class="n">Target</th></tr>
       ${rows}
     </table></div>
     <p class="small" style="margin:8px 0 0;color:var(--muted)">
       <b>How to read this table</b></p>
     <ul class="rmxnote">
-      <li><b>Confirmed</b> means something different in each block, and the heading of each says
-        which. Culture settles infection; it does not settle depth or tissue type.</li>
+      <li><b>C&amp;S +ve</b> and <b>No growth</b> are the tissue culture for the images in that
+        row: a pathogen grew, or a specimen was taken and nothing did. An image with no
+        specimen sent is in neither. A sign that keeps appearing beside <b>No growth</b> is
+        reading something other than bacterial infection, which is the comparison the study
+        exists to make. Culture settles infection; it does not settle depth or tissue type.</li>
       <li><b>A dash</b> means the figure cannot be computed, not that it is zero.</li>
-      <li><b>Both</b> means two graders ticked the same class on the same image — which, on the
-        tissue and peri-wound rows, is what their <i>confirmed</i> column measures.</li>
       <li>${allGraders.length
         ? `<b>Graders on this arm</b>, by rows contributed: ${allGraders.map(g =>
-            `<b>${g}</b> ${byGrader[g]}${graders.includes(g) ? '' : ' <i>(in Other)</i>'}`).join(', ')}.
+            `<b>${g}</b> ${byGrader[g]}${graders.includes(g) ? '' : ' <i>(not shown as a column)</i>'}`).join(', ')}.
            <b>Every grader on the study team gets a column</b>, up to ${GRADER_COLS}, whether or
-           not they have graded anything yet — a column of zeros is the point. Anyone else who
-           appears in the log, and any label carrying no grader at all, is counted under
-           <b>Other</b>, which is why that column can be non-zero while every named grader
-           reads 0.`
+           not they have graded anything yet — a column of zeros is the point.`
         : '<b>No grader is recorded</b> on any row yet.'}</li>
+      <!-- The Other column is gone, so the fact it carried has to be stated instead: the
+           grader columns will not add up to Images wherever a label carries no name, and a
+           table that silently fails to add up reads as broken rather than incomplete. -->
+      ${unattributed ? `<li><b>The grader columns will not add up to Images.</b>
+        ${unattributed} ${unattributed === 1 ? 'row carries' : 'rows carry'} no grader at all —
+        mostly labels made before v11.17 — so they are counted in <b>Images</b> and in no
+        grader's column. They cannot contribute to inter-rater agreement until they are
+        attributed, and the box above does that.</li>` : ''}
       <li>On the <b>tissue and infection</b> rows, the grader columns count only ticks made from
         v11.17 onwards, when the tick store began keeping a record per grader. Before that it
         held one set of ticks per image and a second grader overwrote the first, so earlier

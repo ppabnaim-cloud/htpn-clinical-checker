@@ -429,6 +429,33 @@ const main = async () => {
                scrolls: w.scrollWidth > w.clientWidth + 1,
                lastCol: th.length ? th[th.length - 1].innerText.trim() : '' }
     })()`)
+    /* Every row must have exactly as many cells as the header has columns. Obvious, and
+       unchecked until now — which is how the ungraded row kept an extra dash after the Trained
+       column was removed in v11.35 and shipped with eleven cells under ten headings, putting
+       every figure on that row one column right of its heading. A table whose rows are the
+       wrong width does not look broken; it looks like data. */
+    const shape = await pg2.evaluate(`(() => {
+      const t = document.querySelector('.rmx'); if (!t) return null
+      const cols = t.querySelectorAll('tr')[0].querySelectorAll('th').length
+      const bad = []
+      ;[...t.querySelectorAll('tr')].forEach(r => {
+        if (r.classList.contains('grp')) {
+          const th = r.querySelector('th')
+          if (th && +th.getAttribute('colspan') !== cols)
+            bad.push('group row spans ' + th.getAttribute('colspan') + ' of ' + cols)
+          return
+        }
+        const n = r.querySelectorAll('td').length
+        if (!n) return
+        if (n !== cols) bad.push(((r.querySelector('td.lab') || {}).innerText || '?')
+                                 .split('\\n')[0] + ': ' + n + ' cells')
+      })
+      return { cols, bad }
+    })()`)
+    check('every row in the readiness table has one cell per column',
+          !!shape && shape.bad.length === 0,
+          shape ? `${shape.cols} columns; ${shape.bad.join('; ') || 'all rows match'}` : 'no table')
+
     /* A grader who has not started yet must still have a column. Driving the columns off the
        log hid exactly the people a readiness table is for: a column of zeros is the finding,
        an absent column reads as though the person is not on the study. Seeded with ONE grader
@@ -441,7 +468,7 @@ const main = async () => {
       renderDashboard()
       const t = document.querySelector('.rmx')
       const heads = [...t.querySelectorAll('tr')[0].querySelectorAll('th')].map(h => h.innerText.trim())
-      const fixed = ['CLASS','IMAGES','CONFIRMED','OTHER','BOTH','TARGET']
+      const fixed = ['CLASS','IMAGES','C&S +VE','NO GROWTH','TARGET']
       const named = heads.filter(h => !fixed.includes(h))
       const w = document.querySelector('.rmxwrap')
       const out = { named, roster: GRADERS.length, scrolls: w.scrollWidth > w.clientWidth + 1 }
@@ -471,7 +498,7 @@ const main = async () => {
       const heads = [...t.querySelectorAll('tr')[0].querySelectorAll('th')].map(h => h.innerText.trim())
       return { wrap: w.clientWidth, tbl: Math.round(t.getBoundingClientRect().width),
                scrolls: w.scrollWidth > w.clientWidth + 1,
-               named: heads.filter(h => !['CLASS','IMAGES','TRAINED','CONFIRMED','OTHER','BOTH','TARGET'].includes(h)) }
+               named: heads.filter(h => !['CLASS','IMAGES','C&S +VE','NO GROWTH','TARGET'].includes(h)) }
     })()`)
     check('the table still fits its card with the whole study team recorded',
           !teamRmx.scrolls, `table ${teamRmx.tbl}px in a ${teamRmx.wrap}px card, columns for ${teamRmx.named.join(', ')}`)

@@ -429,6 +429,30 @@ const main = async () => {
                scrolls: w.scrollWidth > w.clientWidth + 1,
                lastCol: th.length ? th[th.length - 1].innerText.trim() : '' }
     })()`)
+    /* A grader who has not started yet must still have a column. Driving the columns off the
+       log hid exactly the people a readiness table is for: a column of zeros is the finding,
+       an absent column reads as though the person is not on the study. Seeded with ONE grader
+       in the log, so the other three can only appear if they come from the roster. */
+    const rosterCols = await pg2.evaluate(`(() => {
+      const keep = localStorage.getItem('dfu_vision_cases_v1')
+      localStorage.setItem('dfu_vision_cases_v1', JSON.stringify([{ id: 'B|solo.jpg|120|Dr Naim',
+        image: 'solo.jpg', grader: 'Dr Naim', gt_wagner: '2', disease: 'diabetic foot ulcer',
+        when: new Date().toISOString() }]))
+      renderDashboard()
+      const t = document.querySelector('.rmx')
+      const heads = [...t.querySelectorAll('tr')[0].querySelectorAll('th')].map(h => h.innerText.trim())
+      const fixed = ['CLASS','IMAGES','CONFIRMED','OTHER','BOTH','TARGET']
+      const named = heads.filter(h => !fixed.includes(h))
+      const w = document.querySelector('.rmxwrap')
+      const out = { named, roster: GRADERS.length, scrolls: w.scrollWidth > w.clientWidth + 1 }
+      localStorage.setItem('dfu_vision_cases_v1', keep); renderDashboard()
+      return out
+    })()`)
+    check('every grader on the study team gets a column before they have graded anything',
+          rosterCols.named.length === Math.min(rosterCols.roster, 4),
+          `${rosterCols.named.length} of ${rosterCols.roster}: ${rosterCols.named.join(', ')}`)
+    check('and the table still fits with them all present', !rosterCols.scrolls)
+
     /* With the WHOLE study team recorded, not the one or two the seed happens to carry. The
        number of grader columns is what decides this table's width, and a cap raised one too
        far pushes it to 606px inside a 536px card. Seeded here so the width below is measured

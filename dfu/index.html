@@ -4501,7 +4501,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-12 \u00b7 v11.35';
+const BUILD = '2026-12-12 \u00b7 v11.36';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6144,7 +6144,16 @@ function renderReadyMatrix(){
   const byGrader = {};
   log.forEach(r => { const g = (r.grader || '').trim(); if (g) byGrader[g] = (byGrader[g] || 0) + 1; });
   const allGraders = Object.keys(byGrader).sort((a, b) => byGrader[b] - byGrader[a]);
-  const graders = allGraders.slice(0, GRADER_COLS);
+  /* Columns come from the STUDY TEAM, not from who happens to have rows yet. Driving them off
+     the log meant a grader who had not started was invisible here — and "nobody has graded
+     anything on this arm" is exactly what a readiness table exists to show. A column of zeros
+     is the finding; an absent column reads as though the person is not on the study.
+     Anyone in the log who is not on the roster still falls under Other, which is what Other is
+     for, and the note under the table names every grader either way. */
+  const graders = GRADERS.filter(g => byGrader[g] !== undefined)
+    .concat(GRADERS.filter(g => byGrader[g] === undefined))
+    .sort((a, b) => (byGrader[b] || 0) - (byGrader[a] || 0))
+    .slice(0, GRADER_COLS);
 
   const cell = (v, na) => v === null || v === undefined
     ? `<td class="na" title="${na || ''}">—</td>` : `<td class="n">${v}</td>`;

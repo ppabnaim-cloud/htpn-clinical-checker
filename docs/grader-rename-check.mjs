@@ -48,9 +48,9 @@ const run = async (log, labels, extra) => pg.evaluate(`(() => {
   const log = [
     { id: `B|a.jpg|120|${OLD}`, image: 'a.jpg', grader: OLD, gt_wagner: '2', culture_positive: true },
     { id: `B|b.jpg|120|${OLD}`, image: 'b.jpg', grader: OLD, gt_wagner: '3' },
-    { id: 'B|c.jpg|120|Dr Azfar', image: 'c.jpg', grader: 'Dr Azfar', gt_wagner: '1' }
+    { id: 'B|c.jpg|120|Dr Farah Hana Binti Hasan', image: 'c.jpg', grader: 'Dr Farah Hana Binti Hasan', gt_wagner: '1' }
   ]
-  const labels = { 'a.jpg|120': { w: '2', r: { grader: OLD } }, 'c.jpg|120': { w: '1', r: { grader: 'Dr Azfar' } } }
+  const labels = { 'a.jpg|120': { w: '2', r: { grader: OLD } }, 'c.jpg|120': { w: '1', r: { grader: 'Dr Farah Hana Binti Hasan' } } }
   const out = await run(log, labels)
   ck('the rename reports the rows it moved', out.r.ids === 2, JSON.stringify(out.r))
   ck('no row keeps the old name', !JSON.stringify(out.log).includes(OLD), JSON.stringify(out.log).slice(0, 90))
@@ -58,7 +58,8 @@ const run = async (log, labels, extra) => pg.evaluate(`(() => {
   ck('the grader field carries the new name', out.log[0].grader === NEW, out.log[0].grader)
   ck('data on the row survives the rename', out.log[0].culture_positive === true && out.log[0].gt_wagner === '2',
      JSON.stringify(out.log[0]))
-  ck('another grader is untouched', out.log[2].id === 'B|c.jpg|120|Dr Azfar' && out.log[2].grader === 'Dr Azfar',
+  ck('another grader is untouched',
+     out.log[2].id === 'B|c.jpg|120|Dr Farah Hana Binti Hasan' && out.log[2].grader === 'Dr Farah Hana Binti Hasan',
      out.log[2].id)
   ck('the tick store is renamed too', out.labels['a.jpg|120'].r.grader === NEW, JSON.stringify(out.labels))
   ck('one grader does not become two',
@@ -112,6 +113,38 @@ const run = async (log, labels, extra) => pg.evaluate(`(() => {
   ck('the grader chosen in step B is renamed', after.picked === NEW, after.picked)
   ck('the formulary attribution is renamed', after.formulary === NEW, after.formulary)
 }
+
+/* ── the misspelling is corrected the same way, and on the same pass ──────────────────────
+   A name that is only fixed in the dropdown leaves every row that person already graded under
+   the old spelling, and the readiness table then shows one grader as two. */
+{
+  const log = [
+    { id: 'B|a.jpg|120|Dr Azfar', image: 'a.jpg', grader: 'Dr Azfar', gt_wagner: '2' },
+    { id: `B|b.jpg|120|${OLD}`, image: 'b.jpg', grader: OLD, gt_wagner: '3' }
+  ]
+  const out = await run(log, { 'a.jpg|120': { w: '2', r: { grader: 'Dr Azfar' } } })
+  ck('the misspelled grader is corrected', out.log.every(r => r.grader !== 'Dr Azfar'),
+     JSON.stringify(out.log.map(r => r.grader)))
+  ck('to the full correct name',
+     out.log.some(r => r.grader === 'Dr Arfa Zhafran bin Arshad'), JSON.stringify(out.log.map(r => r.grader)))
+  ck('and their row ids follow',
+     out.log.some(r => r.id === 'B|a.jpg|120|Dr Arfa Zhafran bin Arshad'), JSON.stringify(out.log.map(r => r.id)))
+  ck('their ticks follow too',
+     out.labels['a.jpg|120'].r.grader === 'Dr Arfa Zhafran bin Arshad', JSON.stringify(out.labels))
+  ck('both corrections happen on one pass', out.r.ids === 2, JSON.stringify(out.r))
+}
+
+/* ── the new grader ───────────────────────────────────────────────────────────────────── */
+ck('the orthopaedic grader is on the list',
+   await pg.evaluate(`GRADERS.includes('Dr Arajeendra Prasad')`))
+ck('the corrected name is on the list',
+   await pg.evaluate(`GRADERS.includes('Dr Arfa Zhafran bin Arshad')`))
+ck('the misspelling is not on the list', await pg.evaluate(`!GRADERS.includes('Dr Azfar')`))
+ck('every grader gets a usable column heading',
+   await pg.evaluate(`GRADERS.map(shortName).join('|')`) === 'Naim|Farah|Arfa|Arajeendra',
+   await pg.evaluate(`GRADERS.map(shortName).join('|')`))
+ck('no two graders share a column heading',
+   await pg.evaluate(`new Set(GRADERS.map(shortName)).size === GRADERS.length`))
 
 // ── the dropdown no longer offers the long name ────────────────────────────
 ck('the grader list offers the short name', await pg.evaluate(`GRADERS.includes(${JSON.stringify(NEW)})`))

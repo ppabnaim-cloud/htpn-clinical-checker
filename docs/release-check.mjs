@@ -429,6 +429,44 @@ const main = async () => {
                scrolls: w.scrollWidth > w.clientWidth + 1,
                lastCol: th.length ? th[th.length - 1].innerText.trim() : '' }
     })()`)
+    /* With the WHOLE study team recorded, not the one or two the seed happens to carry. The
+       number of grader columns is what decides this table's width, and a cap raised one too
+       far pushes it to 606px inside a 536px card. Seeded here so the width below is measured
+       against the worst case the app can actually produce. */
+    await pg2.evaluate(`(() => {
+      const G = ['Dr Naim', 'Dr Farah Hana Binti Hasan', 'Dr Arfa Zhafran bin Arshad', 'Dr Arajeendra Prasad']
+      const log = JSON.parse(localStorage.getItem('dfu_vision_cases_v1') || '[]')
+      G.forEach((g, gi) => { for (let i = 0; i < 4 - gi; i++) log.push({
+        id: 'B|team' + gi + i + '.jpg|120|' + g, image: 'team' + gi + i + '.jpg', grader: g,
+        gt_wagner: String((i % 4) + 1), disease: 'diabetic foot ulcer', when: new Date().toISOString() }) })
+      localStorage.setItem('dfu_vision_cases_v1', JSON.stringify(log))
+      renderDashboard()
+    })()`)
+    const teamRmx = await pg2.evaluate(`(() => {
+      const w = document.querySelector('.rmxwrap'), t = document.querySelector('.rmx')
+      const heads = [...t.querySelectorAll('tr')[0].querySelectorAll('th')].map(h => h.innerText.trim())
+      return { wrap: w.clientWidth, tbl: Math.round(t.getBoundingClientRect().width),
+               scrolls: w.scrollWidth > w.clientWidth + 1,
+               named: heads.filter(h => !['CLASS','IMAGES','TRAINED','CONFIRMED','OTHER','BOTH','TARGET'].includes(h)) }
+    })()`)
+    check('the table still fits its card with the whole study team recorded',
+          !teamRmx.scrolls, `table ${teamRmx.tbl}px in a ${teamRmx.wrap}px card, columns for ${teamRmx.named.join(', ')}`)
+    /* Not "every grader gets a column" — they do not, because the card is not wide enough, and
+       asserting an aspiration would just be a failing check. What must hold is that nobody
+       disappears: a grader without a column is named in full under the table and their rows
+       are in Other, so the screen never implies they did not grade. */
+    const rmxFull = await pg2.evaluate(`(document.getElementById('readyMatrix')||{}).innerText || ''`)
+    const everyGrader = await pg2.evaluate(`(() => {
+      const names = [...new Set(JSON.parse(localStorage.getItem('dfu_vision_cases_v1') || '[]')
+        .map(r => (r.grader || '').trim()).filter(Boolean))]
+      const t = (document.getElementById('readyMatrix') || {}).innerText || ''
+      return names.filter(n => !t.includes(n))
+    })()`)
+    check('every grader is named under the table, column or not',
+          everyGrader.length === 0, 'missing: ' + everyGrader.join(', '))
+    check('the note says how many graders get a column',
+          /with the most rows get a column/.test(rmxFull), rmxFull.slice(0, 60).replace(/\s+/g, ' '))
+
     check('the readiness table fits its card on a desktop',
           !!deskRmx && !deskRmx.scrolls,
           deskRmx ? `table ${deskRmx.tbl}px in a ${deskRmx.wrap}px card; last column "${deskRmx.lastCol}"`

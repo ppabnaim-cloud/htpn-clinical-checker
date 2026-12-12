@@ -61,7 +61,7 @@ manually from the device instead. Ordinary photo files, JPEG or PNG, portrait or
 *(Screen: step B)*
 
 **"Step B is where the grading happens. For each image I record who is grading it. I have two
-independent graders, Dr Farah and Dr Azfar. Both have postgraduate training in wound care.
+independent graders, Dr Farah and Dr Arfa. Both have postgraduate training in wound care.
 They grade separately, without conferring, so I can measure how much they agree.**
 
 **Then the Meggitt–Wagner grade, and the findings present in the image — pus, abscess,
@@ -311,5 +311,5 @@ schema and the adjudication protocol**, not as data.
 **"Your current numbers come from weak labels, don't they?"**
 > **"Yes, and the app says so on screen. The two classifiers were trained on labels derived from
 > colour rules, not from clinical diagnosis. They are demonstrators. That is exactly why the
-> grading session with Dr Farah and Dr Azfar matters — it replaces the weak labels with real
+> grading session with Dr Farah and Dr Arfa matters — it replaces the weak labels with real
 > ones."**

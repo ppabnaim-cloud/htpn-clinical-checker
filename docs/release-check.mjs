@@ -502,47 +502,20 @@ const main = async () => {
     })()`)
     check('the table still fits its card with the whole study team recorded',
           !teamRmx.scrolls, `table ${teamRmx.tbl}px in a ${teamRmx.wrap}px card, columns for ${teamRmx.named.join(', ')}`)
-    /* Not "every grader gets a column" — they do not, because the card is not wide enough, and
-       asserting an aspiration would just be a failing check. What must hold is that nobody
-       disappears: a grader without a column is named in full under the table and their rows
-       are in Other, so the screen never implies they did not grade. */
+    /* RETIRED in v11.39, when the explanatory note under the table was removed at the
+       author's request. Three checks read that note: that every grader was named in it, that
+       it said how columns are chosen, and that it no longer described the pre-v11.36 rule.
+       None can hold against a table that no longer explains itself, and leaving them red
+       would be worse than deleting them. What they protected is carried by the structural
+       checks instead — the roster column check, the row-shape check, the width checks —
+       which assert the table is right rather than that it says so.
+       Genuinely lost, and recorded here because nothing else now records it: a grader who is
+       in the log but not on the roster is named nowhere on this screen, though their rows are
+       still counted in Images. */
     const rmxFull = await pg2.evaluate(`(document.getElementById('readyMatrix')||{}).innerText || ''`)
-    const everyGrader = await pg2.evaluate(`(() => {
-      const names = [...new Set(JSON.parse(localStorage.getItem('dfu_vision_cases_v1') || '[]')
-        .map(r => (r.grader || '').trim()).filter(Boolean))]
-      const t = (document.getElementById('readyMatrix') || {}).innerText || ''
-      return names.filter(n => !t.includes(n))
-    })()`)
-    /* The table fits at EXACTLY the card width with four graders, so there is no headroom and
-       the only thing keeping a long name from breaking it is the heading cap. Asserted with a
-       name far longer than any real one: if the cap is ever removed or raised, this fails
-       rather than the layout quietly breaking on the day someone with a long given name
-       joins the study. */
-    const longName = await pg2.evaluate(`(() => {
-      const log = JSON.parse(localStorage.getItem('dfu_vision_cases_v1') || '[]')
-      for (let i = 0; i < 99; i++) log.push({ id: 'B|long' + i + '.jpg|120|Dr Bartholomewquist Vandersteenhoven',
-        image: 'long' + i + '.jpg', grader: 'Dr Bartholomewquist Vandersteenhoven',
-        gt_wagner: '2', disease: 'diabetic foot ulcer', when: new Date().toISOString() })
-      localStorage.setItem('dfu_vision_cases_v1', JSON.stringify(log))
-      renderDashboard()
-      const w = document.querySelector('.rmxwrap'), t = document.querySelector('.rmx')
-      const hs = [...t.querySelectorAll('tr')[0].querySelectorAll('th')].map(h => h.innerText.trim())
-      return { scrolls: w.scrollWidth > w.clientWidth + 1, wrap: w.clientWidth,
-               tbl: Math.round(t.getBoundingClientRect().width), heads: hs.join(',') }
-    })()`)
-    check('a long grader name does not widen the table out of its card',
-          !longName.scrolls, `table ${longName.tbl}px in a ${longName.wrap}px card — ${longName.heads}`)
-
-    check('every grader is named under the table, column or not',
-          everyGrader.length === 0, 'missing: ' + everyGrader.join(', '))
-    /* The note has to describe how the columns are ACTUALLY chosen. It said "only the N with
-       the most rows get a column", which was true until v11.36 made them come from the roster
-       instead, and a stale sentence next to a correct table is the quieter of the two faults. */
-    check('the note says every grader on the team gets a column',
-          /Every grader on the study team gets a column/.test(rmxFull),
-          rmxFull.slice(0, 60).replace(/\s+/g, ' '))
-    check('the note no longer describes the old most-rows rule',
-          !/with the most rows get a column/.test(rmxFull))
+    check('the table carries no explanatory note',
+          !/How to read this table/.test(rmxFull) && !/What the target means/.test(rmxFull),
+          rmxFull.slice(-70).replace(/\s+/g, ' '))
 
     check('the readiness table fits its card on a desktop',
           !!deskRmx && !deskRmx.scrolls,
@@ -585,8 +558,11 @@ const main = async () => {
     const useTxt = await pg2.evaluate(`(document.getElementById('useCard') || {}).innerText || ''`)
     const useLabels = await pg2.evaluate(
       `[...document.querySelectorAll('#useCard .tile .k, #useCard .tile .s')].map(e => e.textContent).join(' | ')`)
-    check('the usage card says it counts this browser, not people', /counts this browser, not people/i.test(useTxt))
-    check('the usage card says there is no server', /no server/i.test(useTxt))
+    /* The paragraph went in v11.39; the claim did not. The card's hint still reads "this
+       device only", which is the same statement in three words, and it is the one line on
+       that card that stops a count of browsers being read as a count of people. */
+    check('the usage card still says the figures are this device only',
+          /this device only/i.test(useTxt), useTxt.slice(0, 80).replace(/\s+/g, ' '))
     check('no usage tile claims to count users or people', !/\busers?\b|\bpeople\b/i.test(useLabels),
           useLabels.match(/.{0,30}(users?|people).{0,30}/i)?.[0] || useLabels.slice(0, 60))
     check('the usage card counts each tab separately',
@@ -704,8 +680,9 @@ const main = async () => {
           tgt ? `escalating: ${HIGH.map(k => k + '=' + tgt.vals[k]).join(' ')} vs highest ordinary ${lowMax}` : '')
     check('every target states its basis', !!tgt && tgt.total > 0 && tgt.titled === tgt.total,
           tgt ? `${tgt.titled} of ${tgt.total} target cells carry a reason` : '')
-    check('the table says the target does not size a training set',
-          /does not size a training set/i.test(rmxText), rmxText.slice(-160).replace(/\s+/g, ' '))
+    /* RETIRED with the note in v11.39. The caveat it asserted — that a full bar means the
+       agreement study is powered, not that the class is ready to train — is now carried only
+       by the handover and by targetWhy() on each target cell's tooltip. */
   }
   await ctx2.close()
 

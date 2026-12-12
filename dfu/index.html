@@ -1789,18 +1789,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <button class="btn btn-ghost btn-sm" id="useCopy">Copy this device&rsquo;s line</button>
         <button class="btn btn-teal btn-sm" id="useSend">Send to the sheet</button>
       </div></div>
-    <div class="note" style="margin-bottom:11px"><b>This counts this browser, not people.</b>
-      <ul class="rmxnote">
-        <li>The app has <b>no server</b>, so there is nowhere a count of users could live.</li>
-        <li>Two graders sharing one tablet appear here as one. One grader using a phone and a
-          laptop appears as two.</li>
-        <li>The figures were written on this device and have never left it. Clearing this
-          browser's site data clears them, as it clears the case log.</li>
-        <li>To find out how many of the study team use the app, each device reports its own
-          line. <b>Send to the sheet</b> writes it to the <b>usage</b> tab, one row per device,
-          replacing that device's previous line. <b>Copy</b> does the same where there is no
-          sheet.</li>
-      </ul></div>
+    <!-- The explanation is gone at the author's request; the claim it carried is not. The
+         card's own hint reads "this device only", which is the same statement in three words,
+         and it is checked. Counts labelled as people would be the one way this card misleads. -->
     <div class="tiles" id="useTiles"></div>
     <div class="tiles" id="useWork" style="margin-top:10px"></div>
     <p class="small" id="useSum" style="margin:10px 0 0;color:var(--muted)"></p>
@@ -4501,7 +4492,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-12 \u00b7 v11.38';
+const BUILD = '2026-12-12 \u00b7 v11.39';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6258,51 +6249,7 @@ function renderReadyMatrix(){
         <th class="n" title="specimen taken, nothing grew">No growth</th>
         <th class="n">Target</th></tr>
       ${rows}
-    </table></div>
-    <p class="small" style="margin:8px 0 0;color:var(--muted)">
-      <b>How to read this table</b></p>
-    <ul class="rmxnote">
-      <li><b>C&amp;S +ve</b> and <b>No growth</b> are the tissue culture for the images in that
-        row: a pathogen grew, or a specimen was taken and nothing did. An image with no
-        specimen sent is in neither. A sign that keeps appearing beside <b>No growth</b> is
-        reading something other than bacterial infection, which is the comparison the study
-        exists to make. Culture settles infection; it does not settle depth or tissue type.</li>
-      <li><b>A dash</b> means the figure cannot be computed, not that it is zero.</li>
-      <li>${allGraders.length
-        ? `<b>Graders on this arm</b>, by rows contributed: ${allGraders.map(g =>
-            `<b>${g}</b> ${byGrader[g]}${graders.includes(g) ? '' : ' <i>(not shown as a column)</i>'}`).join(', ')}.
-           <b>Every grader on the study team gets a column</b>, up to ${GRADER_COLS}, whether or
-           not they have graded anything yet — a column of zeros is the point.`
-        : '<b>No grader is recorded</b> on any row yet.'}</li>
-      <!-- The Other column is gone, so the fact it carried has to be stated instead: the
-           grader columns will not add up to Images wherever a label carries no name, and a
-           table that silently fails to add up reads as broken rather than incomplete. -->
-      ${unattributed ? `<li><b>The grader columns will not add up to Images.</b>
-        ${unattributed} ${unattributed === 1 ? 'row carries' : 'rows carry'} no grader at all —
-        mostly labels made before v11.17 — so they are counted in <b>Images</b> and in no
-        grader's column. They cannot contribute to inter-rater agreement until they are
-        attributed, and the box above does that.</li>` : ''}
-      <li>On the <b>tissue and infection</b> rows, the grader columns count only ticks made from
-        v11.17 onwards, when the tick store began keeping a record per grader. Before that it
-        held one set of ticks per image and a second grader overwrote the first, so earlier
-        labels sit under whoever was recorded against them and cannot be retro-split.</li>
-    </ul>
-    <p class="small qgroup" style="margin:12px 0 0">What the target means</p>
-    <ul class="rmxnote">
-      <li><b>It is the number of positive examples needed to show inter-rater agreement</b> —
-        κ of 0.7 against a null of 0.4, two graders, 80 % power — which works out at about 20
-        whatever the sign's prevalence.</li>
-      <li><b>Prevalence does not change how many positives you need.</b> It changes how many feet
-        you must photograph to find them, so a rare sign is a longer study, not a smaller one.</li>
-      <li><b>40</b> where a false positive escalates care: pus, abscess and wet gangrene each set
-        the headline on their own, and peri-wound erythema is the one IWGDF criterion measured
-        here, so those need the tighter κ of 0.8 against 0.6.</li>
-      <li><b>This does not size a training set.</b> A pus detector needs positives in the
-        hundreds; a full bar here means the agreement study is powered, not that the class is
-        ready to train.</li>
-      <li><b>Targets are not lowered to what is reachable.</b> Wagner 5 will stay red, and that
-        is the finding: pool it with Wagner 4 rather than quote a κ on four cases.</li>
-    </ul>`;
+    </table></div>`;
 
   el.querySelectorAll('input[data-rmx]').forEach(inp => inp.onchange = () => {
     const t = loadTargets();
@@ -6338,11 +6285,8 @@ function renderKappa(log){
   $('kKappa').textContent = (k === null || best[1].length < 10) ? '—' : k.toFixed(2);
   const done = sets.reduce((a, s) => a + s[1].length, 0);
   if (!done){
-    $('kappaNote').innerHTML = '<b>No second grading yet.</b><ul class="rmxnote">'
-      + '<li>Every figure above is agreement with a <b>single grader</b>.</li>'
-      + '<li>Open any case and fill in <b>second grader</b> to start building the subset.</li>'
-      + '<li><b>100 to 150</b> double-graded cases is the usual ask — it is what turns "the model '
-      + 'agrees with me" into a measured reference standard.</li></ul>';
+    $('kappaNote').innerHTML = '<b>No second grading yet.</b> '
+      + 'Every figure above is agreement with a single grader.';
   } else {
     $('kappaNote').innerHTML = sets.filter(s => s[1].length).map(([name, ps]) => {
       const kk = cohenKappa(ps);
@@ -6744,18 +6688,21 @@ function renderDashboard(){
   renderReadyMatrix();
   /* Kept, but out of the tile grid: it is the only number here that spans both arms, and sitting
      among arm-scoped tiles it read as this arm's total. */
-  if ($('dashSeen')) $('dashSeen').innerHTML =
-    `<b>${seen}</b> images have been through the app in total, across both arms and all sittings. `
-    + `Every other number on this screen counts ${DIS_NAME(pi ? 'pi' : 'dfu')} only.`;
+  /* The cross-arm image total and its caveat are gone with the rest of the explanatory text.
+     The element stays so nothing has to guard for its absence. */
+  if ($('dashSeen')) $('dashSeen').innerHTML = '';
 
   const v = $('dashVerdict');
-  const otherNote = other ? ` <span class="small">(${other} case${other === 1 ? '' : 's'} on the other arm are not counted here.)</span>` : '';
-  if (!log.length) v.innerHTML = `<b>No ${pi ? 'pressure injuries' : 'foot ulcers'} recorded yet.</b> Grade images in <b>step B</b> of the Study team tab and a row appears here.${otherNote}`;
-  else if (!files && !runs.length) v.innerHTML = `<b>No image files are loaded, so training cannot run.</b> Labels are safely stored, but a browser cannot keep the files you picked and training reads the pixels, not the labels. Re-select the same images in <b>step A</b>, train in step C, then press <b>\u201cUse this model in Assess\u201d</b> in step D.${otherNote}`;
-  else if (noGrader === log.length) v.innerHTML = `<b>None of these ${log.length} cases has a grader recorded.</b> Use the box above to put a name on them, and have the other grader do the same for theirs.${otherNote}`;
-  else if (!doubled) v.innerHTML = `<b>Nothing is double-graded on this arm.</b> Inter-rater agreement cannot be computed from ${log.length} case${log.length === 1 ? '' : 's'} read by one person each. Have the second grader read a share of the same images.${otherNote}`;
-  else if (noSkin) v.innerHTML = `<b>${noSkin === 1 ? '1 case carries' : noSkin + ' cases carry'} no skin type.</b> Performance by skin tone is the claim this study exists to support, and it cannot be reported for rows where the field is blank.${otherNote}`;
-  else v.innerHTML = `<b>Nothing obvious is missing on this arm.</b> Keep collecting \u2014 the limit now is how many cases there are, not what is recorded about them.${otherNote}`;
+  /* The finding, and nothing after it. Each of these carried two or three sentences of
+     reasoning; what a reader needs from this box is which gap is the biggest one right now.
+     The gaps themselves stay, because not one of them is visible in the table above \u2014 skin
+     type in particular appears on no other screen. */
+  if (!log.length) v.innerHTML = `<b>No ${pi ? 'pressure injuries' : 'foot ulcers'} recorded yet.</b>`;
+  else if (!files && !runs.length) v.innerHTML = `<b>No image files are loaded, so training cannot run.</b> Re-select them in <b>step A</b>.`;
+  else if (noGrader === log.length) v.innerHTML = `<b>None of these ${log.length} cases has a grader recorded.</b>`;
+  else if (!doubled) v.innerHTML = `<b>Nothing is double-graded on this arm.</b>`;
+  else if (noSkin) v.innerHTML = `<b>${noSkin === 1 ? '1 case carries' : noSkin + ' cases carry'} no skin type.</b>`;
+  else v.innerHTML = `<b>Nothing obvious is missing on this arm.</b>`;
 
   const flab = Object.fromEntries(FEAT_OPTS);
   const feats = {};

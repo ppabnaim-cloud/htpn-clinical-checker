@@ -83,9 +83,12 @@ const pin = await pg.$('#passInput')
 if (pin) { await pin.fill('12345678'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(1400) }
 await pg.click('#tabData'); await pg.waitForTimeout(1000)
 const cardTxt = await pg.evaluate(`(document.getElementById('useCard') || {}).innerText || ''`)
-ck('the card says it counts this browser, not people', /counts this browser, not people/i.test(cardTxt))
-ck('the card says there is no server', /no server/i.test(cardTxt))
-ck('the card says two graders on one tablet appear as one', /one tablet appear here as one/i.test(cardTxt))
+/* The explanatory paragraph was removed in v11.39 at the author's request. Three assertions
+   read it. They are replaced by one on the claim that actually has to survive: the card must
+   say somewhere that its figures are this device's, or a count of browsers reads as a count
+   of people. That claim now lives in the card's hint, in three words. */
+ck('the card says the figures are this device only', /this device only/i.test(cardTxt),
+   cardTxt.slice(0, 70).replace(/\s+/g, ' '))
 ck('the card is on the dashboard once', await pg.evaluate(`document.querySelectorAll('#useCard').length`) === 1)
 const tileLabels = await pg.evaluate(`[...document.querySelectorAll('#useCard .tile .k, #useCard .tile .s')].map(e => e.textContent).join(' | ')`)
 ck('no tile claims to count users or people', !/\busers?\b|\bpeople\b/i.test(tileLabels), tileLabels.match(/.{0,30}(users?|people).{0,30}/i)?.[0])

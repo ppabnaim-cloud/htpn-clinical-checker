@@ -155,6 +155,11 @@ ck('the swipe handlers are on the deck, not the stage',
    /\$\('deck'\)\.addEventListener\('touchstart'/.test(html) && !/\$\('stage'\)\.addEventListener\('touch/.test(html))
 ck('the reduced-motion block stills the cards', /prefers-reduced-motion[\s\S]{0,600}\.showcard\{transition:/.test(html))
 ck('the band opens on the middle card', /Math\.floor\(CARDS\.length \/ 2\)/.test(html))
+/* A disclosure, so it is asserted rather than trusted to survive the next tidy-up. The page
+   shows a realistic-looking wound on the first card, and a visitor who takes it for study
+   data is harder to correct later than this line is to keep. It has been removed once
+   already. */
+ck('the page says the photographs are illustrations', /Photographs are illustrations/.test(html))
 
 /* ── routing ─────────────────────────────────────────────────────────────────────────────── */
 const tabIds = (APP.match(/const TABS = \[([^\]]+)\]/) || [, ''])[1]

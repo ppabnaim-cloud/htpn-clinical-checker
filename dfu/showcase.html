@@ -160,10 +160,11 @@ button{font-family:inherit;cursor:pointer}
   <p>A browser-based decision-support prototype for the diabetic foot ulcer and the pressure
      injury. Every model runs on the device; no photograph is uploaded. It supports the
      clinician's judgement and does not replace it, and it is under evaluation.</p>
-  <!-- The line stating that the five photographs are generated illustrations was removed on
-       request. The provenance itself is unchanged and still recorded against every card in
-       the data below, and in docs/make-carousel-slides.py, so the repository can still answer
-       where these pictures came from even though the page no longer volunteers it. -->
+  <!-- Four words, which is all it needs. Card 1 shows a realistic-looking wound, and a
+       visitor who assumes it is study data is harder to correct afterwards than this line is
+       to carry. The full provenance stays on every card in the data below and in
+       docs/make-carousel-slides.py. -->
+  <p class="note">Photographs are illustrations.</p>
 </div>
 
 <script>
@@ -200,7 +201,7 @@ const CARDS = [
     pop:{ src:'showcase/pop-healing.webp', width:'112%', bottom:'0%' },
     theme:{ base:'#0D7256', deep:'#074433' },
     name:'Healing',
-    line:'Two dated photographs and a ruler measure how much the wound has shrunk. At four weeks, half or more is the published sign that it is healing well.',
+    line:'Two photographs of the same wound, before and after the dressing, let the app estimate how the healing is progressing.',
     tab:'Healing', goTo:'healing',
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 

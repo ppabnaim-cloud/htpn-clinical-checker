@@ -156,12 +156,33 @@ const main = async () => {
      at / when someone serves the dfu directory itself, which is the quicker thing to do
      while developing. Guessing wrong gives a 404 and a dead entry gate twenty seconds later,
      which reads as a broken app rather than a wrong URL. So resolve it once, here. */
-  let APP = `${BASE}/dfu/`
-  try {
-    if (!(await fetch(APP, { method: 'GET' })).ok) APP = `${BASE}/`
-  } catch { APP = `${BASE}/` }
+  /* Resolved by the BROWSER, not by Node's fetch, and never silently.
+     Node's built-in fetch does not read HTTPS_PROXY, so against a live deployment it threw,
+     the catch quietly retargeted the run at this repository's OTHER app at the site root, and
+     the suite then waited twenty seconds for a gate that app does not have and reported
+     "could not run". It had in fact run — against the wrong application. A fallback that
+     changes what is being tested has to be loud, and has to be based on what the page IS. */
+  const looksRight = async () => page.evaluate(
+    `!!document.getElementById('gate') && /Wound Vision/.test(document.title + document.body.innerText)`
+  ).catch(() => false)
+  let APP = `${BASE}/dfu/`, found = false
+  await page.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' }).catch(() => {})
+  found = await looksRight()
+  if (!found) {
+    /* The deployment serves the app under /dfu/; a local `python -m http.server` started
+       inside dfu/ serves it at the root. Both are legitimate, so the fallback stays — but it
+       is announced, and the assertion below is about where we ENDED UP. */
+    APP = `${BASE}/`
+    log(`  note: ${BASE}/dfu/ is not Wound Vision here, trying ${APP}`)
+    await page.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' }).catch(() => {})
+    found = await looksRight()
+  }
+  /* The probe's own 404 is not the app misbehaving. Collected errors are reset once the
+     target is settled, so the run reports what the APP did, not what finding it cost. */
+  pageErrors.length = consoleErrors.length = badResponses.length = failedRequests.length = 0
 
   log(`\nWound Vision release check\n  target : ${APP}\n  expect : ${EXPECT || '(not specified)'}\n`)
+  check('the target is the Wound Vision app', found, APP)
 
   // ── load and pass the entry gate ────────────────────────────────────────────────────────
   await page.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
@@ -197,6 +218,12 @@ const main = async () => {
     return document.body.innerText.includes(t) ? 'ok' : 'not in rendered text'
   })()`)
   check('build stamp is visible to a tester', stampSeen === 'ok', stampSeen)
+  /* Read BEFORE the models are given time to load. The stamp used to appear only once they
+     finished, so the one state in which a tester most needs to report a version — a slow or
+     broken load — was the one state that withheld it. Local runs never saw this because the
+     models load from disk in under a second. */
+  check('the build is readable while the models are still loading',
+        EXPECT ? liveStamp.includes(EXPECT) : /v\d+\.\d+/.test(liveStamp), liveStamp)
   /* The other half of the same decision: visible, but without the machine jargon. A clinician
      reading "webgl" learns nothing they can act on. */
   check('a tester cannot reach the technical detail',

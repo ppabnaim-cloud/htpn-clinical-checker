@@ -4501,7 +4501,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-12 \u00b7 v11.40';
+const BUILD = '2026-12-12 \u00b7 v11.41';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -4511,10 +4511,15 @@ let modelPillReady = '';
 function paintModelPill(){
   const el = document.getElementById('modelPill'); if (!el) return;
   const v = (BUILD.split('\u00b7').pop() || '').trim();
-  el.textContent = !modelPillReady ? 'Preparing\u2026'
+  /* The version is in the pill at every moment, including while the models are still
+     loading. Showing only "Preparing..." until they finish withheld the build number for
+     exactly as long as the app was slow or broken — which is when a tester most needs to
+     report it. Found by the first live check this build had: on the deployment the models
+     take long enough that the stamp was simply absent. */
+  el.textContent = !modelPillReady ? `Preparing\u2026 \u00b7 ${v}`
                  : studyMode ? `${modelPillReady} \u00b7 ${v}`
                  : v;
-  el.title = modelPillReady ? modelPillReady + ' \u00b7 build ' + BUILD : 'Loading the models';
+  el.title = modelPillReady ? modelPillReady + ' \u00b7 build ' + BUILD : 'Loading the models \u00b7 build ' + BUILD;
 }
 try { paintModelPill(); } catch(e){}
 

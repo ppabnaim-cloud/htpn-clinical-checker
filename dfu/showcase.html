@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wound Vision — what the app does</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0B1F3A; --teal:#1CB8A0; --cloud:#EEF3F8; --line:#dde6f0;
+  --serif:'DM Serif Display',Georgia,serif; --sans:'DM Sans',system-ui,sans-serif; --mono:'DM Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--cloud);color:#13263c;min-height:100vh;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer}
+
+/* ── the band ────────────────────────────────────────────────────────────────
+   Per-card colours arrive as custom properties on this element and the
+   background transitions, so moving between cards changes the whole band
+   rather than only the card. */
+.showband{
+  --base:#0A1C36; --deep:#061020;
+  background:linear-gradient(160deg,var(--base),var(--deep));
+  transition:--base 520ms linear, --deep 520ms linear, background 520ms linear;
+  padding:26px 0 20px;color:#fff;position:relative;overflow:hidden}
+.showtop{max-width:760px;margin:0 auto;padding:0 16px}
+
+/* FLAT wrapper. The plate must be a sibling of the stage and NOT inside it —
+   see the note above .showstage. */
+.showdeck{position:relative;touch-action:pan-y}
+
+.showstage{position:relative;height:300px;touch-action:pan-y;
+  perspective:1100px;perspective-origin:50% 46%;transform-style:preserve-3d}
+
+/* `transform-style: preserve-3d` puts every child into one shared 3D space, and
+   in a 3D space z-index no longer orders siblings — distance does. A plate
+   inside the stage with z-index 9 would still paint behind a card sitting at
+   translateZ(40px). That is why .showplate is outside .showstage, and why the
+   swipe handlers go on .showdeck: a drag that starts on the plate still counts. */
+
+.showcard{
+  position:absolute;left:50%;bottom:44px;width:168px;
+  padding:0;border:0;background:none;cursor:pointer;
+  transform-origin:50% 100%;
+  border-radius:50%;
+  transform-style:preserve-3d;backface-visibility:hidden;
+  box-shadow:0 0 0 3px #fff, 0 12px 26px rgba(0,0,0,.34);
+  transition:transform 520ms cubic-bezier(.22,.61,.36,1),
+             box-shadow 520ms cubic-bezier(.22,.61,.36,1),
+             opacity 420ms ease}
+.showcard>img{border-radius:50%}
+/* height:auto is load-bearing, not tidiness. The <img> carries width/height attributes so the
+   layout does not shift while it loads, and a specified height makes `aspect-ratio` inert —
+   both dimensions are then fixed and the ratio has nothing to resolve. Without this the cards
+   computed 1200px tall, and the 3D bounding box of a 1200px card spilled out of the band at
+   every viewport. The spec's second gotcha is the mirror of this one. */
+.showcard img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;display:block}
+
+/* translateZ does the shrinking that scale would otherwise do, so a card
+   further off is genuinely further away rather than merely smaller. */
+.showcard[data-off="0"]{transform:translateX(-50%) translateZ(40px);z-index:6;opacity:1;
+  box-shadow:0 0 0 3px #fff, 0 22px 42px rgba(0,0,0,.46)}
+.showcard[data-off="-1"]{transform:translateX(-126%) translateZ(-110px) translateY(4%) rotateY(32deg);z-index:5;opacity:.96}
+.showcard[data-off="1"]{transform:translateX(26%) translateZ(-110px) translateY(4%) rotateY(-32deg);z-index:5;opacity:.96}
+.showcard[data-off="-2"]{transform:translateX(-196%) translateZ(-300px) translateY(9%) rotateY(42deg);z-index:4;opacity:.84;
+  box-shadow:0 0 0 2px rgba(255,255,255,.8), 0 8px 18px rgba(0,0,0,.26)}
+.showcard[data-off="2"]{transform:translateX(96%) translateZ(-300px) translateY(9%) rotateY(-42deg);z-index:4;opacity:.84;
+  box-shadow:0 0 0 2px rgba(255,255,255,.8), 0 8px 18px rgba(0,0,0,.26)}
+.showcard[data-off="far"]{transform:translateX(-50%) translateZ(-620px) translateY(16%);z-index:1;opacity:0;pointer-events:none}
+
+/* There is no cut-out layer on these cards, so the two rules the pattern
+   normally carries — `img.pop` and `:not([data-off="0"]){overflow:hidden}` —
+   are deliberately absent rather than present and inert. The clip rule exists
+   only to keep a cut-out inside its own oval; with no cut-out it would also
+   force `transform-style: flat` on every side card for no reason. */
+
+.showplate{position:relative;z-index:9;text-align:center;padding:4px 10px 0;min-height:76px}
+.showplate h2{font-family:var(--serif);font-size:25px;font-weight:400;line-height:1.15;letter-spacing:.2px}
+.showplate p{font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.88);max-width:430px;margin:6px auto 0}
+
+.showtabs{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.showtabs button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;
+  font-size:12px;font-weight:600;padding:6px 13px;border-radius:999px;transition:background 200ms,border-color 200ms}
+.showtabs button[aria-current="true"]{background:#fff;color:var(--navy);border-color:#fff}
+
+.shownav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px}
+.shownav button{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.34);color:#fff;font-size:17px;line-height:1;display:grid;place-items:center}
+.shownav button:hover{background:rgba(255,255,255,.26)}
+.showdots{display:flex;gap:7px}
+.showdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.34);display:block;transition:background 300ms,width 300ms}
+.showdots i.on{background:#fff;width:20px;border-radius:4px}
+
+.showgo{display:block;margin:18px auto 0;background:#fff;color:#0A1C36;border:0;
+  font-size:13.5px;font-weight:700;padding:11px 22px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+
+.below{max-width:640px;margin:0 auto;padding:26px 16px 50px;text-align:center}
+.below h1{font-family:var(--serif);font-size:27px;font-weight:400;margin-bottom:8px}
+.below p{font-size:14px;line-height:1.65;color:#5A7290}
+.below .note{margin-top:18px;font-size:12px;color:#657E9B;border-top:1px solid var(--line);padding-top:14px}
+
+@media (max-width:560px){
+  .showstage{height:268px}
+  .showcard{width:142px;bottom:38px}
+  .showplate h2{font-size:21px}
+}
+@media (prefers-reduced-motion: reduce){
+  .showcard{transition:opacity 1ms linear}
+  .showband{transition:none}
+  .showdots i{transition:none}
+}
+</style>
+</head>
+<body>
+
+<section class="showband" id="band">
+  <div class="showtop">
+    <div class="showdeck" id="deck">
+      <div class="showstage" id="stage"></div>
+      <div class="showplate" id="plate"><h2></h2><p></p></div>
+    </div>
+    <div class="showtabs" id="tabs"></div>
+  </div>
+  <div class="shownav">
+    <button id="prev" aria-label="Previous">&#8249;</button>
+    <div class="showdots" id="dots"></div>
+    <button id="next" aria-label="Next">&#8250;</button>
+  </div>
+  <button class="showgo" id="go"></button>
+</section>
+
+<div class="below">
+  <h1>Wound Vision</h1>
+  <p>A browser-based decision-support prototype for the diabetic foot ulcer and the pressure
+     injury. Every model runs on the device; no photograph is uploaded. It supports the
+     clinician's judgement and does not replace it, and it is under evaluation.</p>
+  <p class="note">The five photographs on this page are generated illustrations, not clinical
+     images. No patient appears anywhere on this site.</p>
+</div>
+
+<script>
+/* ── data ────────────────────────────────────────────────────────────────────
+   Pure data. Nothing about a card is written into the component below: the
+   order here is the order on screen, and the band opens on the MIDDLE entry.
+   Order follows the app's own tab order so that a reader meets the five
+   screens in the sequence they appear in the app; the consequence is that
+   Healing opens the band. Move an entry to index 2 to change that.
+
+   provenance: every photograph on this page was generated with an image model
+   in December 2026 from prompts in docs/carousel-image-prompts.md. None is a
+   clinical photograph, no real patient or staff member appears in any of them,
+   so there is no consent question outstanding. Recorded here and not only in
+   conversation, because a reader of this file is the person who needs it. */
+const CARDS = [
+  { id:'findings',  photo:'showcase/findings.webp',
+    theme:{ base:'#0A1C36', deep:'#061020' },
+    name:'Findings',
+    line:'It reads the photograph and reports what it can see — the wound outline, the tissue mix, and a measurement once a ruler is in frame.',
+    tab:'Findings', goTo:'findings',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'grading',   photo:'showcase/grading.webp',
+    theme:{ base:'#286E8C', deep:'#184254' },
+    name:'Grading',
+    line:'The clinician grades it. Meggitt–Wagner and University of Texas, applied as published rather than predicted by a model.',
+    tab:'Grading', goTo:'grading',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'healing',   photo:'showcase/healing.webp',
+    theme:{ base:'#0D7256', deep:'#074433' },
+    name:'Healing',
+    line:'Two dated photographs and one ruler give the percentage area reduction between them, read against the four-week benchmark.',
+    tab:'Healing', goTo:'healing',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'team',      photo:'showcase/team.webp',
+    theme:{ base:'#524086', deep:'#312650' },
+    name:'Study team',
+    line:'Two graders read every image independently, and the model is not run while they do it — what gets measured is agreement, not anchoring.',
+    tab:'Study team', goTo:'train',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'dashboard', photo:'showcase/dashboard.webp',
+    theme:{ base:'#7A3B4E', deep:'#49232E' },
+    name:'Dashboard',
+    line:'Readiness per class against a target, so a starved stratum is visible instead of hidden inside a healthy-looking total.',
+    tab:'Dashboard', goTo:'data',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+];
+
+/* ── component ───────────────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+let i = Math.floor(CARDS.length / 2);          // opens on the middle entry
+
+CARDS.forEach((c, n) => {
+  const b = document.createElement('button');
+  b.className = 'showcard';
+  b.dataset.id = c.id;
+  b.setAttribute('aria-label', c.name);
+  b.innerHTML = `<img src="${c.photo}" alt="" width="900" height="1200" loading="${n === i ? 'eager' : 'lazy'}">`;
+  b.onclick = () => { n === i ? open_(CARDS[i]) : to(n); };
+  $('stage').appendChild(b);
+
+  const t = document.createElement('button');
+  t.textContent = c.tab;
+  t.onclick = () => to(n);
+  $('tabs').appendChild(t);
+
+  $('dots').appendChild(document.createElement('i'));
+});
+
+/* How many cards each side stay on stage. Two needs room: measured at 360px the -2 card sat
+   at left -32 and the +2 card ended 32px past the band, and both were being cut off by the
+   band's own overflow. Below 600px only the immediate neighbours are shown, which is also the
+   better composition on a phone — five ovals in 360px is a row of thumbnails, not depth. */
+const narrow = matchMedia('(max-width: 600px)');
+const maxOff = () => narrow.matches ? 1 : 2;
+function slot(n){
+  const d = n - i;
+  return Math.abs(d) > maxOff() ? 'far' : String(d);
+}
+function render(){
+  const c = CARDS[i];
+  [...$('stage').children].forEach((el, n) => el.dataset.off = slot(n));
+  [...$('tabs').children].forEach((el, n) => el.setAttribute('aria-current', n === i ? 'true' : 'false'));
+  [...$('dots').children].forEach((el, n) => el.classList.toggle('on', n === i));
+  $('band').style.setProperty('--base', c.theme.base);
+  $('band').style.setProperty('--deep', c.theme.deep);
+  $('band').style.background = `linear-gradient(160deg, ${c.theme.base}, ${c.theme.deep})`;
+  $('plate').querySelector('h2').textContent = c.name;
+  $('plate').querySelector('p').textContent = c.line;
+  $('go').textContent = `Open ${c.name}`;
+  $('go').onclick = () => open_(c);
+}
+const to = n => { i = Math.max(0, Math.min(CARDS.length - 1, n)); render(); };
+const open_ = c => { location.href = `index.html?arm=dfu#${c.goTo}`; };
+
+$('prev').onclick = () => to(i - 1);
+$('next').onclick = () => to(i + 1);
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') to(i - 1);
+  if (e.key === 'ArrowRight') to(i + 1);
+});
+
+/* Swipe, on the DECK rather than the stage, so a drag that begins on the name
+   plate still advances the band. */
+let x0 = null, y0 = null;
+$('deck').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+$('deck').addEventListener('touchend', e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+  if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) to(i + (dx < 0 ? 1 : -1));
+  x0 = y0 = null;
+}, { passive: true });
+
+render();
+narrow.addEventListener('change', render);
+addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(render, 120); });
+</script>
+</body>
+</html>

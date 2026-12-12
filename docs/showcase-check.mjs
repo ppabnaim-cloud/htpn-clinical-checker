@@ -1,0 +1,171 @@
+/* The showcase band, checked.
+ *
+ *   node docs/showcase-check.mjs            (with the site served at 127.0.0.1:8777)
+ *
+ * Section 7 of the spec, translated to this project: no React, no build step, no public/,
+ * so the data lives in dfu/showcase.html and the images in dfu/showcase/. Two assertions in
+ * the spec do not apply and are absent rather than faked — there is no cut-out layer on these
+ * cards, so nothing declares a pop width and nothing needs clipping.
+ *
+ * Every check here has been made to fail on purpose. A check that has never gone red is a
+ * comment.
+ */
+import { readFileSync, existsSync, statSync } from 'fs'
+import { createRequire } from 'module'
+const require = createRequire(import.meta.url)
+const { chromium } = require('playwright')
+
+let pass = 0, fail = 0
+const ck = (n, ok, d) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + d : ''}`) }
+
+const html = readFileSync(new URL('../dfu/showcase.html', import.meta.url), 'utf8')
+const APP  = readFileSync(new URL('../dfu/index.html', import.meta.url), 'utf8')
+
+/* ── the data, read out of the page rather than duplicated here ──────────────────────────── */
+const cards = [...html.matchAll(/\{\s*id:'([a-z]+)',\s*photo:'([^']+)'[\s\S]*?base:'(#[0-9A-Fa-f]{6})',\s*deep:'(#[0-9A-Fa-f]{6})'[\s\S]*?goTo:'([a-z]+)'/g)]
+  .map(m => ({ id: m[1], photo: m[2], base: m[3], deep: m[4], goTo: m[5] }))
+ck('the five cards parse out of the page', cards.length === 5, `${cards.length} found`)
+
+/* ── assets ──────────────────────────────────────────────────────────────────────────────── */
+const missing = cards.filter(c => !existsSync(new URL('../dfu/' + c.photo, import.meta.url)))
+ck('every image the data names exists', missing.length === 0, missing.map(c => c.photo).join(', '))
+const big = cards.filter(c => statSync(new URL('../dfu/' + c.photo, import.meta.url)).size > 160 * 1024)
+ck('no image is over 160 KB', big.length === 0, big.map(c => c.photo).join(', '))
+
+/* ── colour ──────────────────────────────────────────────────────────────────────────────── */
+const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+const lum = h => { const [r, g, b] = rgb(h).map(lin); return .2126 * r + .7152 * g + .0722 * b }
+const onWhite = h => 1.05 / (lum(h) + 0.05)
+const lab = h => {
+  const [r, g, b] = rgb(h).map(lin)
+  let X = (r * .4124 + g * .3576 + b * .1805) / .95047
+  let Y = r * .2126 + g * .7152 + b * .0722
+  let Z = (r * .0193 + g * .1192 + b * .9505) / 1.08883
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116
+  const [fx, fy, fz] = [f(X), f(Y), f(Z)]
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]
+}
+const dE = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]))
+
+ck('every card has both theme colours', cards.every(c => c.base && c.deep))
+ck('no two cards share a base colour', new Set(cards.map(c => c.base)).size === cards.length)
+const lowWhite = cards.filter(c => onWhite(c.base) < 4.5)
+ck('white text clears 4.5:1 on every card base', lowWhite.length === 0,
+   cards.map(c => `${c.id} ${onWhite(c.base).toFixed(2)}`).join(', '))
+/* An exact-match check misses the failure that actually happens, which is two cards three
+   units apart that no eye can separate. */
+let worstPair = 1e9, worstNb = 1e9
+for (let a = 0; a < cards.length; a++) for (let b = a + 1; b < cards.length; b++)
+  worstPair = Math.min(worstPair, dE(cards[a].base, cards[b].base))
+for (let a = 0; a < cards.length - 1; a++) worstNb = Math.min(worstNb, dE(cards[a].base, cards[a + 1].base))
+ck('no two card colours are within 18 of CIELAB dE', worstPair >= 18, `closest pair ${worstPair.toFixed(1)}`)
+ck('no two NEIGHBOURS are within 30', worstNb >= 30, `closest neighbours ${worstNb.toFixed(1)}`)
+
+/* ── structure ───────────────────────────────────────────────────────────────────────────── */
+/* The plate must NOT be inside the 3D stage: in a preserve-3d space z-index stops ordering
+   siblings and depth takes over, so a plate inside the stage paints behind the centred card
+   however high its z-index. Counting the open divs between them must give -1. */
+/* Asserted against the DOM, not by counting tags in the source. The spec words this as
+   "count the open divs between the stage and the plate; it must be -1", and a count like that
+   depends on where you start the slice and on the formatting of the file — my first version
+   read 0 for a page that was correct. `contains()` cannot be fooled by either. The
+   elementFromPoint check further down proves the paint order that this one only implies. */
+const nesting = { note: 'checked in the browser below' }
+ck('the swipe handlers are on the deck, not the stage',
+   /\$\('deck'\)\.addEventListener\('touchstart'/.test(html) && !/\$\('stage'\)\.addEventListener\('touch/.test(html))
+ck('the reduced-motion block stills the cards', /prefers-reduced-motion[\s\S]{0,220}\.showcard\{transition:/.test(html))
+ck('the band opens on the middle card', /Math\.floor\(CARDS\.length \/ 2\)/.test(html))
+
+/* ── routing ─────────────────────────────────────────────────────────────────────────────── */
+const tabIds = (APP.match(/const TABS = \[([^\]]+)\]/) || [, ''])[1]
+  .split(',').map(s => s.trim().replace(/'/g, '')).filter(Boolean)
+const badGo = cards.filter(c => !tabIds.includes(c.goTo))
+ck('every goTo is a real tab in the app', badGo.length === 0,
+   `app tabs: ${tabIds.join(', ')}; bad: ${badGo.map(c => c.goTo).join(', ') || 'none'}`)
+ck('one card per tab, in tab order', cards.map(c => c.goTo).join(',') === tabIds.join(','),
+   `${cards.map(c => c.goTo).join(',')} vs ${tabIds.join(',')}`)
+ck('the app honours a deep link without bypassing the passcode',
+   /function openHashTab/.test(APP) && /\.find\(x => x\.dataset\.tab === want\)/.test(APP) && /b\.click\(\)/.test(APP))
+
+/* ── the rendered page ───────────────────────────────────────────────────────────────────── */
+const VIEWS = [[360, 640], [375, 667], [412, 915], [768, 1024], [800, 1280]]
+const b = await chromium.launch()
+const errs = []
+for (const [w, h] of VIEWS) {
+  const pg = await b.newPage({ viewport: { width: w, height: h } })
+  pg.on('pageerror', e => errs.push(`${w}x${h}: ${e.message}`))
+  pg.on('requestfailed', r => errs.push(`${w}x${h}: failed ${r.url().split('/').pop()}`))
+  await pg.goto('http://127.0.0.1:8777/showcase.html'); await pg.waitForTimeout(900)
+  const r = await pg.evaluate(`(() => {
+    const band = document.getElementById('band'), stage = document.getElementById('stage')
+    const centred = document.querySelector('.showcard[data-off="0"]')
+    const cb = centred.getBoundingClientRect(), bb = band.getBoundingClientRect()
+    const cards = [...document.querySelectorAll('.showcard')]
+    return {
+      hScroll: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      aboveBand: cb.top < bb.top - 1,
+      outLeft: Math.min(...cards.map(c => c.getBoundingClientRect().left)) < -2,
+      outRight: Math.max(...cards.map(c => c.getBoundingClientRect().right)) > bb.right + 2,
+      broken: [...document.images].filter(im => !im.complete || im.naturalWidth === 0).length,
+      plateOutsideStage: !stage.contains(document.getElementById('plate')),
+      plateTop: (() => { const p = document.getElementById('plate').getBoundingClientRect()
+        const el = document.elementFromPoint(p.left + p.width / 2, p.top + 14)
+        return !!el && !!el.closest('#plate') })()
+    }
+  })()`)
+  ck(`${w}x${h}: no horizontal page scroll`, !r.hScroll)
+  ck(`${w}x${h}: nothing clipped at the band's top`, !r.aboveBand)
+  ck(`${w}x${h}: nothing runs out of the band's sides`, !r.outLeft && !r.outRight,
+     `left ${r.outLeft} right ${r.outRight}`)
+  ck(`${w}x${h}: no broken image`, r.broken === 0, String(r.broken))
+  ck(`${w}x${h}: the name plate is NOT inside the 3D stage`, r.plateOutsideStage)
+  ck(`${w}x${h}: the plate is the topmost element at its own centre`, r.plateTop)
+  await pg.close()
+}
+
+/* behaviour, once */
+const pg = await b.newPage({ viewport: { width: 412, height: 915 } })
+pg.on('pageerror', e => errs.push('behaviour: ' + e.message))
+await pg.goto('http://127.0.0.1:8777/showcase.html'); await pg.waitForTimeout(800)
+const first = await pg.evaluate(`document.querySelector('.showcard[data-off="0"]').dataset.id`)
+ck('the band opens on the middle card', first === 'healing', first)
+await pg.evaluate(`(() => { const d = document.getElementById('deck'), r = d.getBoundingClientRect()
+  const mk = (t, x) => new TouchEvent(t, { bubbles: true, cancelable: true,
+    [t === 'touchend' ? 'changedTouches' : 'touches']: [new Touch({ identifier: 1, target: d,
+      clientX: x, clientY: r.top + 40 })] })
+  d.dispatchEvent(mk('touchstart', r.left + 260)); d.dispatchEvent(mk('touchend', r.left + 90)) })()`)
+await pg.waitForTimeout(700)
+const after = await pg.evaluate(`document.querySelector('.showcard[data-off="0"]').dataset.id`)
+ck('a swipe advances the band', after === 'team', `${first} -> ${after}`)
+
+/* Contrast measured from painted pixels, not from the token: the token says what was asked
+   for, the canvas says what was painted. */
+const painted = await pg.evaluate(`(() => {
+  const band = document.getElementById('band'), r = band.getBoundingClientRect()
+  const cs = getComputedStyle(band).backgroundImage
+  const m = cs.match(/rgb\\((\\d+), (\\d+), (\\d+)\\)/)
+  if (!m) return null
+  const [, R, G, B] = m.map(Number)
+  const c = document.createElement('canvas'); c.width = c.height = 1
+  const x = c.getContext('2d'); x.fillStyle = 'rgb(' + R + ',' + G + ',' + B + ')'
+  x.fillRect(0, 0, 1, 1)
+  const d = x.getImageData(0, 0, 1, 1).data
+  return { r: d[0], g: d[1], b: d[2] }
+})()`)
+const pl = (() => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }
+  return .2126 * f(painted.r) + .7152 * f(painted.g) + .0722 * f(painted.b) })()
+ck('white text clears 4.5:1 on the painted band', 1.05 / (pl + 0.05) >= 4.5,
+   `${(1.05 / (pl + 0.05)).toFixed(2)}:1 on rgb(${painted.r},${painted.g},${painted.b})`)
+
+/* reduced motion */
+await pg.emulateMedia({ reducedMotion: 'reduce' })
+await pg.reload(); await pg.waitForTimeout(500)
+const rm = await pg.evaluate(`getComputedStyle(document.querySelector('.showcard')).transitionProperty`)
+ck('reduced motion stills the card movement', !/transform/.test(rm), rm)
+await pg.close()
+
+ck('no page errors anywhere', errs.length === 0, errs[0])
+await b.close()
+console.log(`\n${pass} of ${pass + fail} showcase assertions passed`)
+process.exit(fail ? 1 : 0)

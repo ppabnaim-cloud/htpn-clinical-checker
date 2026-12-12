@@ -2072,7 +2072,16 @@ const VIEW = 448;                                                          // vi
 /* ═══════════════════════════ gate + tabs ═══════════════════════════ */
 const gateCheck = () => { $('enter').disabled = !($('ack1').checked && $('ack2').checked); };
 $('ack1').onchange = $('ack2').onchange = gateCheck;
-$('enter').onclick = () => $('gate').classList.add('hidden');
+$('enter').onclick = () => { $('gate').classList.add('hidden'); openHashTab(); };
+/* A deep link from the showcase page, e.g. index.html?arm=dfu#healing.
+   It CLICKS the tab rather than calling openTab(), so a link to a study-team screen still
+   meets the passcode gate instead of walking round it. An unknown hash does nothing. */
+function openHashTab(){
+  const want = (location.hash || '').replace('#', '').trim();
+  if (!want) return;
+  const b = [...document.querySelectorAll('.tabs button')].find(x => x.dataset.tab === want);
+  if (b) b.click();
+}
 /* ── study-team mode ───────────────────────────────────────────────────────────────────────
    A passcode in a page served as static HTML is not a security control and must never be
    described as one: the check runs in JavaScript the visitor can read. What it IS good for is
@@ -4492,7 +4501,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-12 \u00b7 v11.39';
+const BUILD = '2026-12-12 \u00b7 v11.40';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7017,6 +7026,8 @@ $('exportCsv').onclick = () => {
   markExported();
 };
 renderLog();
+/* Only when the disclaimer is not in the way; otherwise the enter handler does it. */
+try { if ($('gate') && $('gate').classList.contains('hidden')) openHashTab(); } catch(e){}
 /* Once per sitting, and only if the box is ticked and an address is set. Not on every event:
    a counter that posted on each tap would be a tracker, and would spend a ward phone's data
    doing it. The send is fire-and-forget \u2014 its failure is written into the card, not thrown. */

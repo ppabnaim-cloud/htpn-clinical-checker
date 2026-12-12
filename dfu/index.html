@@ -101,6 +101,16 @@ header small{display:block;font-size:11.5px;opacity:.7;margin-top:1px}
 .tabs button{flex:1;border:none;background:transparent;color:rgba(255,255,255,.6);font-weight:600;font-size:13.5px;padding:10px 6px;border-bottom:3px solid transparent}
 .tabs button.on{color:#fff;border-bottom-color:var(--teal)}
 .tabs .lock{font-size:9px;vertical-align:1px;opacity:.75;margin-left:3px}
+/* Six tabs, not five, since Home arrived in v11.42. The buttons are flex:1 but a flex item
+   will not shrink below its own text, so at 390px the bar came to 413 and the whole page
+   scrolled sideways on every tab — which is the fault the width checks were written for in
+   v11.15, caught again by the same checks. Tighter padding and type below 430px, which is
+   enough: measured, the bar then fits with room to spare. */
+@media (max-width:430px){
+  .tabs{gap:1px}
+  .tabs button{font-size:12px;padding:10px 2px;letter-spacing:-.1px}
+  .tabs .lock{margin-left:2px}
+}
 #passGate{position:fixed;inset:0;background:rgba(10,20,34,.72);display:grid;place-items:center;
   padding:20px;z-index:900;overflow-y:auto}
 #passGate.hidden{display:none}
@@ -793,6 +803,121 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 .model-row .who{flex:1}
 .model-row .who b{color:var(--navy)}
 .model-row .who small{display:block;color:var(--muted);font-size:11.5px}
+
+/* ═══════════════════ the Home band ═══════════════════ */
+/* Moved here from dfu/showcase.html, which is now a redirect. The band is the landing
+   pane after the disclaimer, so the five screens introduce themselves before anyone has
+   to read a tab bar. The geometry and the four gotchas are unchanged; what went is the
+   band's own tab chips, which duplicated the app's tab bar sitting directly above it. */
+.showband{
+  --base:#0A1C36; --deep:#061020;
+  background:linear-gradient(160deg,var(--base),var(--deep));
+  transition:--base 520ms linear, --deep 520ms linear, background 520ms linear;
+  padding:26px 0 20px;color:#fff;position:relative;overflow:hidden}
+.showtop{max-width:760px;margin:0 auto;padding:0 16px}
+
+/* FLAT wrapper. The plate must be a sibling of the stage and NOT inside it —
+   see the note above .showstage. */
+.showdeck{position:relative;touch-action:pan-y}
+
+.showstage{position:relative;height:300px;touch-action:pan-y;
+  perspective:1100px;perspective-origin:50% 46%;transform-style:preserve-3d}
+
+/* `transform-style: preserve-3d` puts every child into one shared 3D space, and
+   in a 3D space z-index no longer orders siblings — distance does. A plate
+   inside the stage with z-index 9 would still paint behind a card sitting at
+   translateZ(40px). That is why .showplate is outside .showstage, and why the
+   swipe handlers go on .showdeck: a drag that starts on the plate still counts. */
+
+.showcard{
+  position:absolute;left:50%;bottom:44px;width:168px;
+  padding:0;border:0;background:none;cursor:pointer;
+  transform-origin:50% 100%;
+  border-radius:50%;
+  transform-style:preserve-3d;backface-visibility:hidden;
+  box-shadow:0 0 0 3px #fff, 0 12px 26px rgba(0,0,0,.34);
+  transition:transform 520ms cubic-bezier(.22,.61,.36,1),
+             box-shadow 520ms cubic-bezier(.22,.61,.36,1),
+             opacity 420ms ease}
+.showcard>img{border-radius:50%}
+/* height:auto is load-bearing, not tidiness. The <img> carries width/height attributes so the
+   layout does not shift while it loads, and a specified height makes `aspect-ratio` inert —
+   both dimensions are then fixed and the ratio has nothing to resolve. Without this the cards
+   computed 1200px tall, and the 3D bounding box of a 1200px card spilled out of the band at
+   every viewport. The spec's second gotcha is the mirror of this one. */
+.showcard img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;display:block}
+
+/* translateZ does the shrinking that scale would otherwise do, so a card
+   further off is genuinely further away rather than merely smaller. */
+.showcard[data-off="0"]{transform:translateX(-50%) translateZ(40px);z-index:6;opacity:1;
+  box-shadow:0 0 0 3px #fff, 0 22px 42px rgba(0,0,0,.46)}
+.showcard[data-off="-1"]{transform:translateX(-126%) translateZ(-110px) translateY(4%) rotateY(32deg);z-index:5;opacity:.96}
+.showcard[data-off="1"]{transform:translateX(26%) translateZ(-110px) translateY(4%) rotateY(-32deg);z-index:5;opacity:.96}
+.showcard[data-off="-2"]{transform:translateX(-196%) translateZ(-300px) translateY(9%) rotateY(42deg);z-index:4;opacity:.84;
+  box-shadow:0 0 0 2px rgba(255,255,255,.8), 0 8px 18px rgba(0,0,0,.26)}
+.showcard[data-off="2"]{transform:translateX(96%) translateZ(-300px) translateY(9%) rotateY(-42deg);z-index:4;opacity:.84;
+  box-shadow:0 0 0 2px rgba(255,255,255,.8), 0 8px 18px rgba(0,0,0,.26)}
+.showcard[data-off="far"]{transform:translateX(-50%) translateZ(-620px) translateY(16%);z-index:1;opacity:0;pointer-events:none}
+
+/* ── the cut-out ───────────────────────────────────────────────────────────
+   Each card is a ground plus its own subject drawn again on top, free of the
+   frame: the oval is a window and the subject stands in front of it. The
+   ground is the same photograph, blurred and dimmed, so the sharp subject
+   lies over its own soft self.
+
+   aspect-ratio:auto and height:auto are not tidiness. The rule above gives
+   every .showcard img a 3/4 box, and left alone it would stretch a 150%-wide
+   figure to the card's shape and crop the heads off. */
+.showcard img.pop{
+  position:absolute;left:50%;bottom:0;
+  height:auto;aspect-ratio:auto;object-fit:contain;
+  background:none;padding:0;border-radius:0;
+  transform:translateX(-50%);transform-origin:50% 100%;
+  pointer-events:none;display:block;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.42))}
+
+/* Only the CENTRED card lets its subject out of the frame. Five subjects loose
+   on one stage is noise, not depth; the side cards still show theirs, so none
+   of them is a blank colour plate, but it stays inside its own oval.
+   Any overflow other than visible forces transform-style:flat on that element,
+   which is harmless here because the side cards have no 3D children. */
+.showcard:not([data-off="0"]){overflow:hidden}
+
+.showplate{position:relative;z-index:9;text-align:center;padding:4px 10px 0;min-height:76px}
+.showplate h2{font-family:var(--serif);font-size:25px;font-weight:400;line-height:1.15;letter-spacing:.2px}
+.showplate p{font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.88);max-width:430px;margin:6px auto 0}
+
+.showtabs{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.showtabs button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;
+  font-size:12px;font-weight:600;padding:6px 13px;border-radius:999px;transition:background 200ms,border-color 200ms}
+.showtabs button[aria-current="true"]{background:#fff;color:var(--navy);border-color:#fff}
+
+.shownav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px}
+.shownav button{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.34);color:#fff;font-size:17px;line-height:1;display:grid;place-items:center}
+.shownav button:hover{background:rgba(255,255,255,.26)}
+.showdots{display:flex;gap:7px}
+.showdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.34);display:block;transition:background 300ms,width 300ms}
+.showdots i.on{background:#fff;width:20px;border-radius:4px}
+
+.showgo{display:block;margin:18px auto 0;background:#fff;color:#0A1C36;border:0;
+  font-size:13.5px;font-weight:700;padding:11px 22px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+
+
+@media (max-width:560px){
+  .showstage{height:268px}
+  .showcard{width:142px;bottom:38px}
+  .showplate h2{font-size:21px}
+}
+@media (prefers-reduced-motion: reduce){
+  /* Named img.pop, not .pop. The rule above is `.showcard img.pop`, and a
+     bare `.pop` here loses on specificity and stops applying without any
+     visible sign. WCAG 2.2.2, and it fails silently. */
+  .showcard img.pop{transition:none}
+  .showcard{transition:opacity 1ms linear}
+  .showband{transition:none}
+  .showdots i{transition:none}
+}
 </style>
 </head>
 <body>
@@ -890,7 +1015,8 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <button class="pill lockpill hidden" id="lockBtn" title="Return to the tester's view">Study team · lock</button>
   </div>
   <nav class="tabs">
-    <button class="on" data-tab="findings" id="tabFindings">Findings</button>
+    <button class="on" data-tab="home" id="tabHome">Home</button>
+    <button data-tab="findings" id="tabFindings">Findings</button>
     <button data-tab="grading" id="tabGrading">Grading</button>
     <button data-tab="healing" id="tabHealing">Healing</button>
     <button data-tab="train" id="tabTrain">Study team <span class="lock" id="tabLock">&#9679;</span></button>
@@ -928,7 +1054,26 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
 <main>
 <!-- ═══════════════════════════ ASSESS TAB ═══════════════════════════ -->
-<div id="tab-findings">
+<div id="tab-home">
+  <section class="showband" id="band">
+    <div class="showtop">
+      <div class="showdeck" id="deck">
+        <div class="showstage" id="stage"></div>
+        <div class="showplate" id="plate"><h2></h2><p></p></div>
+      </div>
+    </div>
+    <div class="shownav">
+      <button id="showPrev" aria-label="Previous">&#8249;</button>
+      <div class="showdots" id="dots"></div>
+      <button id="showNext" aria-label="Next">&#8250;</button>
+    </div>
+    <button class="showgo" id="showGo"></button>
+  </section>
+  <p class="small" style="max-width:640px;margin:16px auto 0;padding:0 16px;text-align:center;color:var(--muted)">
+    Photographs are illustrations.</p>
+</div>
+
+<div id="tab-findings" class="hidden">
 
   <!-- Where you are in one case. Compact by default: a clinician scrolls past this at every
        bedside, so the map must not cost more than the glance it saves. -->
@@ -2136,6 +2281,9 @@ function openTab(name){
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
   const pane = PANE[name] || name;
   TABS.forEach(t => { const el = $('tab-' + t); if (el) el.classList.toggle('hidden', t !== pane); });
+  /* Built on first arrival rather than at start-up: ten images and a 3D stage are not worth
+     constructing for a grader who goes straight to step B and never looks at Home. */
+  if (name === 'home' && typeof buildHome === 'function'){ buildHome(); renderHome(); }
   if (name === 'data' && typeof renderDashboard === 'function'){ renderDashboard(); renderAttrBox(); }
   if (name === 'healing' && typeof renderHealing === 'function') renderHealing();
   /* The grading pane reads the same answers as the findings pane, so it is rebuilt on arrival
@@ -2167,8 +2315,8 @@ $('lockBtn') && ($('lockBtn').onclick = leaveStudyMode);
 
 /* Two assessment tabs, ONE assessment pane. Two panes would be two copies of the same markup
    to fix twice and drift apart; the tab chooses how much of the one pane is shown. */
-const TABS = ['findings', 'grading', 'healing', 'train', 'data'];
-const PANE = { findings: 'findings', grading: 'grading', healing: 'healing', train: 'train', data: 'data' };
+const TABS = ['home', 'findings', 'grading', 'healing', 'train', 'data'];
+const PANE = { home: 'home', findings: 'findings', grading: 'grading', healing: 'healing', train: 'train', data: 'data' };
 /* Technical detail used to be a tab of its own, "Assess (full)". With the audience settled as
    clinicians, a whole tab to say the same thing twice stopped earning its place: it is a
    SWITCH now, shown only to the study team, over whichever clinical tab you are on. Everything
@@ -2186,7 +2334,7 @@ function setDetail(on){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   /* The two clinical panes are open; the study team's two sit behind the switch. */
-  if (b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && !studyMode){
+  if (b.dataset.tab !== 'home' && b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && !studyMode){
     $('passGate').classList.remove('hidden');
     setTimeout(() => $('passInput').focus(), 50);
     return;
@@ -4501,7 +4649,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-12 \u00b7 v11.41';
+const BUILD = '2026-12-13 \u00b7 v11.42';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -5485,6 +5633,120 @@ $('occBtn') && ($('occBtn').onclick = async () => {
     $('occOut').innerHTML = `<p class="small" style="color:#991b1b">The test could not run: ${e.message}</p>`;
   } finally { btn.disabled = false; btn.textContent = 'Run occlusion test'; }
 });
+
+/* ── data ────────────────────────────────────────────────────────────────────
+   Pure data. Nothing about a card is written into the component below: the
+   order here is the order on screen, and the band opens on the MIDDLE entry.
+   Order follows the app's own tab order so that a reader meets the five
+   screens in the sequence they appear in the app; the consequence is that
+   Healing opens the band. Move an entry to index 2 to change that.
+
+   provenance: every photograph on this page was generated with an image model
+   in December 2026 from prompts in docs/carousel-image-prompts.md. None is a
+   clinical photograph, no real patient or staff member appears in any of them,
+   so there is no consent question outstanding. Recorded here and not only in
+   conversation, because a reader of this file is the person who needs it. */
+const HOME_CARDS = [
+  { id:'findings',  photo:'showcase/findings.webp',
+    pop:{ src:'showcase/pop-findings.webp', width:'106%', bottom:'0%' },
+    theme:{ base:'#0A1C36', deep:'#061020' },
+    name:'Findings',
+    line:'It reads the photograph and reports what it can see — the wound outline, the tissue mix, and a measurement once a ruler is in frame.',
+    tab:'Findings', goTo:'findings',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'grading',   photo:'showcase/grading.webp',
+    pop:{ src:'showcase/pop-grading.webp', width:'112%', bottom:'2%' },
+    theme:{ base:'#286E8C', deep:'#184254' },
+    name:'Grading',
+    line:'Clinical decision support — Meggitt–Wagner and University of Texas classification.',
+    tab:'Grading', goTo:'grading',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'healing',   photo:'showcase/healing.webp',
+    pop:{ src:'showcase/pop-healing.webp', width:'112%', bottom:'0%' },
+    theme:{ base:'#0D7256', deep:'#074433' },
+    name:'Healing',
+    line:'Two photographs of the same wound, before and after the dressing, let the app estimate how the healing is progressing.',
+    tab:'Healing', goTo:'healing',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'team',      photo:'showcase/team.webp',
+    pop:{ src:'showcase/pop-team.webp', width:'124%', bottom:'6%' },
+    theme:{ base:'#524086', deep:'#312650' },
+    name:'Study team',
+    line:'Restricted access. For appointed graders and administrators, who label images and match them with ground truth to improve the training data.',
+    tab:'Study team', goTo:'train',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'dashboard', photo:'showcase/dashboard.webp',
+    pop:{ src:'showcase/pop-dashboard.webp', width:'122%', bottom:'12%' },
+    theme:{ base:'#7A3B4E', deep:'#49232E' },
+    name:'Dashboard',
+    line:'Restricted access. For appointed graders and administrators, tracking how much of each class has been collected against its target.',
+    tab:'Dashboard', goTo:'data',
+    provenance:'generated illustration, December 2026 — not a clinical photograph' },
+];
+
+/* ── the Home band ────────────────────────────────────────────────────────────
+   Lifted from the standalone page with two changes. Its own row of tab chips is gone, because
+   the app's tab bar sits directly above it and two tab rows on one screen is one too many.
+   And a card no longer navigates by itself: it CLICKS the matching tab button, so a card for
+   a study-team screen still meets the passcode instead of walking round it. */
+let homeI = Math.floor(HOME_CARDS.length / 2);
+const homeNarrow = matchMedia('(max-width: 600px)');
+const homeMaxOff = () => homeNarrow.matches ? 1 : 2;
+
+function buildHome(){
+  const stage = $('stage'), dots = $('dots');
+  if (!stage || stage.children.length) return;
+  HOME_CARDS.forEach((c, n) => {
+    const b = document.createElement('button');
+    b.className = 'showcard'; b.dataset.id = c.id; b.setAttribute('aria-label', c.name);
+    b.innerHTML = `<img src="${c.photo}" alt="" width="900" height="1200" loading="${n === homeI ? 'eager' : 'lazy'}">`
+      + `<img class="pop" src="${c.pop.src}" alt="" style="width:${c.pop.width};bottom:${c.pop.bottom}" loading="${n === homeI ? 'eager' : 'lazy'}">`;
+    b.onclick = () => { n === homeI ? openHomeCard(HOME_CARDS[homeI]) : homeTo(n); };
+    stage.appendChild(b);
+    dots.appendChild(document.createElement('i'));
+  });
+  renderHome();
+}
+function renderHome(){
+  const stage = $('stage'); if (!stage || !stage.children.length) return;
+  const c = HOME_CARDS[homeI];
+  [...stage.children].forEach((el, n) => {
+    const d = n - homeI;
+    el.dataset.off = Math.abs(d) > homeMaxOff() ? 'far' : String(d);
+  });
+  [...$('dots').children].forEach((el, n) => el.classList.toggle('on', n === homeI));
+  const band = $('band');
+  band.style.setProperty('--base', c.theme.base);
+  band.style.setProperty('--deep', c.theme.deep);
+  band.style.background = `linear-gradient(160deg, ${c.theme.base}, ${c.theme.deep})`;
+  $('plate').querySelector('h2').textContent = c.name;
+  $('plate').querySelector('p').textContent = c.line;
+  $('showGo').textContent = `Open ${c.name}`;
+}
+const homeTo = n => { homeI = Math.max(0, Math.min(HOME_CARDS.length - 1, n)); renderHome(); };
+function openHomeCard(c){
+  const b = [...document.querySelectorAll('.tabs button')].find(x => x.dataset.tab === c.goTo);
+  if (b) b.click();
+}
+$('showPrev') && ($('showPrev').onclick = () => homeTo(homeI - 1));
+$('showNext') && ($('showNext').onclick = () => homeTo(homeI + 1));
+$('showGo')   && ($('showGo').onclick   = () => openHomeCard(HOME_CARDS[homeI]));
+homeNarrow.addEventListener('change', renderHome);
+
+/* Swipe on the DECK, not the stage, so a drag beginning on the name plate still counts. */
+let hx0 = null, hy0 = null;
+$('deck') && $('deck').addEventListener('touchstart', e => {
+  hx0 = e.touches[0].clientX; hy0 = e.touches[0].clientY; }, { passive: true });
+$('deck') && $('deck').addEventListener('touchend', e => {
+  if (hx0 === null) return;
+  const dx = e.changedTouches[0].clientX - hx0, dy = e.changedTouches[0].clientY - hy0;
+  if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) homeTo(homeI + (dx < 0 ? 1 : -1));
+  hx0 = hy0 = null;
+}, { passive: true });
 
 /* ═══════════════════════════ how the app gets used ═══════════════════════════ */
 /* These counters do NOT count people, and the card that shows them says so in those words.
@@ -7030,6 +7292,17 @@ $('exportCsv').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = 'wound_vision_cases.csv'; a.click();
   markExported();
 };
+/* The Home band's five cards name Meggitt–Wagner, Texas and the foot-ulcer workflow, so it
+   belongs to the DFU arm only. On the pressure-injury arm the tab is removed and the app
+   lands on Findings as it did before, rather than showing a hub that describes another study.
+   A band for the PI arm is a content job, not a code one. */
+if (ARM === 'pi'){
+  const hb = $('tabHome'); if (hb) hb.remove();
+  const hp = $('tab-home'); if (hp) hp.remove();
+  openTab('findings');
+} else {
+  try { buildHome(); renderHome(); } catch(e){ console.error('home band', e); }
+}
 renderLog();
 /* Only when the disclaimer is not in the way; otherwise the enter handler does it. */
 try { if ($('gate') && $('gate').classList.contains('hidden')) openHashTab(); } catch(e){}

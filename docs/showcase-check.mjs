@@ -1,7 +1,10 @@
 /* The showcase band, checked.
  *
  *   node docs/showcase-check.mjs                                    (local, 127.0.0.1:8777)
- *   NODE_USE_ENV_PROXY=1 node docs/showcase-check.mjs https://…      (a deployment)
+ *   NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt node docs/showcase-check.mjs https://…
+ *
+ * The band moved into the app in v11.42 and is now the Home tab, so this drives index.html
+ * and passes the disclaimer before looking at anything. dfu/showcase.html is a redirect.
  *
  * Given a URL, EVERYTHING is read over HTTP: the page, the card data inside it, and the bytes
  * of every image. Reading the page from disk while driving a deployed copy would check one
@@ -24,6 +27,17 @@ const { chromium, request } = require('playwright')
 let pass = 0, fail = 0
 const ck = (n, ok, d) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + d : ''}`) }
 
+/* The band sits behind the app's disclaimer now, so every page this suite opens has to get
+   through it before the stage exists. */
+const passGate = async pg => {
+  if (await pg.isVisible('#ack1').catch(() => false)) {
+    await pg.check('#ack1'); await pg.check('#ack2')
+    await pg.waitForSelector('#enter:not([disabled])', { timeout: 20000 })
+    await pg.click('#enter')
+  }
+  await pg.waitForTimeout(1000)
+}
+
 const BASE = (process.argv.slice(2).find(a => a.startsWith('http')) || 'http://127.0.0.1:8777')
   .replace(/\/$/, '')
 const REMOTE = !/127\.0\.0\.1|localhost/.test(BASE)
@@ -41,18 +55,18 @@ const api = REMOTE
 let PREFIX = ''
 if (REMOTE) {
   let r
-  try { r = await api.get(`${BASE}/dfu/showcase.html`) }
+  try { r = await api.get(`${BASE}/dfu/index.html`) }
   catch (e) {
     console.error(`\n  cannot reach ${BASE}: ${e.message.split('\n')[0]}\n`)
     process.exit(2)
   }
   if (r.ok()) PREFIX = '/dfu'
   else if (r.status() !== 404) {
-    console.error(`\n  ${BASE}/dfu/showcase.html answered ${r.status()}; refusing to guess a prefix\n`)
+    console.error(`\n  ${BASE}/dfu/index.html answered ${r.status()}; refusing to guess a prefix\n`)
     process.exit(2)
   }
 }
-const PAGE = `${BASE}${PREFIX}/showcase.html`
+const PAGE = `${BASE}${PREFIX}/index.html?arm=dfu`
 
 const getText = async rel => {
   if (!REMOTE) return readFileSync(new URL('../dfu/' + rel, import.meta.url), 'utf8')
@@ -69,8 +83,8 @@ const getBytes = async rel => {
   return r && r.ok() ? await r.body() : null
 }
 
-const html = await getText('showcase.html')
-const APP  = await getText('index.html')
+const html = await getText('index.html')
+const APP  = html        // one file now: the band and the tab bar live together
 console.log(`\n  showcase check\n  target : ${PAGE}\n`)
 
 /* ── the data, read out of the page rather than duplicated here ──────────────────────────── */
@@ -154,7 +168,7 @@ const nesting = { note: 'checked in the browser below' }
 ck('the swipe handlers are on the deck, not the stage',
    /\$\('deck'\)\.addEventListener\('touchstart'/.test(html) && !/\$\('stage'\)\.addEventListener\('touch/.test(html))
 ck('the reduced-motion block stills the cards', /prefers-reduced-motion[\s\S]{0,600}\.showcard\{transition:/.test(html))
-ck('the band opens on the middle card', /Math\.floor\(CARDS\.length \/ 2\)/.test(html))
+ck('the band opens on the middle card', /Math\.floor\(HOME_CARDS\.length \/ 2\)/.test(html))
 /* A disclosure, so it is asserted rather than trusted to survive the next tidy-up. The page
    shows a realistic-looking wound on the first card, and a visitor who takes it for study
    data is harder to correct later than this line is to keep. It has been removed once
@@ -180,8 +194,11 @@ const tabIds = (APP.match(/const TABS = \[([^\]]+)\]/) || [, ''])[1]
 const badGo = cards.filter(c => !tabIds.includes(c.goTo))
 ck('every goTo is a real tab in the app', badGo.length === 0,
    `app tabs: ${tabIds.join(', ')}; bad: ${badGo.map(c => c.goTo).join(', ') || 'none'}`)
-ck('one card per tab, in tab order', cards.map(c => c.goTo).join(',') === tabIds.join(','),
-   `${cards.map(c => c.goTo).join(',')} vs ${tabIds.join(',')}`)
+/* Home is a tab with no card of its own — it is where the cards live — so the cards must
+   match the tab order with Home removed. */
+const cardTabs = tabIds.filter(t => t !== 'home')
+ck('one card per tab, in tab order', cards.map(c => c.goTo).join(',') === cardTabs.join(','),
+   `${cards.map(c => c.goTo).join(',')} vs ${cardTabs.join(',')}`)
 ck('the app honours a deep link without bypassing the passcode',
    /function openHashTab/.test(APP) && /\.find\(x => x\.dataset\.tab === want\)/.test(APP) && /b\.click\(\)/.test(APP))
 
@@ -193,7 +210,7 @@ for (const [w, h] of VIEWS) {
   const pg = await b.newPage({ viewport: { width: w, height: h } })
   pg.on('pageerror', e => errs.push(`${w}x${h}: ${e.message}`))
   pg.on('requestfailed', r => errs.push(`${w}x${h}: failed ${r.url().split('/').pop()}`))
-  await pg.goto(PAGE); await pg.waitForTimeout(900)
+  await pg.goto(PAGE); await pg.waitForTimeout(1800); await passGate(pg)
   const r = await pg.evaluate(`(() => {
     const band = document.getElementById('band'), stage = document.getElementById('stage')
     const centred = document.querySelector('.showcard[data-off="0"]')
@@ -204,7 +221,14 @@ for (const [w, h] of VIEWS) {
       aboveBand: cb.top < bb.top - 1,
       outLeft: Math.min(...cards.map(c => c.getBoundingClientRect().left)) < -2,
       outRight: Math.max(...cards.map(c => c.getBoundingClientRect().right)) > bb.right + 2,
-      broken: [...document.images].filter(im => !im.complete || im.naturalWidth === 0).length,
+      /* An <img> with no src at all is not a broken image, it is an empty placeholder the
+         app fills later — #labImg waits for a grader to pick a photograph. Counting those
+         was fine while this suite only ever saw a page of ten cards; on the whole app it
+         reported a broken image that does not exist. Broken means: it was given a source and
+         the source did not load. */
+      broken: [...document.images]
+        .filter(im => im.getAttribute('src') && (!im.complete || im.naturalWidth === 0))
+        .map(im => im.getAttribute('src')),
       centredOverflow: getComputedStyle(centred).overflow,
       sideOverflow: [...document.querySelectorAll('.showcard:not([data-off="0"])')]
         .map(c => getComputedStyle(c).overflow).filter((v, n, a) => a.indexOf(v) === n).join(','),
@@ -226,7 +250,7 @@ for (const [w, h] of VIEWS) {
   ck(`${w}x${h}: nothing clipped at the band's top`, !r.aboveBand)
   ck(`${w}x${h}: nothing runs out of the band's sides`, !r.outLeft && !r.outRight,
      `left ${r.outLeft} right ${r.outRight}`)
-  ck(`${w}x${h}: no broken image`, r.broken === 0, String(r.broken))
+  ck(`${w}x${h}: no broken image`, r.broken.length === 0, r.broken.join(', '))
   ck(`${w}x${h}: the centred card lets its subject out of the frame`,
      r.centredOverflow === 'visible' && r.popEscapes > 4, `overflow ${r.centredOverflow}, escapes ${r.popEscapes}px`)
   ck(`${w}x${h}: the side cards keep theirs inside`, r.sideOverflow === 'hidden', r.sideOverflow)
@@ -238,7 +262,7 @@ for (const [w, h] of VIEWS) {
 /* behaviour, once */
 const pg = await b.newPage({ viewport: { width: 412, height: 915 } })
 pg.on('pageerror', e => errs.push('behaviour: ' + e.message))
-await pg.goto(PAGE); await pg.waitForTimeout(800)
+await pg.goto(PAGE); await pg.waitForTimeout(1800); await passGate(pg)
 const first = await pg.evaluate(`document.querySelector('.showcard[data-off="0"]').dataset.id`)
 ck('the band opens on the middle card', first === 'healing', first)
 await pg.evaluate(`(() => { const d = document.getElementById('deck'), r = d.getBoundingClientRect()

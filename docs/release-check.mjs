@@ -192,6 +192,14 @@ const main = async () => {
   await page.click('#enter')
   await capture('gate passed')
 
+  /* v11.42 lands on the Home band, not on Findings. Everything below works the capture and
+     analysis flow, which lives in the Findings pane, so go there first — otherwise the suite
+     spends thirty seconds trying to click a demo sample inside a hidden pane. */
+  check('the app lands on the Home band', await page.evaluate(
+    `!document.getElementById('tab-home').classList.contains('hidden')`))
+  await page.click('#tabFindings').catch(() => {})
+  await page.waitForTimeout(500)
+
   // ── A. build stamp ──────────────────────────────────────────────────────────────────────
   /* The footer went in v11.31 and the version moved into the header pill. The requirement did
      not change: a tester has to be able to read which build they are on, or a fault report
@@ -741,8 +749,8 @@ const main = async () => {
   await pg3.evaluate(`(() => { try { setStudyMode(true) } catch (e) {} })()`)
   await pg3.waitForTimeout(400)
 
-  for (const [sel, label] of [['#tabFindings', 'findings'], ['#tabGrading', 'grading'],
-                              ['#tabHealing', 'healing'],
+  for (const [sel, label] of [['#tabHome', 'home'], ['#tabFindings', 'findings'],
+                              ['#tabGrading', 'grading'], ['#tabHealing', 'healing'],
                               ['#tabTrain', 'study team'], ['#tabData', 'dashboard']]) {
     try { await pg3.click(sel) } catch (e) { continue }
     await pg3.waitForTimeout(700)

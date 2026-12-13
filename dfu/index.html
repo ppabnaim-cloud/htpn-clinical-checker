@@ -4160,12 +4160,16 @@ function renderPublic(){
      names the same two. The prefix moves onto that clause instead. */
   if (panelUnknown.length)
     parts.push(`${assessed === 0 && !severe.length ? 'no IWGDF criterion assessed yet — ' : ''}${panelUnknown.join(' and ')} not assessed`);
-  /* The model's flag, worded as what it is: a reason to finish the examination, not a finding
-     and not a verdict. It comes AFTER the criteria line, never before it, so the checkable
-     evidence is read first. */
-  if (modelOnly)
-    parts.push(`an image-pattern model scores this ${Math.round(mp * 100)} %, which is a colour-proxy estimate and not an infection finding — examine before discounting infection`);
-  parts.push(`the remaining 3 — ${CRIT_BEDSIDE.join(', ')} — require clinical examination and are not in any photograph; record the call under <b>Grading</b>`);
+  /* Two clauses used to follow here and both have gone, because both were printed again
+     within a screen's height of themselves.
+     The model clause gave the percentage and called it a colour proxy; the estimate line
+     below gives the same number and the same caution, and the support line below that says
+     the patient still needs to be seen.
+     The "remaining 3" clause named warmth, swelling and tenderness and said they are in no
+     photograph; the sentence directly above the criteria table says exactly that, and the
+     table then lists all three with "clinical examination" against each.
+     What is left is the one thing only the banner knows: how this patient stands against the
+     five criteria right now. */
 
   /* Never a bare negative while a row above says Present, and never the words "no signs":
      this tab assesses two of the five criteria, so the most it can honestly report is that
@@ -4203,27 +4207,15 @@ function renderPublic(){
      Every figure here is read from the model card and the calibration file. None is written
      into this file, because a hardcoded figure is how the old wording outlived the label it
      described. */
-  const he = v => String(v == null ? '' : v)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const card = (active && CARDS[active.name]) || CARDS['Wound-crop model']
-            || CARDS['Whole-photo model'] || null;
-  const lr = card && card.label_rule;
-  const infM = card && card.validation_on_weak_labels && card.validation_on_weak_labels.infection;
-  const provRow = (k, v, flag) => v ? `<tr${flag ? ' class="flag"' : ''}><td>${he(k)}</td><td>${he(v)}</td></tr>` : '';
-  const prov = card
-    ? `<details class="labmore prov"><summary>What is this estimate, and what was it trained on?</summary>
-        <table class="provt">
-          ${provRow('Model', (card.display_name || (active && active.name) || 'classifier')
-            + ' — ' + (card.backbone || 'MobileNetV2') + '. ' + (card.transfer || ''))}
-          ${provRow('Trained on', (card.dataset || 'FUSeg 2021')
-            + (card.train_images ? ' — ' + card.train_images + ' training, ' + (card.val_images || '?') + ' validation images' : ''))}
-          ${provRow('What it actually measures',
-            'How much slough and necrosis are in the wound bed — not whether the wound is '
-            + 'infected. It was never trained against a culture result or a clinician’s diagnosis, '
-            + 'so it is not independent evidence of infection.', true)}
-        </table>
-       </details>`
-    : '';
+  /* The "What is this estimate, and what was it trained on?" table is gone by request: a
+     clinician reading a wound does not need the backbone, the dataset or the image counts.
+     What it carried that MATTERS is still on screen, in the estimate's own line — that the
+     number reads slough and necrosis colour, not infection, and is not independent evidence
+     of it. The label rule is still rendered in full on the model card under Study team.
+     What is no longer anywhere on screen is the ImageNet provenance: that the backbone
+     learned on 1.28 million general photographs containing no wounds. It is in the model
+     card JSON in this repository, and nowhere a reader will meet it. */
+  const prov = '';
 
   /* ── the five criteria, and which of them this app can actually reach ──────────────────
      This was a prose sentence. Everything was in it, but a clinician had to parse the sentence
@@ -4269,10 +4261,8 @@ function renderPublic(){
     ? `<span class="est">${est.length > 1 ? 'Image-pattern estimates' : 'Image-pattern estimate'}:
        <b>${est.map(r => `${Math.round(r[1]*100)} %`).join(' / ')}</b>${
        est.length > 1 ? ' (' + est.map(r => r[0]).join(', then ') + ')' : ''}.
-       <span class="why">Trained on a colour proxy — ${he(lr ? lr.infection_suspected_if
-         : 'slough or necrosis above a threshold share of the wound bed')} — not on a clinical
-       diagnosis or a culture result. It therefore largely restates the tissue percentages
-       above and is <b>not independent evidence of infection</b>.</span></span>${prov}`
+       <span class="why">It reads slough and necrosis colour, not infection, so it is
+       <b>not independent evidence of infection</b>.</span></span>${prov}`
     : `<span class="est">${models}</span>`;
 
   el.innerHTML = `${reframe}
@@ -4301,8 +4291,8 @@ function renderPublic(){
       <span>${parts.join(' &middot; ')}${infected ? ' &middot; clinical review today' : ''}</span>
     </div>
     ${pctLine}
-    <p class="support">Decision support. The patient still needs to be seen, and the diagnosis
-    is the clinician’s.</p>${viab}`;
+    <p class="support"><b>Decision support.</b> The patient still needs to be seen. The
+    diagnosis, the grading and the antibiotic are yours, under <b>Grading</b>.</p>${viab}`;
   el.querySelectorAll('select.tapsel').forEach(sel => sel.onchange = () => {
     const k = sel.dataset.s;
     if (sel.value === 'y') pubSigns[k] = true;
@@ -4679,7 +4669,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-13 \u00b7 v11.45';
+const BUILD = '2026-12-13 \u00b7 v11.46';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

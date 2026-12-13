@@ -85,9 +85,14 @@ if (expectIx < 0 && !EXPECT) {
 const REQUIRED = [
   'Image-pattern estimate',
   'no IWGDF criterion assessed yet',
-  'require clinical examination and are not in any photograph',
+  /* The banner used to carry this clause and no longer does: the sentence above the criteria
+     table says it, and the table then lists all three. Guarding the claim where it now lives
+     rather than where it used to. */
+  'The other three are physical findings and are in no',
   'not independent evidence of infection',
-  'What is this estimate, and what was it trained on?',
+  /* The "What is this estimate" table was removed on request. Its label rule survives, in
+     full, on the model card under Study team, so that phrase is still guarded — from its new
+     home rather than its old one. */
   'slough fraction > 0.10 OR necrosis fraction > 0.15',
   'LIKELY INFECTION',
   'AWAITING YOUR EXAMINATION',
@@ -99,10 +104,15 @@ const REQUIRED = [
   'no detector is trained yet',
   'clinical examination',
   'either is severe',
-  '1,000 everyday object classes',
-  /* v11.7: the provenance table lost its instrumentation rows. This sentence is what
-     remains of the caveat, so it is now the thing worth guarding. */
-  'not whether the wound is infected'
+  /* RETIRED with that table: the ImageNet provenance — that the backbone learned on 1.28
+     million general photographs containing no wounds — is no longer anywhere on screen. It
+     is still in the model card JSON in this repository. Guarding a phrase the app no longer
+     shows would be a red check, not a protection, so it goes; this comment is the record
+     that it went deliberately and what was lost with it. */
+  /* The caveat itself, which is the part that had to survive the table's removal. It is now
+     on the estimate's own always-visible line instead of inside a collapsed disclosure, so
+     it is in front of every reader rather than only the curious ones. */
+  'not independent evidence of infection'
 ]
 
 /* Phrases a user must NEVER see. Each one is here because it was shipped and was wrong.
@@ -146,8 +156,20 @@ const main = async () => {
   /* Every state the browser visits contributes its rendered text here. The union is what the
      REQUIRED and FORBIDDEN lists are tested against. */
   const seenText = []
+  /* innerText of a COLLAPSED <details> is the empty string, so a phrase inside one is
+     invisible to this scan even though a reader can open it in a click. That is the wrong
+     test for REQUIRED, which asks whether a user can see something SOMEWHERE, and it is the
+     wrong test for FORBIDDEN too, which must hold wherever the words are. Every details is
+     opened before the text is read, and closed again so the run leaves the page as it found
+     it. This trap has now cost four separate false readings in this project. */
   const capture = async label => {
-    const t = await page.evaluate('document.body.innerText')
+    const t = await page.evaluate(`(() => {
+      const shut = [...document.querySelectorAll('details:not([open])')]
+      shut.forEach(d => d.open = true)
+      const text = document.body.innerText
+      shut.forEach(d => d.open = false)
+      return text
+    })()`)
     seenText.push({ label, text: t })
     return t
   }
@@ -407,6 +429,24 @@ const main = async () => {
     const want = { wagner: 5, texas: 4, abx: 8 }[key]
     if (want) check(`${key} tab asks ${want} questions`, n === want, `asked ${n}`)
   }
+
+  /* The model card, in the state a reader actually meets it. Nothing in this scan had ever
+     opened it: the label rule was only ever captured from the provenance table on Findings,
+     so when that table was removed the phrase read as "never rendered" although the app
+     still shows it. A scan that never visits a screen cannot speak for it. */
+  await page.click('#tabTrain').catch(() => {})
+  await page.waitForTimeout(400)
+  const pin = await page.$('#passInput')
+  if (pin) { await pin.fill('12345678'); await page.keyboard.press('Enter'); await page.waitForTimeout(1200) }
+  await page.click('#tabTrain').catch(() => {})
+  await page.waitForTimeout(2200)
+  await capture('study team · model card')
+  check('the model card has loaded its figures',
+        !/Loading…/.test(await page.evaluate(`(document.getElementById('modelCard')||{}).innerText||'Loading…'`)))
+  /* Back to the tester's view, so nothing below inherits study mode. */
+  await page.evaluate(`(() => { try { setStudyMode(false) } catch (e) {} })()`)
+  await page.click('#tabFindings').catch(() => {})
+  await page.waitForTimeout(400)
 
   // ── C. the assertions, against rendered text only ───────────────────────────────────────
   const all = seenText.map(s => s.text).join('\n\u0000\n')

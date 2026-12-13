@@ -388,6 +388,10 @@ ol.guide b{color:var(--navy)}
    did not. The page overflow measured alongside it was the header's lock pill, a
    separate fault on every tab in study mode, fixed in the `header .wrap` rule. The
    table never contributed to it, because this wrapper already clipped it. */
+.healsteps{margin:10px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7}
+.healsteps li{margin-bottom:3px}
+.healwarn{margin:11px 0 0;font-size:13px;line-height:1.55;color:#8a4b12;background:rgba(244,166,35,.12);
+  border-left:3px solid var(--amber);padding:9px 12px;border-radius:0 8px 8px 0}
 .healwhat{margin-top:12px;border-left:3px solid var(--teal);background:var(--slate-soft);
   border-radius:0 8px 8px 0;padding:11px 14px}
 .healwhat p{font-size:12.5px;line-height:1.55;color:var(--muted);margin:0 0 8px}
@@ -1334,42 +1338,38 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="step"><span class="n">H</span><h3>Healing progress</h3>
       <span class="hint">two dated photographs</span></div>
 
-    <p class="small" id="healHow"></p>
+    <!-- About ninety words, down from three hundred and fifty-four. What went was not detail
+         but repetition: the four-week benchmark and the "tissue is description, not the
+         verdict" caveat were both printed again, in better words, by the result itself at the
+         moment each one applies; the privacy paragraph stated one fact four times; and the
+         lead-in prose said what a numbered instruction says more plainly.
+         What stays is what a reader cannot get anywhere else: the objective, the three steps,
+         the one mistake that cannot be undone, what they get back, and whose judgement the
+         answer belongs to. -->
+    <p class="small" id="healHow">Compare the same wound on two dates to see whether it is
+      healing.</p>
 
-    <!-- The screen's own explanation. It answers the three questions a clinician asks before
-         using it: why two photographs, what is being judged, and how. The order matters — area
-         first, tissue second — because that is the order of what the measurements can support,
-         and a reader who takes the tissue percentages as the verdict has been misled by the
-         layout rather than by the numbers. -->
     <div class="healwhat">
-      <p><b>Why two photographs.</b> A single photograph says what a wound looks like today. It
-        cannot say whether the wound is getting better. Healing is a <i>change</i>, so it takes
-        two photographs of the same wound on two dates — before and after a course of dressing,
-        usually a few weeks apart.</p>
+      <ol class="healsteps">
+        <li>On <b>Findings</b>, analyse the photograph and <b>set the scale with the ruler</b>.</li>
+        <li>Capture it here as the <b>earlier</b> image.</li>
+        <li>After the dressing course, repeat and capture as the <b>later</b> image.</li>
+      </ol>
 
-      <p><b>What this assesses.</b> Whether the wound is closing, and fast enough to expect it to
-        heal. In diabetic foot ulcers, about <b>half the area gone by four weeks</b> is the point
-        at which healing by twelve weeks becomes likely, so that is what the result is read
-        against.</p>
+      <!-- Its own line, because it is not explanation: it is the one mistake on this screen
+           that cannot be undone. No image is kept, so a photograph captured without a scale
+           can never be given one. -->
+      <p class="healwarn">&#9888; A photograph captured without a ruler cannot be measured,
+        and can never be given one afterwards.</p>
 
-      <p><b>How it is measured.</b></p>
-      <ul>
-        <li><b>Wound area, in cm² — the headline.</b> The ruler scale on each photograph turns
-          pixels into centimetres, and the two areas give the percentage the wound has shrunk.
-          This leads because it is the only one of these that can show healing on its own.</li>
-        <li><b>Tissue in the bed — alongside, as description.</b> Granulation, slough and necrosis,
-          each as a share of the bed, compared between the two dates. A rising granulation share
-          and a falling slough share are what a healing bed usually looks like. They are not the
-          verdict: a wound that halves in size with an unchanged mix shows <i>no</i> tissue change
-          while healing well, so a share of the bed cannot measure healing by itself.</li>
-        <li><b>What a photograph cannot show</b> — depth, probing to bone, pain, warmth — is not
-          on this screen. It belongs to your examination.</li>
-      </ul>
+      <p style="margin-top:11px"><b>You get</b> the percentage the wound area has reduced,
+        with the tissue mix alongside.</p>
 
-      <p class="healkeep"><b>Nothing here is saved or sent.</b> The two captures hold only
-        numbers — the area, the scale, the tissue percentages, the file name and the dates — and
-        they last until you clear them or close the browser. <b>No image is stored</b>, there is
-        no export, and <b>nothing leaves this device</b>.</p>
+      <p class="healkeep"><b>Decision support.</b> It measures what the photographs show.
+        Depth, probing to bone, pain and warmth remain your examination.</p>
+
+      <p class="small" style="margin:8px 0 0;color:var(--faint)">No image is stored and
+        nothing leaves this device.</p>
     </div>
 
     <div class="healslots">
@@ -4667,7 +4667,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-13 \u00b7 v11.43';
+const BUILD = '2026-12-13 \u00b7 v11.44';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6191,13 +6191,10 @@ function healCompare(a, b){
 }
 
 function renderHealing(){
-  const el = $('healHow'); if (!el) return;
+  /* The explanation is static markup now, so the guard hangs on a slot rather than on the
+     paragraph this function used to write. */
+  if (!$('healSlotA')) return;
   const slots = loadHealSlots(), a = slots.a || null, b = slots.b || null;
-
-  el.innerHTML = `Analyse a photograph on <b>Findings</b> and <b>set a scale with the ruler</b>,
-    then capture it here as the earlier or the later image. Without a ruler on <i>both</i>, the
-    area cannot be compared — and a photograph already taken can never be given one, because
-    this app keeps no images.`;
 
   const slotHtml = (s, which, label) => {
     const warn = s && s.area_state !== 'measured';

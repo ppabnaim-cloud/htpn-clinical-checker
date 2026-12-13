@@ -762,6 +762,15 @@ const main = async () => {
     /* The header pill. A tester must get the build and no jargon; the study team must get the
        machine state, because "cpu" instead of "webgl" is the first thing to check when someone
        says the app is slow, and nobody else can act on that word. */
+    /* The models load in about a second from the local file and about nine from the
+       deployment, so reading the pill straight away passed on every local run and failed on
+       the live one for the whole of v11.46 — the suite reported a broken pill when the pill
+       was fine. The claim is about what the study team eventually sees, not about how fast
+       the models arrive: wait for the pill to leave the preparing state, and if it never
+       does, fall through and let the assertion fail with the text it actually held. */
+    await pg2.waitForFunction(
+      `!/Preparing/.test((document.getElementById('modelPill')||{}).textContent || '')`,
+      null, { timeout: 60000 }).catch(() => {})
     const pillStudy = await pg2.evaluate(`(document.getElementById('modelPill')||{}).textContent || ''`)
     check('the study team sees the backend and the load time in the pill',
           /webgl|cpu/.test(pillStudy) && /\ds/.test(pillStudy), pillStudy)

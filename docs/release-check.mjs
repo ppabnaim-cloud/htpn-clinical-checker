@@ -195,6 +195,36 @@ const main = async () => {
   /* v11.42 lands on the Home band, not on Findings. Everything below works the capture and
      analysis flow, which lives in the Findings pane, so go there first — otherwise the suite
      spends thirty seconds trying to click a demo sample inside a hidden pane. */
+  /* Step 2c is optional: most photographs are a single visit, and a step nobody can complete
+     on one image must not be the thing the strip tells them to do next. Untouched it is dim
+     and does not hold the "now" pointer; once a first capture exists it behaves like any
+     other step, because a half-made comparison IS something to finish. */
+  const j2c = await page.evaluate(`(() => {
+    const li = [...document.querySelectorAll('#jstrip li')]
+    const h = li.find(x => /Healing progress/.test(x.innerText))
+    const now = document.querySelector('#jstrip li.now')
+    return h ? { cls: h.className, holdsNow: h.classList.contains('now'),
+                 nowIs: now ? now.innerText.replace(/\\n/g, ' ') : '(none)' } : null
+  })()`)
+  check('the journey has a healing step', !!j2c, JSON.stringify(j2c))
+  /* Asserting "it does not hold the now pointer" here is worthless: at this moment no
+     photograph is loaded, so step 1 holds it whatever the optional logic does, and the
+     assertion passes with the logic deliberately removed. Tested red, found green, replaced.
+     What CAN fail is the flag that drives both the dimming and the exclusion: the step
+     carries `opt` while untouched and loses it the moment a capture exists. */
+  const j2cAfter = await page.evaluate(`(() => {
+    saveHealSlots({ a: { image: 'rc.jpg', photo_date: '2026-11-02', area_state: 'measured',
+      area_cm2: 6.2, px_per_cm: 41, tissue: { gran: .3, slough: .5, necro: .2 }, found: true } })
+    renderAssessJourney()
+    const h = [...document.querySelectorAll('#jstrip li')].find(x => /Healing progress/.test(x.innerText))
+    const cls = h ? h.className : '(missing)'
+    saveHealSlots({}); renderAssessJourney()
+    return cls
+  })()`)
+  check('the healing step is optional until a capture exists',
+        !!j2c && /opt/.test(j2c.cls) && !/opt/.test(j2cAfter),
+        `untouched "${j2c && j2c.cls}" → after one capture "${j2cAfter}"`)
+
   check('a first visit lands on the Home band', await page.evaluate(
     `!document.getElementById('tab-home').classList.contains('hidden')`))
 

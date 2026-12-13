@@ -346,7 +346,9 @@ ol.guide b{color:var(--navy)}
 .verdict.noinf{background:var(--cloud);color:var(--text);border:1px solid var(--line)}
 .verdict.noinf span{color:var(--muted)}
 .verdict.unk{background:#B4530A;color:#fff}
-.scalewhy{margin:4px 2px 0;color:var(--muted);line-height:1.45}
+.scalewhy{margin:6px 2px 0;padding-left:18px;color:var(--muted);line-height:1.55}
+.scalewhy li{margin-bottom:3px}
+.scalewhy li:last-child{margin-bottom:0}
 .sxh{margin:14px 2px 2px;font-size:13px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--text)}
 .sxh:first-child{margin-top:0}
 .sxsub{margin:0 2px 7px;font-size:12.5px;line-height:1.45;color:var(--muted)}
@@ -504,6 +506,9 @@ details.correct[open]>summary{margin-bottom:4px}
 .jstrip .sl{font-size:11px;line-height:1.3;text-align:center;color:var(--muted);max-width:92px}
 .jstrip li.now .sl{color:var(--navy);font-weight:700}
 .jstrip li.done .sl{color:var(--navy)}
+/* Optional and untouched: present, legible, and visibly not asking for anything. */
+.jstrip li.opt .sn{border-style:dashed;color:var(--faint)}
+.jstrip li.opt .sl{color:var(--faint)}
 @media (max-width:430px){.jstrip .sl{font-size:10px;max-width:68px}}
 .jnow{margin:11px 0 0;font-size:12.5px;line-height:1.55;color:var(--text);padding:8px 11px;border-radius:8px;
   background:var(--slate-soft);border:1px solid var(--rule)}
@@ -1236,10 +1241,17 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <input id="scaleCm" type="number" step="0.1" min="0.2" max="30" value="1" title="the true length, in cm, of the thing you are about to tap">
         <span class="small">cm &mdash; the <b>true length</b> of something visible in the photograph, then tap its two ends</span>
       </div>
-      <p class="small scalewhy">A photograph has no size of its own: the same wound can be 2 cm
-        or 20 cm depending on how close the camera was. Put a ruler or any object of known
-        length in the picture, tell the app how long it really is, and tap its two ends. Sizes
-        in centimetres, and the 0.5 cm erythema criterion, need this.</p>
+      <!-- Four points rather than a paragraph. The first is the reason, the middle two are
+           the instruction, the last is what is lost without it — a reader after any one of
+           those had to read all four. -->
+      <ul class="small scalewhy">
+        <li><b>A photograph has no size of its own.</b> The same wound can be 2 cm or 20 cm
+          depending on how close the camera was.</li>
+        <li>Put a <b>ruler, or any object of known length</b>, in the picture.</li>
+        <li>Type its true length above, then <b>tap its two ends</b>.</li>
+        <li>Without it there are no centimetres, and the <b>0.5 cm erythema criterion</b>
+          cannot be checked.</li>
+      </ul>
       <div class="readout tech" id="measureRead">
         <p><b>How to read this:</b> <span id="howMeasure"></span></p>
         <p><b>What this shows:</b> <span id="whatMeasure"></span></p>
@@ -4667,7 +4679,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-13 \u00b7 v11.44';
+const BUILD = '2026-12-13 \u00b7 v11.45';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -5326,6 +5338,25 @@ function renderAssessJourney(){
               : (DISEASE === 'pi'
                  ? 'The first two answers decide whether a stage can be assigned at all.'
                  : 'The first two answers settle the Texas grade and narrow Wagner to two values.')) },
+    /* Healing is OPTIONAL and the strip has to say so, because most photographs are a single
+       visit and a step nobody can complete on one image reads as a failure. It is dim and
+       untouched until a first capture is made; from then on it behaves like any other step,
+       because a half-made comparison IS something to finish. */
+    (() => {
+      let a = null, b = null;
+      try { const sl = loadHealSlots(); a = sl.a || null; b = sl.b || null; } catch(e){}
+      const started = !!(a || b);
+      const r = started ? healCompare(a, b) : { ok: false };
+      return { k: '2c', s: 'Healing progress', opt: true, started,
+        done: started && r.ok,
+        d: !started
+           ? 'Optional, and only for a wound being followed over time. Two dated photographs of'
+             + ' the same wound, before and after a course of dressing, give the percentage the'
+             + ' area has reduced. It is in the <b>Healing</b> tab.'
+           : r.ok
+           ? `${Math.abs(r.par).toFixed(0)} % ${r.par >= 0 ? 'smaller' : 'larger'} over ${r.days} day${r.days === 1 ? '' : 's'}.`
+           : `Started. ${r.why}` };
+    })(),
     /* Recording a case is the study team's step; a visitor testing a photograph finishes at
        their own findings, and a fourth step they cannot complete reads as a failure. */
     { k: '3', s: 'Record the case', studyOnly: true, where: ' It is in the <b>Study team</b> tab.',
@@ -5337,9 +5368,12 @@ function renderAssessJourney(){
   ];
 
   const shown = steps.filter(x => !x.studyOnly || studyMode);
-  const cur = shown.findIndex(x => !x.done);
+  /* An optional step nobody has started is not the next thing to do, so it cannot hold the
+     "now" pointer — otherwise every single-visit photograph would be told to go and measure
+     healing it has no second image for. */
+  const cur = shown.findIndex(x => !x.done && !(x.opt && !x.started));
   strip.innerHTML = shown.map((x, i) => {
-    const cls = x.done ? 'done' : i === cur ? 'now' : 'todo';
+    const cls = x.done ? 'done' : (x.opt && !x.started) ? 'todo opt' : i === cur ? 'now' : 'todo';
     return `<li class="${cls}"><span class="sn">${x.done ? '✓' : x.k}</span><span class="sl">${x.s}</span></li>`;
   }).join('');
 

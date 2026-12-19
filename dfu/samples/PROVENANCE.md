@@ -50,6 +50,50 @@ no camera serial, no timestamp); a burned-in date and time was cropped from
 
 These carry no expert mask, so no outline score is shown for them.
 
+## Healing-pair samples — HTPN wound unit
+
+| File | Appearance |
+|---|---|
+| `heal_dfu_day0.jpg` | a long lower-leg ulcer, bed largely slough and fibrin |
+| `heal_dfu_day21.jpg` | the same wound three weeks later, bed red and granulating |
+
+Source: wound unit, Hospital Tengku Permaisuri Norashikin, Kajang. The same patient on
+two visits three weeks apart.
+
+**Released for publication by** Dr Naim, as custodian of these images,
+on 19 December 2026.
+
+**De-identification performed before they were added:** the patient's name, I.C. number,
+the handwritten date of care and the hospital's name were destroyed with an opaque fill
+in every place they appear; a sharps-container label, already illegible, was removed as
+well; no face, wristband or bed label is in frame; EXIF metadata absent (verified — the
+uploads carried none and Pillow writes none). `docs/make-healing-pair.py` records every
+rectangle that was destroyed and what each one held. The originals are held offline by
+the custodian and are deliberately not in this repository.
+
+**A documented exception to the no-ruler rule.** The rule above is that a demo image
+carries no ruler, because a ruler is where the name and the I.C. number live. The Healing
+tab cannot measure anything without one. So on these two the graduations and numerals are
+kept and the label band is destroyed. This is the only place in this folder where a ruler
+appears, and it is why the fill had to be applied rather than the image cropped.
+
+**The fill is grey, not black.** The tissue rule reads `V < 0.22` as necrosis, so a black
+rectangle in frame is read by the model as dead tissue. Measured on `heal_dfu_day0.jpg`:
+the original segments to 2.99 % of frame, a black fill to 2.46 %, the grey fill shipped
+here to 2.55 %. Redaction is therefore not free — it costs about 15 % of the measured
+area even in its best form, and nothing measured on these two images belongs in a results
+table.
+
+**The later image cannot be measured, and that is why it is here.** The outline model
+finds only 0.08 % of frame on `heal_dfu_day21.jpg`, against an obvious wound; the tissue
+map comes back `sparse`, so `captureHealSlot()` records `area_state: 'sparse'` and the
+comparison refuses the pair and names the reason. This was checked on the unredacted
+original too, which fails the same way, so the redaction is not the cause. The pair is
+shipped as a worked example of a refusal rather than of a result: a demo that only ever
+succeeds teaches a reader to expect success, which is the wrong lesson for a tool whose
+honest answer is often "not from this photograph". It is also a real failure case worth
+keeping for the training backlog.
+
 ## What these images are for
 
 They are demonstration images, shipped so the app has something to show on the pressure

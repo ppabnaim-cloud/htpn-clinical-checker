@@ -399,6 +399,8 @@ ol.guide b{color:var(--navy)}
 .healwhat p{font-size:12.5px;line-height:1.55;color:var(--muted);margin:0 0 8px}
 .healwhat p:last-child{margin-bottom:0}
 .healwhat b{color:var(--navy)}
+.healtry{margin:11px 0 0;font-size:13px;line-height:1.55;color:var(--muted)}
+.healtry b{color:var(--text)}
 .healkeep{border-top:1px solid var(--rule);padding-top:8px;margin-top:10px !important;font-size:11.5px !important}
 .healwhat ul{margin:7px 0 0;padding-left:17px}
 .healwhat li{font-size:12.5px;line-height:1.55;color:var(--muted);margin-bottom:5px}
@@ -1120,6 +1122,8 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <button class="sample" data-dis="dfu" data-src="samples/plantar_eschar_ulcer.jpg" data-name="Sample E"><img src="samples/plantar_eschar_ulcer.jpg" alt="A plantar ulcer with black eschar"><span>E · plantar eschar</span></button>
         <button class="sample" data-dis="dfu" data-src="samples/landscape_offcentre.jpg" data-name="Sample F (landscape)"><img src="samples/landscape_offcentre.jpg" alt="Sample C off-centre in a 4:3 landscape frame"><span>F · landscape, off-centre</span></button>
         <button class="sample" data-dis="dfu" data-src="samples/portrait_phone.jpg" data-name="Sample G (portrait)"><img src="samples/portrait_phone.jpg" alt="Sample B in a 9:16 portrait phone frame"><span>G · portrait, phone shape</span></button>
+        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day0.jpg" data-name="Sample H (healing, first visit)"><img src="samples/heal_dfu_day0.jpg" alt="A long lower-leg ulcer with a sloughy bed, photographed beside a ruler"><span>H · healing, first visit <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day21.jpg" data-name="Sample I (healing, three weeks later)"><img src="samples/heal_dfu_day21.jpg" alt="The same ulcer three weeks later, the bed now red and granulating"><span>I · the same wound, 3 weeks on <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_sloughy.jpg" data-name="PI 1 (slough and eschar)"><img src="samples/pi_sloughy.jpg" alt="A pressure injury whose depth is obscured by slough and eschar"><span>1 · depth obscured <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_granulating.jpg" data-name="PI 2 (granulating)"><img src="samples/pi_granulating.jpg" alt="A full-thickness pressure injury with a granulating bed"><span>2 · granulating bed <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_cavity.jpg" data-name="PI 3 (cavity)"><img src="samples/pi_cavity.jpg" alt="A deep pressure injury cavity with necrotic edging"><span>3 · deep cavity <i>HTPN wound unit</i></span></button>
@@ -1373,6 +1377,16 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            can never be given one. -->
       <p class="healwarn">&#9888; A photograph captured without a ruler cannot be measured,
         and can never be given one afterwards.</p>
+
+      <!-- A worked example the reader can run. It is deliberately a pair the app cannot
+           finish: the later photograph defeats the outline model, so the comparison refuses
+           it and names the reason. A demo that only ever succeeds teaches a reader to expect
+           success, which is the wrong lesson for a tool whose answer is often "not from this
+           photograph". PROVENANCE.md records where the two images came from. -->
+      <p class="healtry"><b>Try it.</b> On <b>Findings</b>, samples <b>H</b> and <b>I</b> are
+        the same wound three weeks apart, from this wound unit. The outline model cannot
+        measure the later one, so the comparison refuses it and names the reason &mdash; what
+        you should expect whenever a photograph will not support a measurement.</p>
 
       <p style="margin-top:11px"><b>You get</b> the percentage the wound area has reduced,
         with the tissue mix alongside.</p>
@@ -4669,7 +4683,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-13 \u00b7 v11.46';
+const BUILD = '2026-12-19 \u00b7 v11.47';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

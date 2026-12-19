@@ -399,6 +399,48 @@ const main = async () => {
     }
   }
 
+  /* ── the HTPN healing pair ──────────────────────────────────────────────────────────
+     Two real photographs of one wound three weeks apart, shipped as samples H and I.
+     They are here as a worked example of a REFUSAL: the outline model cannot measure the
+     later one, so the comparison declines it and says why.
+
+     The check that matters is the last of the three. If a future change to the segmenter
+     or to the sparse threshold lets that image through, the demo stops refusing and starts
+     reporting a ~98 % area reduction on a wound that did not shrink — a false "healed" on
+     the one screen whose whole job is to say whether a wound is healing. Nothing else in
+     this suite would notice, because every other healing check runs on synthetic slots. */
+  const healPair = await page.evaluate(`(() => {
+    const q = src => !!document.querySelector('button.sample[data-src="samples/' + src + '"]')
+    const img = src => { const b = document.querySelector('button.sample[data-src="samples/' + src + '"]')
+                         const i = b && b.querySelector('img'); return !!i && i.naturalWidth > 0 }
+    return { bothListed: q('heal_dfu_day0.jpg') && q('heal_dfu_day21.jpg'),
+             bothLoaded: img('heal_dfu_day0.jpg') && img('heal_dfu_day21.jpg') }
+  })()`)
+  check('the healing pair is on the findings strip', healPair.bothListed)
+  check('both healing sample files actually load', healPair.bothLoaded)
+
+  await page.evaluate('window.__rcPrev = (typeof lastPred === "undefined" ? null : lastPred)')
+  const laterBtn = await page.$('button.sample[data-src="samples/heal_dfu_day21.jpg"]')
+  if (laterBtn) {
+    await laterBtn.click()
+    const settled = await page.waitForFunction(
+      `typeof lastPred !== 'undefined' && lastPred && lastPred !== window.__rcPrev
+       && typeof lastTissue !== 'undefined' && lastTissue !== null`,
+      null, { timeout: 120000 }).then(() => true).catch(() => false)
+    await page.waitForTimeout(900)
+    const st = await page.evaluate(`(() => {
+      const refused = !lastSeg.found || !!(lastTissue && lastTissue.sparse)
+      return { settled: true, found: lastSeg.found, areaFrac: lastSeg.areaFrac,
+               sparse: !!(lastTissue && lastTissue.sparse), refused }
+    })()`)
+    check('the later healing image finishes inference', settled)
+    check('the later healing image yields no measurable area, so the comparison refuses it',
+          st.refused, `found=${st.found} areaFrac=${(st.areaFrac*100).toFixed(2)}% sparse=${st.sparse}`)
+  } else {
+    check('the later healing image yields no measurable area, so the comparison refuses it',
+          false, 'sample I not on the strip')
+  }
+
   /* The infected verdict, reached through the interface rather than by poking at internals.
      A release check that stubs the app's own state stops being a check on the app. */
   const setTap = async (k, v) => {
@@ -1069,6 +1111,9 @@ const main = async () => {
   await pg5.click('#tabHealing')
   await pg5.waitForTimeout(700)
   const healText = await pg5.evaluate(`(() => (document.getElementById('tab-healing') || {}).innerText || '')()`)
+  check('the healing screen points at the demo pair and says the later one cannot be measured',
+        /samples?\s*<?b?>?\s*H/i.test(healText) && /cannot\s+measure\s+the\s+later/i.test(healText),
+        healText.slice(0, 120).replace(/\s+/g, ' '))
   check('the healing screen says a photograph cannot be given a scale afterwards',
         /never be given one/.test(healText), healText.slice(0, 110).replace(/\s+/g, ' '))
   check('the healing screen does not headline a tissue percentage',

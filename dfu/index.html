@@ -3964,14 +3964,24 @@ function renderPublic(){
      sloughy wound is an infected wound.
 
      The row is "Necrosis or eschar" and not "Dry necrosis", though the latter was suggested,
-     because the detector is a single line, L < 30, and dark is dark: dry eschar, wet
-     gangrene, deep shadow and an underexposed photograph all land in it. Claiming dryness
+     because the detector is dark AND drained of colour, measured against this patient's own
+     skin, and that still cannot tell apart what lands in it: dry eschar, wet gangrene, deep
+     shadow and an underexposed photograph. Claiming dryness
      would assert the one distinction the method cannot make, and it is the distinction that
      decides management -- dry means ischaemia and revascularisation, wet means drainage and
      antibiotics. */
   const tissueRows = [];
   tissueRows.push(colour('Slough', 'slough', t ? pc(t.frac.slough) >= 5 : null));
-  tissueRows.push(colour('Necrosis or eschar', 'necro', t ? pc(t.frac.necro) >= 5 : null));
+  /* On a patient whose skin reaches into the range eschar occupies, this figure may be
+     counting their skin wherever the outline overran the wound. The reader is told on the
+     row, because the row is where someone looks when a number surprises them. */
+  const necroSeen = t ? pc(t.frac.necro) >= 5 : null;
+  tissueRows.push(row('Necrosis or eschar',
+    tsrc('necro') + (t && t.necroTight
+      ? ' \u00b7 this patient\u2019s skin is as dark as eschar, so lightness alone cannot separate them \u2014 confirm by inspection'
+      : ''),
+    necroSeen === null ? 'Not assessed' : (necroSeen ? 'Present' : 'Not seen'),
+    necroSeen === null ? 'u' : (necroSeen ? 'y' : 'n')));
   const dA = t && t.dA !== null ? t.dA : null;
   /* Not tsrc: the ring is measured against the patient's own skin on either path, and no
      tissue model has a peri-wound class. */
@@ -4683,7 +4693,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-19 \u00b7 v11.47';
+const BUILD = '2026-12-19 \u00b7 v11.48';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -4709,10 +4719,21 @@ const ERY_DA = 3;
 /* IWGDF/IDSA: erythema extending MORE THAN 0.5 cm from the ulcer margin. */
 const ERY_CM = 0.5;
 
-function tissueOf(L, a, bb){
+/* Eschar is dark AND drained of colour. The rule used to test darkness alone, and because
+   that test ran first it captured anything dark before the granulation test could see it:
+   large_ankle_ulcer.jpg, a dark red bed on pale skin, read 87.9 % necrosis. Measured over
+   the cells the old rule called necrotic, genuine eschar in necrotic_forefoot_ulcer.jpg has
+   chroma 6.7 at the median while that dark red bed has 21.9 — the two separate cleanly, so
+   necrosis now also has to be desaturated. NECRO_C reuses the chroma constant the slough and
+   granulation tests already use, because it is the same question: is there colour here.
+
+   NECRO_L is a default, not a constant: tissueMap() lowers it to sit below the patient's own
+   skin. See necroDatum(). */
+const NECRO_L = 30, NECRO_C = 15;
+function tissueOf(L, a, bb, necroL){
   const C = Math.hypot(a, bb);                       // chroma: how colourful, regardless of hue
   let h = Math.atan2(bb, a) * 180 / Math.PI; if (h < 0) h += 360;
-  if (L < 30) return 'necro';                        // eschar: too dark for hue to mean anything
+  if (L < (necroL === undefined ? NECRO_L : necroL) && C <= NECRO_C) return 'necro';
   if (C > 15 && h >= 55 && h <= 105) return 'slough'; // yellow
   if (C > 15 && (h >= 340 || h < 55)) return 'gran';  // red, wrapping through 0
   if (L >= 58 && C <= 18) return 'pale';              // washed out, little colour
@@ -4725,7 +4746,13 @@ function tissueOf(L, a, bb){
    purpose: they must admit every skin tone while rejecting white linen, dark floor and blue glove. */
 function skinLike(L, a, bb){
   const C = Math.hypot(a, bb); let h = Math.atan2(bb, a) * 180 / Math.PI; if (h < 0) h += 360;
-  return L >= 25 && L <= 88 && C >= 8 && C <= 48 && h >= 10 && h <= 80;
+  /* The floor was 25. Measured on the wound unit's own photographs, this patient's
+     peri-wound skin sits at L* 13-17, so their skin failed the test for BEING skin: only
+     1344 of 3380 ring cells survived, and the survivors were the lighter, redder part of
+     the band. That biased the erythema reference — criterion 1, the one criterion this app
+     claims a photograph can reach. 12 admits deeply pigmented skin while the chroma and hue
+     bounds still reject linen, glove, shadow and floor. */
+  return L >= 12 && L <= 88 && C >= 8 && C <= 48 && h >= 10 && h <= 80;
 }
 
 /* Square dilation on the SEG-resolution mask. Crude, but a disc would cost more than it buys at
@@ -4881,17 +4908,64 @@ async function tissueMap(seg){
   const grid = new Int8Array(N*N).fill(-1);
   const ringVal = new Float32Array(N*N).fill(NaN);
 
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
-    const i = y*N + x;
-    const inWound = !!m[i], inRing = !inWound && !!d1[i], inRef = !d1[i] && !!d2[i];
-    if (!inWound && !inRing && !inRef) continue;
-
-    // sample the pixel at the centre of this mask cell's block in the 448 px view
+  /* TWO passes, where there was one. The second needs a number the first produces: how light
+     this patient's skin is. A single pass classified wound cells in raster order, so cells
+     above the wound were judged before the skin below it had been seen. */
+  const lab = i => {
+    const x = i % N, y = (i - x) / N;
     const px = (((y*k + k/2) | 0) * VIEW + ((x*k + k/2) | 0)) * 4;
-    const [L, A, B] = srgbToLab(src[px], src[px+1], src[px+2]);
+    return srgbToLab(src[px], src[px+1], src[px+2]);
+  };
 
-    if (inRing){ ringTotal++; if (skinLike(L, A, B)){ ringA += A; ringN++; ringVal[i] = A; } continue; }
-    if (inRef){  if (skinLike(L, A, B)){ refA  += A; refN++;  } continue; }
+  // pass 1: the peri-wound band and the reference annulus, which together give the datum
+  const skinLs = [];
+  for (let i = 0; i < N*N; i++){
+    const inWound = !!m[i], inRing = !inWound && !!d1[i], inRef = !inWound && !d1[i] && !!d2[i];
+    if (!inRing && !inRef) continue;
+    const [L, A, B] = lab(i);
+    if (inRing){ ringTotal++; if (skinLike(L, A, B)){ ringA += A; ringN++; ringVal[i] = A; skinLs.push(L); } }
+    else if (skinLike(L, A, B)){ refA += A; refN++; skinLs.push(L); }
+  }
+
+  /* THE PER-PATIENT DATUM.
+
+     Necrosis was "darker than L* 30" for everyone. This patient's skin is L* 13-17, so any
+     peri-wound skin the outline happened to include was necrosis by definition: 26.3 % of
+     this wound, of which 72 % of the cells lay within two cells of the outline's edge, and
+     eroding the outline by six cells took it to 2.5 % while granulation held steady. The
+     threshold was not separating dead tissue from live; it was separating this patient's
+     skin from the inside of their wound.
+
+     So the datum is the patient, not a constant: necrosis must be darker than their own
+     skin, and never darker than the old constant, so a lighter-skinned patient is scored
+     exactly as before and this can only ever tighten, never loosen.
+
+     When their skin is itself as dark as eschar the two cannot be told apart by lightness at
+     all. Clamping silently would turn that into a small confident number, so the clamp sets
+     a flag and the row says the separation is unreliable. */
+  /* The statistic is the TENTH PERCENTILE of skin lightness, not the median. The median was
+     tried first and never fired once: on this patient it read 35.2, because the band around
+     a wound holds drape, glove and pale macerated margin as well as skin, and the middle of
+     that mixture is nowhere near the dark end. It is the dark end that gets misread as
+     eschar, so that is what the datum has to be taken from. */
+  const NECRO_MARGIN = 5, NECRO_FLOOR = 12, SKIN_MIN = 40, SKIN_DARK = 25;
+  let skinL = null, necroL = NECRO_L, necroTight = false;
+  if (skinLs.length >= SKIN_MIN){
+    skinLs.sort((p, q) => p - q);
+    skinL = skinLs[Math.floor(0.10 * skinLs.length)];
+    necroL = Math.round(10 * Math.min(NECRO_L, Math.max(NECRO_FLOOR, skinL - NECRO_MARGIN))) / 10;
+    skinL = Math.round(10 * skinL) / 10;
+    /* Not only when the floor bites. Wherever the dark end of this patient's skin reaches
+       into the range eschar occupies, lightness cannot fully separate the two and the figure
+       may still count skin. Saying so is the whole point; a silent clamp would turn that into
+       a small confident number. */
+    necroTight = skinL < SKIN_DARK;
+  }
+
+  // pass 2: the wound bed, now that the datum is known
+  for (let i = 0; i < N*N; i++){
+    if (!m[i]) continue;
+    const [L, A, B] = lab(i);
 
     /* Per class, not per image. A tissue model trained on a set with no necrosis label — which
        DFUTissue is — can never predict necrosis, and taking its word for the whole wound bed
@@ -4911,11 +4985,11 @@ async function tissueMap(seg){
          "slough" would erase the necrosis while the row still read "colour rule", and the
          provenance would be a lie about the pixels under it. */
       if (uncovered.size){
-        const rg = TISSUE.findIndex(t => t.id === tissueOf(L, A, B));
+        const rg = TISSUE.findIndex(t => t.id === tissueOf(L, A, B, necroL));
         if (uncovered.has(TISSUE[rg].id)){ gi = rg; fellBack = true; }
       }
     } else {
-      gi = TISSUE.findIndex(t => t.id === tissueOf(L, A, B));
+      gi = TISSUE.findIndex(t => t.id === tissueOf(L, A, B, necroL));
     }
     count[TISSUE[gi].id]++; total++;
     grid[i] = gi;
@@ -4969,6 +5043,9 @@ async function tissueMap(seg){
            total, dA, ringN, refN, ringTotal, ringAbove, sparse: total < 150,
            eryState, extentCells, extentCm, extentCensored, eryConn: conn, searchCells,
            grid, ringVal, refMean, N,
+           /* The datum this wound was actually scored against, so the row can say it and a
+              check can assert it rather than trusting the constant. */
+           skinL, necroL, necroTight,
            src: cls ? (fellBack ? 'mixed' : 'model') : 'rule',
            covered: cls ? [...covered] : [] };
 }

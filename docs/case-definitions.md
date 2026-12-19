@@ -253,10 +253,26 @@ whether it is wet.
 What lies under an eschar, whether it is adherent, and whether there is fluctuance beneath it.
 
 ### What the app does
-Necrosis comes from a colour rule, `L < 30` in CIE Lab, which means **any sufficiently dark
-pixel**. Dry eschar, wet gangrene, shadow in a cavity, dark pigmented skin and an underexposed
-photograph all land in it. The app's necrosis percentage on a dark or shadowed image should be
-expected to be wrong, and the model was never trained on a necrosis label at all.
+Necrosis comes from a colour rule. A cell is called necrotic when it is both **dark and almost
+colourless**, and "dark" is measured against this patient's own peri-wound skin rather than
+against a fixed number.
+
+Until v11.48 the rule was lightness alone, `L < 30`, tested before any colour test, so **any
+sufficiently dark pixel** was necrosis. A dark red granulating bed read 88 % necrosis; the same
+photograph re-framed read 98 %, two croppings of one wound disagreeing by ten points. On this
+unit's own image of a deeply pigmented patient the rule was scoring the patient's skin: 26 %
+necrosis, of which 72 % of the cells sat within two cells of the wound outline's edge.
+
+Two things now constrain it. A cell must also have chroma at or below 15, which separates
+genuine eschar (chroma around 7) from a dark red bed (around 22) cleanly. And the lightness
+threshold is set 5 points below the tenth percentile of this patient's own skin, never looser
+than `L < 30`, so a deeply pigmented patient is not scored against a pale-skin constant.
+
+What the rule still cannot do: shadow in a cavity, a black or grey-black dressing stain, dried
+blood and an underexposed photograph are all dark and desaturated, and all still land in the
+bucket. Where the patient's skin is itself as dark as eschar, lightness cannot separate the two
+at all; the row says so in the interface and the figure should be read as an upper bound. The
+model was never trained on a necrosis label at all — this is a rule, not a prediction.
 
 ---
 

@@ -48,7 +48,7 @@ No *colour rule* can give them one:
 
 - **Pus** is yellow — the same hue window (55–105°) the rule already assigns to slough. A rule
   that called yellow "pus" would call every fibrinous wound bed pus.
-- **Wet gangrene** is dark — the same `L < 30` bucket as dry eschar.
+- **Wet gangrene** is dark and dusky — the same dark, desaturated bucket as dry eschar.
 
 But a trained head is not a colour rule. The ImageNet embedding carries texture, gloss, margin,
 shape and context, and on those the pairs genuinely differ: purulent discharge is opaque and

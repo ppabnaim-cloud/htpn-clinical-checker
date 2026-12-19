@@ -110,7 +110,7 @@ above `renderPublic()`:
 
    That is a statement about labels, not about what is learnable. The colour rule cannot
    separate them: pus occupies the same yellow hue window as slough, and wet gangrene the same
-   `L < 30` bucket as dry eschar. But a learned head is not a colour rule — an ImageNet
+   dark, desaturated bucket as dry eschar. But a learned head is not a colour rule — an ImageNet
    embedding carries texture, gloss, margin and context, and purulent discharge and moist
    swollen gangrene differ from fibrinous slough and dry eschar on exactly those. Abscess is
    different in kind: the collection is subsurface, so a head predicts it from secondary signs

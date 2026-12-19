@@ -441,6 +441,97 @@ const main = async () => {
           false, 'sample I not on the strip')
   }
 
+  /* ── necrosis: a chroma ceiling and a per-patient lightness datum ───────────────────────
+     The rule was "darker than L* 30", tested before any colour test, so anything dark was
+     necrosis before the granulation test could see it. large_ankle_ulcer.jpg, a dark red bed
+     on pale skin, read 87.9 % necrosis; its own re-framed copy read 97.6 %, a ten-point gap
+     between two croppings of one photograph. On the wound unit's own image the same line was
+     scoring the patient's skin: 26.3 %, of which 72 % of the cells sat within two cells of
+     the outline's edge.
+
+     Two things changed, and both are guarded here, because nothing else in this suite would
+     notice either of them silently reverting. */
+  const rule = await page.evaluate(`(() => {
+    const C = (a, bb) => Math.hypot(a, bb)
+    return {
+      darkDesaturated: tissueOf(8, 3, 2),          // black eschar: dark, no colour
+      darkSaturated:   tissueOf(22, 26, 14),       // dark red granulation: dark, strongly coloured
+      skinVeryDark:    skinLike(15, 14, 16),       // deeply pigmented skin must count as skin
+      skinMidTone:     skinLike(45, 18, 22),
+      notSkinShadow:   skinLike(15, 1, 1),         // dark and colourless is not skin
+      necroC: typeof NECRO_C === 'number' ? NECRO_C : null,
+      necroLDefault: typeof NECRO_L === 'number' ? NECRO_L : null
+    }
+  })()`)
+  check('black eschar is still necrosis', rule.darkDesaturated === 'necro', rule.darkDesaturated)
+  check('dark red granulation is not necrosis', rule.darkSaturated !== 'necro', rule.darkSaturated)
+  check('deeply pigmented skin passes the test for being skin', rule.skinVeryDark === true)
+  check('a dark colourless pixel is still not skin', rule.notSkinShadow === false)
+
+  /* The datum, read off two real photographs rather than asserted in the abstract. It must
+     move with the patient and it must never loosen: a lighter-skinned patient has to be
+     scored exactly as before, or this change would be rewriting FUSeg readings as well. */
+  const datum = {}
+  for (const f of ['heal_dfu_day0.jpg', 'plantar_eschar_ulcer.jpg',
+                   'large_ankle_ulcer.jpg', 'landscape_offcentre.jpg',
+                   'necrotic_forefoot_ulcer.jpg']) {
+    const btn = await page.$(`button.sample[data-src="samples/${f}"]`)
+    if (!btn) continue
+    await page.evaluate('lastSeg = null')
+    await btn.click()
+    await page.waitForFunction(`typeof lastTissue !== 'undefined' && lastTissue !== null && lastSeg !== null`,
+                               null, { timeout: 120000 }).catch(() => {})
+    /* The decision card is where this row is printed, and it is revealed by the pass that
+       fills it, so wait for the card itself rather than for a guessed number of milliseconds.
+       innerText is empty while the card is hidden, so the row is read with textContent. */
+    await page.waitForFunction(
+      `!document.getElementById('decide').classList.contains('hidden')
+       && (document.getElementById('pubResult').textContent || '').length > 0`,
+      null, { timeout: 120000 }).catch(() => {})
+    datum[f] = await page.evaluate(`({ skinL: lastTissue.skinL, necroL: lastTissue.necroL,
+        tight: !!lastTissue.necroTight, necro: lastTissue.frac ? lastTissue.frac.necro : null,
+        shown: (document.getElementById('pubResult')||{}).textContent || '' })`)
+  }
+  const dark = datum['heal_dfu_day0.jpg'], light = datum['plantar_eschar_ulcer.jpg']
+  if (dark && light) {
+    check('the necrosis datum never loosens past the old constant',
+          dark.necroL <= rule.necroLDefault && light.necroL <= rule.necroLDefault,
+          `dark=${dark.necroL} light=${light.necroL} default=${rule.necroLDefault}`)
+    check('a lighter-skinned patient is scored against the old constant, unchanged',
+          light.necroL === rule.necroLDefault, `skinL=${light.skinL} necroL=${light.necroL}`)
+    check('a deeply pigmented patient is scored against their own skin',
+          dark.necroL < rule.necroLDefault && dark.skinL < light.skinL,
+          `dark skinL=${dark.skinL} necroL=${dark.necroL}; light skinL=${light.skinL}`)
+    check('the row warns when skin and eschar cannot be told apart by lightness',
+          dark.tight && /as dark as eschar/i.test(dark.shown)
+            && /cannot separate them/i.test(dark.shown),
+          `tight=${dark.tight} rowLen=${dark.shown.length}`)
+    check('that warning is absent when the two separate cleanly',
+          !light.tight && !/as dark as eschar/i.test(light.shown))
+  } else {
+    check('the necrosis datum is measurable on both reference photographs', false,
+          'one of the two samples is missing')
+  }
+
+  /* The rule checks above would all pass with the old reading restored on real photographs,
+     so the outcome is guarded too. large_ankle_ulcer.jpg is a dark red granulating bed on
+     pale skin: it read 87.9 % necrosis, and landscape_offcentre.jpg, which is the same
+     photograph re-framed, read 97.6 %. Two croppings of one wound disagreeing by ten points
+     is the clearest evidence that the reading was tracking the framing and not the tissue. */
+  const wide = datum['large_ankle_ulcer.jpg'], reframed = datum['landscape_offcentre.jpg']
+  const eschar = datum['necrotic_forefoot_ulcer.jpg']
+  if (wide && reframed) {
+    check('a dark red granulating bed is no longer read as mostly necrotic',
+          Math.round(wide.necro * 100) < 20, `${Math.round(wide.necro * 100)} %`)
+    check('two framings of one wound give the same necrosis reading',
+          Math.abs(wide.necro - reframed.necro) < 0.05,
+          `${Math.round(wide.necro * 100)} % vs ${Math.round(reframed.necro * 100)} %`)
+  }
+  if (eschar) {
+    check('genuine eschar is still reported as predominantly necrotic',
+          Math.round(eschar.necro * 100) >= 50, `${Math.round(eschar.necro * 100)} %`)
+  }
+
   /* The infected verdict, reached through the interface rather than by poking at internals.
      A release check that stubs the app's own state stops being a check on the app. */
   const setTap = async (k, v) => {

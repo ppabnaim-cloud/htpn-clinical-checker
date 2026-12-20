@@ -476,7 +476,7 @@ const main = async () => {
      move with the patient and it must never loosen: a lighter-skinned patient has to be
      scored exactly as before, or this change would be rewriting FUSeg readings as well. */
   const datum = {}
-  for (const f of ['heal_dfu_day0.jpg', 'plantar_eschar_ulcer.jpg',
+  for (const f of ['heal_dfu_day0.jpg', 'plantar_granulating_ulcers.jpg',
                    'large_ankle_ulcer.jpg', 'landscape_offcentre.jpg',
                    'necrotic_forefoot_ulcer.jpg']) {
     const btn = await page.$(`button.sample[data-src="samples/${f}"]`)
@@ -496,7 +496,7 @@ const main = async () => {
         tight: !!lastTissue.necroTight, necro: lastTissue.frac ? lastTissue.frac.necro : null,
         shown: (document.getElementById('pubResult')||{}).textContent || '' })`)
   }
-  const dark = datum['heal_dfu_day0.jpg'], light = datum['plantar_eschar_ulcer.jpg']
+  const dark = datum['heal_dfu_day0.jpg'], light = datum['plantar_granulating_ulcers.jpg']
   if (dark && light) {
     check('the necrosis datum never loosens past the old constant',
           dark.necroL <= rule.necroLDefault && light.necroL <= rule.necroLDefault,

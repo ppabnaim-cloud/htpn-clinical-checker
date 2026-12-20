@@ -12,7 +12,16 @@ in both columns.
 | `sloughy_heel_ulcer.jpg` | 0046 | 0.70 |
 | `large_ankle_ulcer.jpg` | 0729 | 0.94 |
 | `necrotic_forefoot_ulcer.jpg` | 0136 | 0.90 |
-| `plantar_eschar_ulcer.jpg` | 0971 | 0.96 |
+| `plantar_granulating_ulcers.jpg` | 0971 | 0.96 |
+
+`plantar_granulating_ulcers.jpg` was shipped until 20 December 2026 as
+`plantar_eschar_ulcer.jpg`, captioned "plantar eschar" with the alt text "a plantar ulcer
+with black eschar". There is no eschar in the frame. It is a forefoot sole carrying two
+separate granulating ulcers with callused margins, and the app reads it as 95 % granulation,
+which matches the photograph. The name was noticed while checking a necrosis change against
+it — the file was the control that should read no necrosis, and it did, which is when the
+caption stopped making sense. FUSeg id 0971 is unchanged, so the identity of the image is
+not in doubt; only the three places this project described it were wrong.
 
 All five are from the **validation** split, so neither the segmentation model nor the
 classifier was trained on them. Dice is measured with the component-merge rule the app

@@ -1818,6 +1818,133 @@ const main = async () => {
         `${oneByOne.raw.length} bytes`)
   await ctx7.close()
 
+  /* ── D5. measuring the wound by hand ────────────────────────────────────────────────────
+
+     Dr Naim refused to accept "outline too small to measure" as the end of the road, and he
+     was right: the model failing is not the clinician failing. Sample I already carried a
+     scale read off its own printed ruler - the refusal was never about the ruler - but the
+     segmenter returned six pixels, and six pixels times a correct scale is 0.13 cm², which is
+     worse than refusing. So the wound can now be measured without the model, greatest length
+     by greatest perpendicular width, the way a wound unit does it at the bedside.
+
+     The check that earns its place is the last one. Length x width treats the wound as a
+     rectangle and runs well above a traced outline of the same wound, so a reduction computed
+     across one of each measures the change of instrument. That pair must be refused however
+     plausible the number looks. */
+  const ctxM = await browser.newContext({ viewport: { width: 900, height: 1400 } })
+  const pgM = await ctxM.newPage()
+  await pgM.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pgM.waitForTimeout(1800)
+  try {
+    if (await pgM.isVisible('#ack1')) { await pgM.check('#ack1'); await pgM.check('#ack2') }
+    if (await pgM.isVisible('#enter')) {
+      await pgM.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pgM.click('#enter')
+    }
+  } catch {}
+  await pgM.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
+                            null, { timeout: 120000 })
+
+  const tapPair = async (x1, y1, x2, y2) => {
+    const r = await pgM.evaluate(`(() => { const b = document.getElementById('viewer').getBoundingClientRect()
+      return { x: b.left, y: b.top, w: b.width, h: b.height } })()`)
+    const X = u => r.x + u / 448 * r.w, Y = u => r.y + u / 448 * r.h
+    await pgM.mouse.click(X(x1), Y(y1)); await pgM.waitForTimeout(140)
+    await pgM.mouse.click(X(x2), Y(y2)); await pgM.waitForTimeout(240)
+  }
+  const openImg = async (src, name) => {
+    await pgM.evaluate(`(document.querySelector('[data-tab="findings"]') || { click(){} }).click()`)
+    await pgM.evaluate(`(async () => { const i = new Image(); i.src = '${src}'; await i.decode()
+      await useImage(i, '${name}') })()`)
+    await pgM.waitForTimeout(700)
+  }
+
+  await openImg('samples/heal_dfu_day21.jpg', 'Sample I (healing, 3 weeks on)')
+  check('the hand measurement is offered but inert until a scale is set',
+        await pgM.evaluate(`(() => { const b = document.getElementById('measBtn')
+          return !!b && b.disabled && /needs a scale/i.test(document.getElementById('measHint').textContent) })()`))
+
+  await pgM.evaluate(`(() => { pxPerCm = demoScalePxPerCm('431,806,1255,787,17'); showWound(lastSeg); renderMeasUi() })()`)
+  check('a scale enables it',
+        await pgM.evaluate(`!document.getElementById('measBtn').disabled`))
+
+  await pgM.click('#measBtn')
+  check('it asks for the length first',
+        /longest part/i.test(await pgM.evaluate(`document.getElementById('measBtn').textContent`)))
+  await tapPair(32, 215, 300, 215)
+  check('then for the width, at a right angle',
+        /widest point/i.test(await pgM.evaluate(`document.getElementById('measBtn').textContent`))
+          && /right angle/i.test(await pgM.evaluate(`document.getElementById('measHint').textContent`)))
+  await tapPair(165, 196, 165, 240)
+
+  const hand = await pgM.evaluate(`(() => ({
+    len: manualMeas && +manualMeas.lenCm.toFixed(2), wid: manualMeas && +manualMeas.widCm.toFixed(2),
+    area: manualMeas && +manualMeas.areaCm2.toFixed(2),
+    val: (document.getElementById('sizeVal') || {}).textContent || '',
+    hint: (document.getElementById('sizeHint') || {}).textContent || '' }))()`)
+  /* The model refused this photograph outright; the hand measurement must produce a real
+     number on it, in the range a leg wound actually occupies. */
+  check('a photograph the outline model refused can be measured by hand',
+        hand.area > 5 && hand.area < 400
+          && Math.abs(hand.area - hand.len * hand.wid) < 0.05,
+        JSON.stringify(hand.area))
+  check('the readout says the clinician measured it, not the model',
+        /by hand/i.test(hand.val) && /You measured this, not the model/i.test(hand.hint),
+        hand.val)
+  check('the readout names the convention and that it overestimates',
+        /length .{0,3} width treats the wound as a rectangle/i.test(hand.hint.replace(/\s+/g, ' '))
+          && /27 %/.test(hand.hint), hand.hint.slice(0, 180).replace(/\s+/g, ' '))
+
+  await pgM.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
+  await pgM.evaluate(`captureHealSlot('b')`)
+  await pgM.waitForTimeout(300)
+  const slotB = await pgM.evaluate(`JSON.stringify(loadHealSlots().b)`).then(JSON.parse)
+  check('the slot records the hand measurement and its two axes',
+        slotB.area_source === 'manual' && slotB.area_state === 'measured'
+          && slotB.len_cm > 0 && slotB.wid_cm > 0 && slotB.area_cm2 > 0,
+        JSON.stringify([slotB.area_source, slotB.area_state, slotB.area_cm2]))
+
+  /* A model-measured earlier photograph beside the hand-measured later one. */
+  await openImg('samples/heal_dfu_day0.jpg', 'Sample H (healing, first visit)')
+  await pgM.evaluate(`(() => { pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg) })()`)
+  await pgM.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
+  await pgM.evaluate(`(() => { captureHealSlot('a')
+    const o = loadHealSlots(); o.a.photo_date = '2026-11-29'; saveHealSlots(o) })()`)
+  await pgM.waitForTimeout(250)
+  const mixed = await pgM.evaluate(`(() => { const s = loadHealSlots()
+    return { a: s.a.area_source, b: s.b.area_source, v: healCompare(s.a, s.b) } })()`)
+  check('a hand measurement is never compared with a model outline',
+        mixed.a === 'model' && mixed.b === 'manual' && mixed.v.ok === false
+          && /measured by hand/i.test(mixed.v.why) && /outline model/i.test(mixed.v.why),
+        JSON.stringify(mixed.v.why || '').slice(0, 160))
+  check('and the refusal says how to fix it rather than just refusing',
+        /measure the earlier one by hand as well/i.test(mixed.v.why || ''),
+        (mixed.v.why || '').slice(0, 200))
+
+  /* Both by hand: a real comparison out of a pair the app used to refuse entirely. */
+  await openImg('samples/heal_dfu_day0.jpg', 'Sample H (healing, first visit)')
+  await pgM.evaluate(`(() => { pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg); renderMeasUi() })()`)
+  await pgM.click('#measBtn')
+  await tapPair(100, 207, 335, 207)
+  await tapPair(215, 180, 215, 235)
+  await pgM.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
+  await pgM.evaluate(`(() => { captureHealSlot('a')
+    const o = loadHealSlots(); o.a.photo_date = '2026-11-29'; saveHealSlots(o) })()`)
+  await pgM.waitForTimeout(300)
+  const both = await pgM.evaluate(`(() => { const s = loadHealSlots()
+    return { a: s.a.area_source, b: s.b.area_source, v: healCompare(s.a, s.b) } })()`)
+  check('two hand measurements do compare, and give a real reduction',
+        both.a === 'manual' && both.b === 'manual' && both.v.ok === true
+          && both.v.days === 21 && both.v.par > 0 && both.v.a > both.v.b,
+        JSON.stringify(both.v))
+
+  /* The measurement belongs to the photograph it was taken on. Carrying it onto the next
+     image would attach one wound's axes to another's picture. */
+  await openImg('samples/heal_dfu_day21.jpg', 'Sample I (healing, 3 weeks on)')
+  check('a new photograph clears the hand measurement',
+        await pgM.evaluate(`manualMeas === null && measuring === 0
+          && document.getElementById('measBtn').disabled === true`))
+  await ctxM.close()
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
   const served = await (await fetch(APP)).text()
   const stripped = served

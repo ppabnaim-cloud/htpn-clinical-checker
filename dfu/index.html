@@ -1258,6 +1258,14 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <input id="scaleCm" type="number" step="0.1" min="0.2" max="30" value="1" title="the true length, in cm, of the thing you are about to tap">
         <span class="small">cm &mdash; the <b>true length</b> of something visible in the photograph, then tap its two ends</span>
       </div>
+      <!-- When the outline model fails there was nothing a clinician could do but read a
+           refusal. The model is not the only way to measure a wound: length by greatest
+           perpendicular width is what a wound unit does at the bedside with a paper ruler,
+           and once a scale is set the photograph supports exactly that. -->
+      <div class="scalebar">
+        <button class="btn btn-ghost btn-sm" id="measBtn">Measure the wound myself</button>
+        <span class="small" id="measHint">needs a scale first</span>
+      </div>
       <!-- Four points rather than a paragraph. The first is the reason, the middle two are
            the instruction, the last is what is lost without it — a reader after any one of
            those had to read all four. -->
@@ -2261,7 +2269,11 @@ function buildTissueMap(){
 }
 let fit = null;            // how the photograph was letterboxed into the square view
 let manualBox = null, boxing = false, boxStart = null;   // clinician-drawn region of interest
-let pxPerCm = null, picking = false, pickPts = [];                        // optional ruler scale
+let pxPerCm = null, picking = false, pickPts = [];                       // optional ruler scale
+/* The hand measurement. measuring: 0 off, 1 taking the length, 2 taking the width.
+   manualMeas holds the finished one and is cleared with the photograph, because a
+   measurement belongs to the image it was taken on and to no other. */
+let measuring = 0, measPts = [], measLenPx = 0, manualMeas = null;
 const VIEW = 448;                                                          // viewer canvas size
 
 /* ═══════════════════════════ gate + tabs ═══════════════════════════ */
@@ -2650,6 +2662,9 @@ function useImage(img, name){
   manualBox = null; boxing = false; $('viewer').classList.remove('boxing');
   $('boxBtn').textContent = 'Draw the wound area myself';
   pxPerCm = null; $('scaleBtn').textContent = 'Set the scale from a known length';   // a scale belongs to one photograph only
+  /* And so does a hand measurement. Carrying it over would put one wound's axes on
+     another wound's photograph, with nothing on screen to say which it came from. */
+  manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
   abxGates = {};                                     // allergy and renal function belong to the patient
   setCam(segModel ? 1 : 0);
   $('analyse').classList.remove('hidden');
@@ -2928,6 +2943,7 @@ function showWound(seg){
   $('wDiam').textContent = diamCm !== null ? `${diamCm.toFixed(1)} cm`
     : covers ? `${seg.diamPx} px — set a scale for cm` : '—';
   $('wConf').textContent = `${(seg.conf*100).toFixed(0)} %`;
+  renderMeasUi();
   /* Centimetres or an invitation to make them. Never pixels, never a share of the frame: both
      describe the photograph rather than the wound, and change if the photographer steps back. */
   if (!covers){
@@ -2935,6 +2951,15 @@ function showWound(seg){
     $('sizeVal').textContent = 'This wound cannot be measured by outline';
     $('sizeHint').textContent = `Not a scale problem, and setting one will not fix it: `
       + `${segNotCoveredWhy()}. Measure it at the bedside and record that instead.`;
+  } else if (manualMeas && manualMeas.areaCm2){
+    /* A measurement the clinician took beats one the model took, and is labelled as theirs. */
+    $('sizeVal').className = 'sizeval';
+    $('sizeVal').textContent = `${manualMeas.areaCm2.toFixed(1)} cm\u00b2 \u00b7 `
+      + `${manualMeas.lenCm.toFixed(1)} \u00d7 ${manualMeas.widCm.toFixed(1)} cm, by hand`;
+    $('sizeHint').textContent = 'You measured this, not the model: greatest length by greatest '
+      + 'width at right angles, the way it is done at the bedside. Length \u00d7 width treats the '
+      + 'wound as a rectangle and runs about 27 % above an ellipse of the same two axes, so '
+      + 'compare it only with another measurement taken the same way.';
   } else if (areaCm2 !== null){
     $('sizeVal').className = 'sizeval';
     $('sizeVal').textContent = `${areaCm2.toFixed(1)} cm\u00b2 \u00b7 ${diamCm.toFixed(1)} cm across`;
@@ -4837,7 +4862,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.56';
+const BUILD = '2026-12-20 \u00b7 v11.57';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -5370,6 +5395,86 @@ $('viewer').addEventListener('pointerup', e => {
   runInference(true);
 });
 
+/* ═══════════════════════ measuring the wound by hand ═══════════════════════
+   The outline model can fail, and on one of this app's own demo photographs it does: it
+   returns six pixels for a wound the length of a shin, and the screen said "outline too
+   small to measure" and stopped. That is honest about the model and useless to the clinician,
+   who can see the wound perfectly well.
+
+   A scale does not fix that — the photograph already had one, read off its printed ruler, and
+   six pixels times a correct scale is 0.13 cm², which is worse than refusing. What was
+   missing is a way to measure it WITHOUT the model.
+
+   So: greatest length, then greatest width at right angles to it, which is what a wound unit
+   does at the bedside with a paper ruler. Area is reported as length × width, the convention
+   Sheehan used for the four-week benchmark this app reads results against, so the two agree.
+   That convention treats the wound as a rectangle and overestimates an ellipse of the same
+   axes by about 27 %, which is said on screen rather than left as a surprise.
+
+   It is never mixed with a model outline. A hand measurement and a traced one are different
+   instruments, and a percentage reduction computed across the two measures the change of
+   instrument as much as the change in the wound; healCompare() refuses that pair and says so. */
+function measLabel(){
+  return measuring === 1 ? 'Tap the two ends of the longest part'
+       : measuring === 2 ? 'Now tap across its widest point'
+       : manualMeas && manualMeas.areaCm2 ? 'Measure again' : 'Measure the wound myself';
+}
+function renderMeasUi(){
+  const btn = $('measBtn'), hint = $('measHint');
+  if (!btn) return;
+  btn.textContent = measLabel();
+  btn.disabled = !pxPerCm;
+  hint.textContent = !pxPerCm
+    ? 'needs a scale first'
+    : measuring === 1 ? 'the greatest length of the wound'
+    : measuring === 2 ? 'at a right angle to the length you just marked'
+    : (manualMeas && manualMeas.areaCm2)
+      ? `${manualMeas.lenCm.toFixed(1)} \u00d7 ${manualMeas.widCm.toFixed(1)} cm \u00b7 `
+        + `${manualMeas.areaCm2.toFixed(2)} cm\u00b2 by hand`
+      : 'length \u00d7 greatest width, for when the outline is wrong';
+}
+function drawMeas(){
+  const g = $('scaleCanvas').getContext('2d');
+  g.clearRect(0, 0, VIEW, VIEW);
+  g.lineWidth = 3;
+  const arm = (pts, col) => {
+    if (!pts || !pts.length) return;
+    g.strokeStyle = col; g.fillStyle = col;
+    pts.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); });
+    if (pts.length === 2){ g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.lineTo(pts[1][0], pts[1][1]); g.stroke(); }
+  };
+  if (manualMeas){ arm(manualMeas.len, '#0ea5e9'); arm(manualMeas.wid, '#f59e0b'); }
+  arm(measPts, measuring === 2 ? '#f59e0b' : '#0ea5e9');
+}
+$('measBtn') && ($('measBtn').onclick = () => {
+  if (!pxPerCm) return;
+  if (measuring){ measuring = 0; measPts = []; manualMeas = null; drawMeas(); renderMeasUi(); showWound(lastSeg); return; }
+  manualMeas = null; measuring = 1; measPts = [];
+  picking = false;
+  $('viewer').classList.add('picking');
+  drawMeas(); renderMeasUi(); showWound(lastSeg);
+});
+$('viewer').addEventListener('pointerdown', e => {
+  if (!measuring || picking) return;
+  const r = $('viewer').getBoundingClientRect();
+  measPts.push([(e.clientX - r.left) / r.width * VIEW, (e.clientY - r.top) / r.height * VIEW]);
+  drawMeas();
+  if (measPts.length < 2) return;
+  const d = Math.hypot(measPts[0][0] - measPts[1][0], measPts[0][1] - measPts[1][1]);
+  if (d < 5){ toast('Those points are too close together'); measPts = []; drawMeas(); return; }
+  if (measuring === 1){
+    measLenPx = d; manualMeas = { len: measPts.slice() };
+    measuring = 2; measPts = []; renderMeasUi(); drawMeas();
+    toast('Now tap across the widest point, at a right angle');
+    return;
+  }
+  const lenCm = measLenPx / pxPerCm, widCm = d / pxPerCm;
+  manualMeas = { len: manualMeas.len, wid: measPts.slice(), lenCm, widCm, areaCm2: lenCm * widCm };
+  measuring = 0; measPts = [];
+  $('viewer').classList.remove('picking');
+  drawMeas(); renderMeasUi(); showWound(lastSeg);
+  toast(`Measured by hand: ${(lenCm * widCm).toFixed(2)} cm\u00b2`);
+});
 /* ═══════════════════════════ ruler scale (optional) ═══════════════════════════ */
 $('scaleBtn').onclick = () => {
   picking = !picking; pickPts = [];
@@ -6551,6 +6656,7 @@ function captureHealSlot(which){
   if (!currentImg || !lastSeg) { toast('Analyse a photograph first'); return; }
   const k = VIEW / SEG;
   const covers = segCovers();
+  const byHand = !!(manualMeas && manualMeas.areaCm2 && pxPerCm);
   const measured = covers && !!pxPerCm && lastSeg.found && !(lastTissue && lastTissue.sparse);
   const slots = loadHealSlots();
   slots[which] = {
@@ -6570,14 +6676,24 @@ function captureHealSlot(which){
     captured: new Date().toISOString(),
     found: !!lastSeg.found,
     px_per_cm: pxPerCm || null,
-    area_cm2: measured ? lastSeg.sizePx * k * k / (pxPerCm * pxPerCm) : null,
-    diam_cm:  measured ? lastSeg.diamPx * k / pxPerCm : null,
+    /* A hand measurement wins, and carries area_source so the comparison can refuse to put
+       it beside a traced one. Without that field the two are indistinguishable downstream,
+       and a percentage reduction across the pair would measure the change of instrument as
+       much as the change in the wound. */
+    area_source: byHand ? 'manual' : 'model',
+    len_cm: byHand ? manualMeas.lenCm : null,
+    wid_cm: byHand ? manualMeas.widCm : null,
+    area_cm2: byHand ? manualMeas.areaCm2
+              : measured ? lastSeg.sizePx * k * k / (pxPerCm * pxPerCm) : null,
+    diam_cm:  byHand ? manualMeas.lenCm
+              : measured ? lastSeg.diamPx * k / pxPerCm : null,
     area_frac: lastSeg.areaFrac ?? null,
     sparse: !!(lastTissue && lastTissue.sparse),
     tissue: (lastTissue && !lastTissue.sparse && lastTissue.frac) ? lastTissue.frac : null,
     /* The arm comes first: it is the reason that no ruler and no re-shoot can cure, so naming
        a missing scale ahead of it would send the user to fetch a ruler for nothing. */
-    area_state: !covers ? 'untrained_arm'
+    area_state: byHand ? 'measured'
+                : !covers ? 'untrained_arm'
                 : !lastSeg.found ? 'no_wound' : !pxPerCm ? 'no_scale'
                 : (lastTissue && lastTissue.sparse) ? 'sparse' : 'measured',
     seg_arm: segArm(), arm: DISEASE,
@@ -6630,6 +6746,21 @@ function healCompare(a, b){
     return { ok: false, why: 'Area cannot be compared: ' + parts.join('; ') + '.',
              fatal: bad(a) && a.area_state === 'no_scale' || bad(b) && b.area_state === 'no_scale' };
   }
+  /* Like with like. A hand measurement is length x greatest width, which treats the wound as
+     a rectangle; a traced one is the area inside an outline. On the same wound the first runs
+     well above the second, so a percentage reduction across the two measures the change of
+     instrument as much as the change in the wound - and it would read as healing or as
+     deterioration purely by which way round they fell. Refused, with the remedy, which is to
+     measure the other one the same way rather than to re-photograph anything. */
+  const srcOf = s => s.area_source || 'model';
+  if (srcOf(a) !== srcOf(b)){
+    const handFirst = srcOf(a) === 'manual';
+    return { ok: false, why: 'Area cannot be compared: the '
+      + (handFirst ? 'earlier' : 'later') + ' photograph was measured by hand and the '
+      + (handFirst ? 'later' : 'earlier') + ' one by the outline model. Those are different '
+      + 'measurements, not two readings of the same one \u2014 measure the '
+      + (handFirst ? 'later' : 'earlier') + ' one by hand as well, and the pair will compare.' };
+  }
   const days = Math.round((new Date(b.photo_date) - new Date(a.photo_date)) / 86400000);
   if (!isFinite(days)) return { ok: false, why: 'Both photographs need a date.' };
   if (days <= 0) return { ok: false, why: 'The later photograph must be dated after the earlier one.' };
@@ -6671,7 +6802,10 @@ function renderHealing(){
 
   const slotHtml = (s, which, label) => {
     const warn = s && s.area_state !== 'measured';
-    const state = !s ? '' : s.area_state === 'measured' ? 'measured'
+    const state = !s ? '' : s.area_state === 'measured'
+        ? (s.area_source === 'manual'
+            ? `measured by hand \u00b7 ${s.len_cm.toFixed(1)} \u00d7 ${s.wid_cm.toFixed(1)} cm`
+            : 'measured by the outline model')
       : s.area_state === 'no_scale' ? 'no ruler scale — area not comparable'
       : s.area_state === 'no_wound' ? 'no wound outlined'
       : s.area_state === 'untrained_arm' ? 'outline model does not cover this wound type'

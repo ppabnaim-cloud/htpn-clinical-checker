@@ -205,8 +205,42 @@ prints 3.6 cm² for a wound the length of a shin, which is wrong but not obvious
 read off the ruler rather than off the model.
 
 **These scales are for the demonstration only.** The images are redacted, and the redaction
-costs about 15 % of the measured area (above), so no figure the demo prints — 45.9 cm² on
+costs about 15 % of the measured area (above), so no figure the demo prints — 38.0 cm² on
 the first foot-ulcer photograph as this is written — belongs in a results table.
+
+## Why that figure changed from 45.9 to 38.0 cm²
+
+Dr Naim's screen read 22.93 cm² for the first foot-ulcer photograph where this machine read
+45.85 cm², on the same build and the same stored scale. The scale was never the explanation.
+`VIEW` is a constant, nothing in the app reads `devicePixelRatio`, and none of the four
+healing samples carries an EXIF orientation tag (checked: JFIF `APP0` only, no `APP1`), so
+`pxPerCm` is 11.947 on every device that opens the page. His figure required a genuinely
+smaller mask, which his tissue percentages — granulation 60 / slough 30 / necrosis 4 against
+31 / 23 / 3 here — independently agreed with.
+
+The cause was the resize that produces the model's 224 px input. `segment()` handed that
+reduction to `drawImage` without setting `imageSmoothingEnabled` or `imageSmoothingQuality`,
+so the filter was whatever the device chose. Measured on this photograph, with nothing else
+altered:
+
+| filter | mask | measured area |
+|---|---|---|
+| nearest neighbour | 724 px | 20.29 cm² |
+| box average | 1356 px | 38.00 cm² |
+| Chrome's default | 1636 px | 45.85 cm² |
+
+A 2.26× spread on one wound, from one unspecified line. Setting `imageSmoothingQuality` to
+`'high'` would not have fixed it: that value is implementation-defined too, so it pins the
+request and not the result. The filter is therefore computed in JavaScript now, as a box
+average — which is what PIL's `Image.BILINEAR` does on a reduction, and so what
+`ml/train_segmentation.py` fed the model while it learned. 45.85 cm² was never the
+trained-for answer; it was Chrome's answer.
+
+Two consequences worth stating plainly. Any area this app measured before v11.58 was a
+browser-dependent number and is not comparable with one measured after it. And the remaining
+gap to Dr Naim's 22.93 cm² is not closed by this: a box average does not reproduce his
+figure either, so the filter his device used is not yet identified, only shown to be the kind
+of thing that can produce it.
 
 ## Images previously shipped here and removed
 

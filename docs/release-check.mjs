@@ -1945,6 +1945,82 @@ const main = async () => {
         await pgM.evaluate(`manualMeas === null && measuring === 0
           && document.getElementById('measBtn').disabled === true`))
   await ctxM.close()
+
+  /* ── D6. the measured area must not depend on which browser opened the page ──────────────
+
+     Dr Naim's screen read 22.93 cm² and granulation 60 / slough 30 / necrosis 4 where this
+     machine read 45.85 cm² and 31 / 23 / 3, on the same build, the same photograph and the
+     same demo scale. The scale was never the explanation: VIEW is a constant, there is no
+     devicePixelRatio anywhere, and the samples carry no EXIF orientation, so pxPerCm is
+     11.947 on every device and his figure required a genuinely smaller mask.
+
+     It was the resampling. segment() reduces the centre square to 224 px for the model, and
+     it handed that reduction to drawImage without setting a single smoothing flag, so the
+     filter was whatever the device chose. On this photograph that choice was worth a 2.26x
+     spread -- 724 px with nearest neighbour, 1356 with a box average, 1636 with Chrome's
+     default; 20.29, 38.00 and 45.85 cm² for one wound. imageSmoothingQuality would not have
+     fixed it, being implementation-defined itself, so the filter is now computed in
+     JavaScript: a box average, which is what PIL's BILINEAR does on a reduction and so what
+     ml/train_segmentation.py fed the model while it learned. The shipped number moved from
+     45.85 to 38.00 cm² because 45.85 was never the trained-for answer.
+
+     The check that earns its place is the repeat-run one. A pinned filter that still varies
+     between runs would be no better than the browser's. */
+  const ctxR = await browser.newContext({ viewport: { width: 900, height: 1200 } })
+  const pgR = await ctxR.newPage()
+  const rErrs = []
+  pgR.on('pageerror', e => rErrs.push(String(e).slice(0, 140)))
+  await pgR.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pgR.waitForTimeout(1800)
+  try {
+    if (await pgR.isVisible('#ack1')) { await pgR.check('#ack1'); await pgR.check('#ack2') }
+    if (await pgR.isVisible('#enter')) {
+      await pgR.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pgR.click('#enter')
+    }
+  } catch {}
+  await pgR.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
+                            null, { timeout: 120000 })
+
+  const rSrc = await (await fetch(APP)).text()
+  check('segment() reduces through the pinned box filter, not through drawImage',
+        rSrc.includes('segResample = drawReduced(cc, currentImg, cx0, cy0, side, SEG)')
+        && !rSrc.includes('cc.drawImage(currentImg, cx0, cy0, side, side, 0, 0, SEG, SEG)'))
+  check('the crop offsets are whole source pixels, so drawImage cannot interpolate them',
+        rSrc.includes('const cx0 = Math.round((w - side) / 2), cy0 = Math.round((h - side) / 2)'))
+
+  const rRun = await pgR.evaluate(`(async () => {
+    const out = []
+    for (let n = 0; n < 3; n++){
+      const i = new Image(); i.src = 'samples/heal_dfu_day0.jpg?r=' + n; await i.decode()
+      await useImage(i, 'Sample H (healing, day 0)')
+      await new Promise(r => setTimeout(r, 800))
+      out.push({ path: segResample, px: lastSeg && lastSeg.sizePx })
+    }
+    const scale = demoScalePxPerCm('527,280,911,280,9')
+    return { out, scale: +scale.toFixed(3),
+             area: +(lastSeg.sizePx * 4 / (scale * scale)).toFixed(2) } })()`)
+  check('the reduction really ran as a box average on a real photograph',
+        rRun.out.every(r => r.path === 'box'), JSON.stringify(rRun.out.map(r => r.path)))
+  check('three runs of one photograph give the identical mask',
+        new Set(rRun.out.map(r => r.px)).size === 1, JSON.stringify(rRun.out.map(r => r.px)))
+  check('the demo scale is the device-independent 11.947 px/cm',
+        Math.abs(rRun.scale - 11.947) < 0.01, String(rRun.scale))
+  check('the measured area is the trained-for box-filter figure, not the browser default',
+        rRun.area > 30 && rRun.area < 45, String(rRun.area))
+
+  /* The two-head branch of drawGradCam read its class index as +cls with no fallback, where the
+     single-head branch next to it guards with (|| 0). An unselected camTarget therefore reached
+     tf.slice as NaN and threw "begin[1] + size[1] (NaN) would overflow input.shape[1] (2)". */
+  const rCam = await pgR.evaluate(`(async () => {
+    const t = document.getElementById('camTarget'); if (!t) return 'no camTarget'
+    const keep = t.value; t.value = ''
+    try { await drawGradCam(); return 'ok' } catch(e){ return String(e).slice(0, 90) }
+    finally { t.value = keep } })()`)
+  check('an unselected Grad-CAM target does not throw a NaN slice', rCam === 'ok', String(rCam))
+  check('no page error during the resampling checks', rErrs.length === 0, rErrs.join(' | '))
+  await ctxR.close()
+
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
   const served = await (await fetch(APP)).text()
   const stripped = served

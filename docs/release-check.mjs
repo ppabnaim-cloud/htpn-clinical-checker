@@ -1422,12 +1422,19 @@ const main = async () => {
 
   /* A screen that asks for two photographs of a patient says what becomes of them on the
      screen itself, not in a policy elsewhere. Each clause is a fact about this build. */
-  check('the healing screen says no image is stored',
-        /No image is stored/.test(healText))
+  /* The sentence used to be "No image is stored". The slots now show the photograph, so it
+     had to become exact: nothing is WRITTEN, and the thumbnails go when the page does. The
+     check follows the claim rather than the old wording, and section D3 below proves the
+     claim is true rather than merely printed. */
+  check('the healing screen says no image is written to the device',
+        /no image is written to this device/i.test(healText),
+        healText.slice(0, 140).replace(/\s+/g, ' '))
+  check('the healing screen says the photographs it shows are not kept',
+        /held only while this page is open/i.test(healText))
   /* The claim, not its wording or its capitalisation. This screen has no export at all now,
      so the earlier phrasing promised a button that no longer exists. */
   check('the healing screen says nothing leaves the device',
-        /nothing leaves this device/i.test(healText))
+        /nothing leaves (this device|it)/i.test(healText))
   check('the healing screen offers no save and no export',
         !/Save this comparison|Export healing/i.test(healText)
           && await pg5.evaluate(`!document.getElementById('healSave') && !document.getElementById('healExport')`))
@@ -1517,6 +1524,68 @@ const main = async () => {
         /whole flow/i.test(demo.note), demo.note.slice(0, 120))
   check('the button is usable again after the demo',
         await pg5.evaluate(`!document.getElementById('healDemo').disabled`))
+
+  /* ── D3. the slot photographs, and the claim made about them ────────────────────────────
+
+     The slots show the photograph now, because a filename and a number ask the reader to take
+     on trust which wound they are looking at, and on this screen the whole point is that the
+     two are the same wound. Showing it is cheap. Writing it to the device is not: the case log
+     stores `thumb: ''` on purpose, the entry screen says no images are stored, and a thumbnail
+     left in localStorage on a shared ward tablet outlives the clinician who captured it.
+
+     So the pixels live in a variable. Three things are checked, and the middle one is the
+     only one that matters for a patient:
+
+       - the photographs appear, or the change did nothing;
+       - localStorage holds no image, however the slot is written. This is the check that
+         would catch someone later "fixing" the reload behaviour by persisting the thumbnail;
+       - after a reload the figures survive and the photographs do not, with the placeholder
+         saying so - which is what the screen promises two paragraphs above. */
+  const shots = await pg5.evaluate(`(() => ({
+    shown: document.querySelectorAll('.healshot').length,
+    placeholders: document.querySelectorAll('.healgone').length,
+    raw: localStorage.getItem('wv_healing_slots_v1') || '',
+    slotKeys: Object.keys(JSON.parse(localStorage.getItem('wv_healing_slots_v1') || '{}').a || {})
+  }))()`)
+  check('both slots show the photograph they hold',
+        shots.shown === 2 && shots.placeholders === 0,
+        JSON.stringify({ shown: shots.shown, placeholders: shots.placeholders }))
+  check('no image is written to the device',
+        !/data:image/i.test(shots.raw) && !/base64/i.test(shots.raw),
+        `${shots.raw.length} bytes stored`)
+  check('the stored slot carries no pixel field',
+        !shots.slotKeys.some(k => /thumb|image_data|png|jpe?g|pixels|data_url/i.test(k)),
+        shots.slotKeys.join(','))
+  /* A slot is ~500 bytes of figures. A 160 px JPEG thumbnail is ~5 KB as a data URI, so a
+     size ceiling catches a pixel field whose name nobody thought to forbid above. */
+  check('the stored slots stay the size of figures, not of pictures',
+        shots.raw.length < 3000, `${shots.raw.length} bytes`)
+
+  await pg5.reload({ waitUntil: 'domcontentloaded' })
+  await pg5.waitForTimeout(1800)
+  try {
+    if (await pg5.isVisible('#ack1')) { await pg5.check('#ack1'); await pg5.check('#ack2') }
+    if (await pg5.isVisible('#enter')) {
+      await pg5.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pg5.click('#enter')
+    }
+  } catch {}
+  await pg5.waitForTimeout(1200)
+  await pg5.click('#tabHealing')
+  await pg5.waitForTimeout(700)
+  const reloaded = await pg5.evaluate(`(() => ({
+    shown: document.querySelectorAll('.healshot').length,
+    placeholders: document.querySelectorAll('.healgone').length,
+    text: (document.getElementById('tab-healing') || {}).innerText || ''
+  }))()`)
+  check('a reload keeps the figures',
+        /45\.|cm\u00b2/.test(reloaded.text) && /Sample H/.test(reloaded.text),
+        reloaded.text.slice(0, 120).replace(/\s+/g, ' '))
+  check('a reload loses the photographs, as the screen says it will',
+        reloaded.shown === 0 && reloaded.placeholders === 2,
+        JSON.stringify({ shown: reloaded.shown, placeholders: reloaded.placeholders }))
+  check('the empty slot says the photograph is not kept',
+        /not kept/i.test(reloaded.text), reloaded.text.slice(0, 160).replace(/\s+/g, ' '))
   await ctx5.close()
 
   /* The same button on the pressure-injury arm, where the honest answer is that nothing can

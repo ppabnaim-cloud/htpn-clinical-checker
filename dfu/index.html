@@ -416,6 +416,8 @@ ol.guide b{color:var(--navy)}
 .healcard.warn .healstate{color:#b45309;font-weight:600}
 .healtis{font-size:11px;color:var(--faint);font-family:var(--mono);margin-bottom:8px}
 .healempty{font-size:12.5px;color:var(--faint);margin:10px 0}
+.healshot{width:100%;height:120px;object-fit:cover;border-radius:8px;display:block;margin:0 0 8px;background:var(--slate-soft)}
+.healgone{height:120px;border-radius:8px;margin:0 0 8px;background:var(--slate-soft);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.35;color:var(--faint);padding:8px}
 .healout{border-radius:10px;padding:14px 16px;margin-top:14px;background:var(--slate-soft);border:1px solid var(--rule)}
 .healout.good{background:#e9f6ef;border-color:#9ed3b5}
 .healout.bad{background:#fdecec;border-color:#e8a8a8}
@@ -1393,8 +1395,16 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <p class="healkeep"><b>Decision support.</b> It measures what the photographs show.
         Depth, probing to bone, pain and warmth remain your examination.</p>
 
-      <p class="small" style="margin:8px 0 0;color:var(--faint)">No image is stored and
-        nothing leaves this device.</p>
+      <!-- The sentence was "No image is stored and nothing leaves this device." The slots now
+           show the photograph, so the first half had to be made exact rather than left to read
+           as though nothing is on screen either. Nothing is WRITTEN: the thumbnails live in a
+           variable and go when the page does, which is also why a slot captured weeks ago shows
+           the placeholder instead. That is a cost of the rule, not a fault, and it is said here
+           rather than discovered. -->
+      <p class="small" style="margin:8px 0 0;color:var(--faint)">No image is written to this
+        device and nothing leaves it. The photographs below are held only while this page is
+        open, so a slot captured before the page was last closed shows its figures without
+        its photograph.</p>
     </div>
 
     <div class="healslots">
@@ -4817,7 +4827,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.52';
+const BUILD = '2026-12-20 \u00b7 v11.53';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6447,6 +6457,46 @@ const saveHealSlots = o => { try { localStorage.setItem(HEAL_SLOT_KEY, JSON.stri
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/* The slot thumbnails, and why they are in a variable rather than in the slot.
+   ───────────────────────────────────────────────────────────────────────────────────────────
+   A slot that shows only a filename and a number asks the reader to take on trust which
+   photograph it holds, and the pair is the one screen where that matters: the whole point is
+   that these are the same wound twice.
+
+   But writing the pixels into the slot would write a wound photograph to the device, and this
+   app does not do that anywhere. The case log stores `thumb: ''` on purpose, the entry screen
+   says no images are stored, and this screen says so too. A stored thumbnail on a shared ward
+   tablet outlives the clinician who captured it.
+
+   So the pixels go here, in a variable, keyed by slot. localStorage keeps the figures, as
+   before; this keeps the picture, and only until the page closes. The consequence is honest and
+   visible: capture today, come back in three weeks, and the slot shows its measurement with a
+   placeholder where the photograph was. The screen says that will happen before it happens. */
+const healThumbs = { a: null, b: null };
+const HEAL_THUMB_PX = 160;
+
+/* Drawn from the viewer canvas rather than from the source file, so the slot shows the frame
+   the model actually read.
+
+   Only the photograph part of it. The viewer letterboxes every image into a square, and
+   fit.ox/oy/dw/dh say where the real pixels sit inside that square; copying the whole square
+   would put grey bars in the card, and on a portrait phone photograph the bars are most of it.
+   The thumbnail therefore keeps the photograph's own aspect ratio, and the CSS crops it to the
+   card. JPEG at 0.72: this never reaches storage or a network and only has to be recognisable
+   at 120 px tall. */
+function healThumbOf(){
+  try {
+    const src = $('imgCanvas');
+    if (!src || !fit || !(fit.dw > 0) || !(fit.dh > 0)) return null;
+    const long = Math.max(fit.dw, fit.dh), k = HEAL_THUMB_PX / long;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(fit.dw * k));
+    c.height = Math.max(1, Math.round(fit.dh * k));
+    c.getContext('2d').drawImage(src, fit.ox, fit.oy, fit.dw, fit.dh, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.72);
+  } catch(e){ return null; }
+}
+
 /* Everything the comparison needs from the photograph on screen, and nothing that would let it
    be reconstructed: no pixels, no thumbnail. */
 function captureHealSlot(which){
@@ -6479,6 +6529,10 @@ function captureHealSlot(which){
   /* The comparison is counted when a capture completes a measurable pair, not inside
      renderHealing(), which runs on every visit to the tab and would turn one comparison into
      a tally of how often it was looked at. */
+  /* Alongside the slot, never inside it. Captured here rather than in renderHealing() because
+     this is the moment the photograph on screen is the one the slot means; by the next render
+     the viewer may hold something else. */
+  healThumbs[which] = healThumbOf();
   if (healCompare(slots.a || null, slots.b || null).ok) bumpUse('heal.compare');
   renderHealing();
   toast(which === 'a' ? 'Captured as the earlier photograph' : 'Captured as the later photograph');
@@ -6543,7 +6597,10 @@ function renderHealing(){
       : 'outline too small to measure';
     return `<div class="healcard${warn ? ' warn' : ''}">
       <div class="healhd">${label}</div>
-      ${s ? `<div class="healname">${s.image}</div>
+      ${s ? `${healThumbs[which]
+          ? `<img class="healshot" src="${healThumbs[which]}" alt="The photograph captured as the ${label.toLowerCase()}">`
+          : `<div class="healgone">This photograph is not kept.<br>Figures below were measured from it.</div>`}
+        <div class="healname">${s.image}</div>
         <div class="field"><label>Date of this photograph</label>
           <input type="date" value="${s.photo_date}" data-heal-date="${which}"></div>
         <div class="healnum">${s.area_cm2 !== null ? s.area_cm2.toFixed(2) + ' cm²' : '—'}</div>
@@ -6607,7 +6664,9 @@ function renderHealing(){
 $('healDemo') && ($('healDemo').onclick = loadHealDemo);
 $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs?')) return;
-  const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o); renderHealing();
+  const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o);
+  healThumbs.a = healThumbs.b = null;
+  renderHealing();
 });
 
 /* ── per-class readiness ──────────────────────────────────────────────────────

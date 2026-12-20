@@ -1481,6 +1481,29 @@ const main = async () => {
         /Load the demo pair/i.test(healText) && !/Try it\.\s*On\s*Findings/i.test(healText),
         healText.slice(0, 160).replace(/\s+/g, ' '))
 
+  /* The empty slot offers the photograph that belongs in it. The hazard this introduces is
+     a picture inside a slot being read as a measurement that exists, so the checks are about
+     how it is marked, not only that it is there. */
+  const offers = await pg5.evaluate(`(() => ({
+    n: document.querySelectorAll('.healoffer').length,
+    srcs: [...document.querySelectorAll('.healoffer img')].map(i => i.getAttribute('src')),
+    text: [...document.querySelectorAll('.healoffer')].map(o => o.innerText.replace(/\\s+/g, ' ')),
+    dashed: [...document.querySelectorAll('.healoffer')]
+      .every(o => getComputedStyle(o).borderStyle === 'dashed'),
+    stillEmpty: document.querySelectorAll('.healempty').length
+  }))()`)
+  check('each empty slot offers the photograph that belongs in it',
+        offers.n === 2
+          && /heal_dfu_day0/.test(offers.srcs[0] || '')
+          && /heal_dfu_day21/.test(offers.srcs[1] || ''),
+        JSON.stringify(offers.srcs))
+  check('the offered photograph is marked as not captured',
+        offers.text.length === 2 && offers.text.every(t => /not captured/i.test(t)),
+        JSON.stringify(offers.text.map(t => t.slice(0, 60))))
+  check('the offer is drawn as a suggestion, not as a captured photograph',
+        offers.dashed && offers.stillEmpty === 2,
+        JSON.stringify({ dashed: offers.dashed, nothingCapturedYet: offers.stillEmpty }))
+
   await pg5.click('#healDemo')
   await pg5.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 180000 })
   await pg5.waitForTimeout(600)
@@ -1550,6 +1573,8 @@ const main = async () => {
   check('both slots show the photograph they hold',
         shots.shown === 2 && shots.placeholders === 0,
         JSON.stringify({ shown: shots.shown, placeholders: shots.placeholders }))
+  check('a filled slot no longer offers a demo photograph',
+        await pg5.evaluate(`document.querySelectorAll('.healoffer').length === 0`))
   check('no image is written to the device',
         !/data:image/i.test(shots.raw) && !/base64/i.test(shots.raw),
         `${shots.raw.length} bytes stored`)
@@ -1627,6 +1652,73 @@ const main = async () => {
         !!(demoPi.a && demoPi.b && demoPi.a.photo_date < demoPi.b.photo_date),
         JSON.stringify({ a: demoPi.a && demoPi.a.photo_date, b: demoPi.b && demoPi.b.photo_date }))
   await ctx6.close()
+
+  /* ── D4. one slot at a time ─────────────────────────────────────────────────────────────
+
+     The pair button does the whole flow in one tap, which is good for reading and wrong as a
+     model of the work: a real pair is built at two visits three weeks apart, one slot each.
+     Tapping the photograph offered inside a slot does that one step. The assertion worth
+     making is not that it works but that it ENDS IN THE SAME PLACE as the button - same area,
+     same refusal, same dates - because two routes to one screen that disagree are worse than
+     one route. */
+  const ctx7 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
+  const pg7 = await ctx7.newPage()
+  await pg7.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pg7.waitForTimeout(1800)
+  try {
+    if (await pg7.isVisible('#ack1')) { await pg7.check('#ack1'); await pg7.check('#ack2') }
+    if (await pg7.isVisible('#enter')) {
+      await pg7.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pg7.click('#enter')
+    }
+  } catch {}
+  await pg7.waitForTimeout(1200)
+  await pg7.click('#tabHealing')
+  await pg7.waitForTimeout(700)
+
+  await pg7.click('[data-heal-demo="a"]')
+  await pg7.waitForFunction(`document.querySelectorAll('.healshot').length >= 1`, null, { timeout: 180000 })
+  await pg7.waitForTimeout(500)
+  const half = await pg7.evaluate(`(() => {
+    const s = loadHealSlots()
+    return { slots: Object.keys(s), shots: document.querySelectorAll('.healshot').length,
+             offers: document.querySelectorAll('.healoffer').length,
+             note: (document.getElementById('healDemoNote') || {}).textContent || '' }
+  })()`)
+  check('tapping one slot fills that slot and leaves the other offered',
+        half.slots.length === 1 && half.slots[0] === 'a'
+          && half.shots === 1 && half.offers === 1,
+        JSON.stringify({ slots: half.slots, shots: half.shots, offers: half.offers }))
+  check('after one slot the screen says the other is still needed',
+        /load the other one/i.test(half.note), half.note.slice(0, 140))
+
+  await pg7.click('[data-heal-demo="b"]')
+  await pg7.waitForFunction(`document.querySelectorAll('.healshot').length >= 2`, null, { timeout: 180000 })
+  await pg7.waitForTimeout(500)
+  const oneByOne = await pg7.evaluate(`(() => {
+    const s = loadHealSlots()
+    return { a: s.a, b: s.b, v: healCompare(s.a || null, s.b || null),
+             offers: document.querySelectorAll('.healoffer').length,
+             raw: localStorage.getItem('wv_healing_slots_v1') || '' }
+  })()`)
+  check('two taps leave no demo offer on the screen',
+        oneByOne.offers === 0, String(oneByOne.offers))
+  /* The same numbers the button produced, asserted against the button's own result rather
+     than against a figure typed in here, so the two routes cannot drift apart. */
+  check('one slot at a time lands where the pair button lands',
+        !!(oneByOne.a && demo.a && oneByOne.b && demo.b)
+          && oneByOne.a.area_state === demo.a.area_state
+          && oneByOne.b.area_state === demo.b.area_state
+          && Math.abs(oneByOne.a.area_cm2 - demo.a.area_cm2) < 0.01
+          && oneByOne.a.photo_date === demo.a.photo_date
+          && oneByOne.b.photo_date === demo.b.photo_date
+          && oneByOne.v.why === demo.v.why,
+        JSON.stringify({ oneByOne: oneByOne.a && [oneByOne.a.area_state, oneByOne.a.area_cm2, oneByOne.a.photo_date],
+                         button:   demo.a   && [demo.a.area_state,   demo.a.area_cm2,   demo.a.photo_date] }))
+  check('the slot-by-slot route writes no image to the device either',
+        !/data:image/i.test(oneByOne.raw) && oneByOne.raw.length < 3000,
+        `${oneByOne.raw.length} bytes`)
+  await ctx7.close()
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
   const served = await (await fetch(APP)).text()

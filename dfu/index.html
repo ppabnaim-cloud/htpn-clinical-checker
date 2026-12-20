@@ -417,6 +417,15 @@ ol.guide b{color:var(--navy)}
 .healtis{font-size:11px;color:var(--faint);font-family:var(--mono);margin-bottom:8px}
 .healempty{font-size:12.5px;color:var(--faint);margin:10px 0}
 .healshot{width:100%;height:120px;object-fit:cover;border-radius:8px;display:block;margin:0 0 8px;background:var(--slate-soft)}
+.healoffer{display:block;width:100%;text-align:left;padding:8px;margin:0 0 10px;cursor:pointer;
+  background:transparent;border:1px dashed var(--line);border-radius:9px;font:inherit}
+.healoffer:hover{border-color:var(--teal);background:var(--slate-soft)}
+.healoffer:disabled{opacity:.5;cursor:default}
+.healoffer img{width:100%;height:86px;object-fit:cover;border-radius:6px;display:block;opacity:.72}
+.healoffer:hover img{opacity:1}
+.healofferlab{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+  font-weight:700;color:var(--faint);margin:6px 0 2px}
+.healoffercta{display:block;font-size:11.5px;line-height:1.35;color:var(--navy)}
 .healgone{height:120px;border-radius:8px;margin:0 0 8px;background:var(--slate-soft);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.35;color:var(--faint);padding:8px}
 .healout{border-radius:10px;padding:14px 16px;margin-top:14px;background:var(--slate-soft);border:1px solid var(--rule)}
 .healout.good{background:#e9f6ef;border-color:#9ed3b5}
@@ -4827,7 +4836,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.53';
+const BUILD = '2026-12-20 \u00b7 v11.54';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6389,43 +6398,81 @@ function demoScalePxPerCm(spec){
   return (fit && fit.scale) ? srcPxPerCm * fit.scale : null;
 }
 
+/* The two demo tiles for the arm in view, earlier first. One place, because the slot that
+   offers a photograph and the loader that runs it must never disagree about which one it is. */
+function healDemoTiles(){
+  return Array.from(document.querySelectorAll('.sample[data-scale]'))
+    .filter(b => b.dataset.dis === DISEASE);
+}
+
+/* One slot's worth of the flow: analyse the photograph, set its scale from the ruler, capture
+   it into that slot, date it. This is the whole of what a clinician does at one visit, and the
+   pair button below is this run twice. Nothing is staged - it calls useImage(), showWound() and
+   captureHealSlot() exactly as a hand-driven run would. */
+async function loadHealDemoSlot(which, say){
+  const tiles = healDemoTiles();
+  const i = which === 'b' ? 1 : 0, b = tiles[i];
+  if (!b) throw new Error('no demo photograph for this slot');
+  if (say) say(`Analysing ${b.dataset.name}\u2026`);
+  await new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('could not load ' + b.dataset.src));
+    img.src = b.dataset.src;
+  }).then(img => useImage(img, b.dataset.name));
+  /* useImage returns the inference it started, and the line above awaits it, so lastSeg and
+     lastTissue belong to THIS photograph before the scale is set and it is captured. */
+  const px = demoScalePxPerCm(b.dataset.scale);
+  if (px){ pxPerCm = px; $('scaleBtn').textContent = 'Reset scale'; showWound(lastSeg); }
+  captureHealSlot(which);
+  /* captureHealSlot dates a capture today, which for both slots would make the interval zero
+     and refuse the comparison for a reason that has nothing to do with the images. The real
+     interval is in the filenames - day0 against day21 or day42 - so the pair is dated backwards
+     from today: the earlier photograph that many days ago, the later one today. Backwards from
+     today rather than the true dates of care, which are the dates destroyed during
+     de-identification and do not belong in a demo. */
+  const o = loadHealSlots();
+  if (o[which]){
+    o[which].photo_date = isoDaysAgo(i === 0 ? demoInterval(tiles) : 0);
+    saveHealSlots(o);
+  }
+  return b;
+}
+
+/* Tapping the photograph offered inside an empty slot. The same run as the pair button, for
+   one slot - which is how the pair is really built, one visit at a time. */
+async function loadHealDemoOne(which){
+  const note = $('healDemoNote');
+  const cell = document.querySelector(`[data-heal-demo="${which}"]`);
+  if (cell) cell.disabled = true;
+  try {
+    const b = await loadHealDemoSlot(which, m => { if (note) note.textContent = m; });
+    bumpUse('heal.demo.one');
+    renderHealing();
+    const other = which === 'a' ? 'b' : 'a';
+    const left = !loadHealSlots()[other];
+    if (note) note.innerHTML = `<b>${b.dataset.name}</b> was analysed, given the scale printed on `
+      + `its own ruler, and captured as the ${which === 'a' ? 'earlier' : 'later'} photograph. `
+      + (left ? 'Load the other one to get a comparison.'
+              : 'That is the whole flow, and it is what you would have got by hand.');
+  } catch(e){
+    if (note) note.textContent = 'That demo photograph could not be loaded: ' + e.message;
+    if (cell) cell.disabled = false;
+  }
+}
+
 async function loadHealDemo(){
   const btn = $('healDemo'); if (!btn || btn.disabled) return;
-  const tiles = Array.from(document.querySelectorAll('.sample[data-scale]'))
-    .filter(b => b.dataset.dis === DISEASE);
   const note = $('healDemoNote');
-  if (tiles.length < 2){
+  if (healDemoTiles().length < 2){
     if (note) note.textContent = 'There is no demo pair for this wound type.';
     return;
   }
   btn.disabled = true; const label = btn.textContent;
   try {
-    for (let i = 0; i < 2; i++){
-      const b = tiles[i], slot = i ? 'b' : 'a';
-      btn.textContent = `Loading ${i + 1} of 2…`;
-      if (note) note.textContent = `Analysing ${b.dataset.name}…`;
-      await new Promise((res, rej) => {
-        const img = new Image();
-        img.onload = () => res(img);
-        img.onerror = () => rej(new Error('could not load ' + b.dataset.src));
-        img.src = b.dataset.src;
-      }).then(img => useImage(img, b.dataset.name));
-      /* useImage returns the inference it started, and the line above awaits it, so lastSeg
-         and lastTissue belong to THIS photograph before the scale is set and it is captured. */
-      const px = demoScalePxPerCm(b.dataset.scale);
-      if (px){ pxPerCm = px; $('scaleBtn').textContent = 'Reset scale'; showWound(lastSeg); }
-      captureHealSlot(slot);
-      /* captureHealSlot dates a capture today, which for both slots would make the interval
-         zero and refuse the comparison for a reason that has nothing to do with the images.
-         The real interval is in the filenames - day0 against day21 or day42 - so the pair is
-         dated backwards from today: the earlier photograph that many days ago, the later one
-         today. Backwards from today rather than the true dates of care, which are the dates
-         destroyed during de-identification and do not belong in a demo. */
-      const o = loadHealSlots();
-      if (o[slot]){
-        o[slot].photo_date = isoDaysAgo(i === 0 ? demoInterval(tiles) : 0);
-        saveHealSlots(o);
-      }
+    for (const [i, slot] of [[0, 'a'], [1, 'b']]){
+      btn.textContent = `Loading ${i + 1} of 2\u2026`;
+      await loadHealDemoSlot(slot, m => { if (note) note.textContent = m; });
     }
     bumpUse('heal.demo');
     renderHealing();
@@ -6588,6 +6635,28 @@ function renderHealing(){
   if (!$('healSlotA')) return;
   const slots = loadHealSlots(), a = slots.a || null, b = slots.b || null;
 
+  /* An empty slot offers the photograph that belongs in it, because "Nothing captured yet"
+     does not say WHICH photograph a reader is meant to find, and on this screen the pair is
+     the whole subject.
+
+     It is deliberately not drawn like a captured photograph. A picture sitting inside a slot
+     is the one thing on this screen that could be misread as a measurement that exists: dashed
+     rather than framed, dimmed until hovered, labelled DEMO - NOT CAPTURED, and sitting below
+     "Nothing captured yet" rather than instead of it. Tapping it runs the real step for that
+     slot - the same analyse, the same scale off the ruler, the same capture - which is also
+     the honest order, because a real pair is built one visit at a time, not in one tap. */
+  const offerHtml = which => {
+    const t = healDemoTiles()[which === 'b' ? 1 : 0];
+    if (!t) return '';
+    const img = t.querySelector('img');
+    return `<button class="healoffer" type="button" data-heal-demo="${which}">
+      <img src="${t.dataset.src}" alt="${img ? img.alt : ''}">
+      <span class="healofferlab">Demo \u00b7 not captured</span>
+      <span class="healoffercta">Tap to analyse <b>${t.dataset.name}</b>, set the scale from
+        its ruler, and capture it here.</span>
+    </button>`;
+  };
+
   const slotHtml = (s, which, label) => {
     const warn = s && s.area_state !== 'measured';
     const state = !s ? '' : s.area_state === 'measured' ? 'measured'
@@ -6607,7 +6676,7 @@ function renderHealing(){
         <div class="healstate">${state}</div>
         ${s.tissue ? `<div class="healtis">granulation ${Math.round(s.tissue.gran*100)} % ·
              slough ${Math.round(s.tissue.slough*100)} % · necrosis ${Math.round(s.tissue.necro*100)} %</div>` : ''}`
-      : `<div class="healempty">Nothing captured yet.</div>`}
+      : `<div class="healempty">Nothing captured yet.</div>${offerHtml(which)}`}
       <button class="btn btn-ghost btn-sm" data-heal-cap="${which}">
         ${s ? 'Replace with the photograph now in Analysis' : 'Use the photograph now in Analysis'}</button>
     </div>`;
@@ -6650,9 +6719,10 @@ function renderHealing(){
   }
 
 
-  $('healSlotA').querySelectorAll('[data-heal-cap],[data-heal-date]').forEach(wire);
-  $('healSlotB').querySelectorAll('[data-heal-cap],[data-heal-date]').forEach(wire);
+  $('healSlotA').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo]').forEach(wire);
+  $('healSlotB').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo]').forEach(wire);
   function wire(n){
+    if (n.dataset.healDemo) n.onclick = () => loadHealDemoOne(n.dataset.healDemo);
     if (n.dataset.healCap) n.onclick = () => captureHealSlot(n.dataset.healCap);
     if (n.dataset.healDate) n.onchange = () => {
       const o = loadHealSlots();

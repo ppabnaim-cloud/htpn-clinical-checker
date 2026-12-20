@@ -1587,6 +1587,65 @@ const main = async () => {
   check('the button is usable again after the demo',
         await pg5.evaluate(`!document.getElementById('healDemo').disabled`))
 
+  /* ── D2b. the date belongs to the photograph ────────────────────────────────────────────
+
+     Found while chasing a figure that would not reproduce. captureHealSlot() used to carry
+     the previous occupant's date into the slot, so replacing the later photograph with one
+     taken three weeks afterwards kept the first one's date: new image, new outline, new area,
+     old date, and nothing on screen saying so.
+
+     That is not cosmetic. The reduction is reported per day and the four-week benchmark is
+     read off the interval, so a stale date can turn a real improvement into "behind the
+     benchmark" or the reverse. Both directions are checked, because the fix must not throw
+     away a date a clinician set for the photograph that is still in the slot - which is what
+     happens when they re-capture after fixing a scale. */
+  const ctxD = await browser.newContext({ viewport: { width: 900, height: 1200 } })
+  const pgD = await ctxD.newPage()
+  await pgD.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pgD.waitForTimeout(1800)
+  try {
+    if (await pgD.isVisible('#ack1')) { await pgD.check('#ack1'); await pgD.check('#ack2') }
+    if (await pgD.isVisible('#enter')) {
+      await pgD.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pgD.click('#enter')
+    }
+  } catch {}
+  await pgD.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
+                            null, { timeout: 120000 })
+  await pgD.click('#tabHealing')
+  await pgD.waitForTimeout(500)
+  const dates = await pgD.evaluate(`(async () => {
+    const put = async (src, name) => {
+      const i = new Image(); i.src = src; await i.decode(); await useImage(i, name)
+    }
+    const out = {}
+    await put('samples/heal_dfu_day0.jpg', 'Sample H (healing, first visit)')
+    pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg); captureHealSlot('a')
+    let o = loadHealSlots(); o.a.photo_date = '2026-03-13'; saveHealSlots(o)
+
+    // the same photograph again, as after fixing a scale: the hand-set date must survive
+    await put('samples/heal_dfu_day0.jpg', 'Sample H (healing, first visit)')
+    pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg); captureHealSlot('a')
+    out.sameImage = loadHealSlots().a.photo_date
+
+    // a different photograph: the date must not be inherited
+    await put('samples/heal_dfu_day21.jpg', 'Sample I (healing, 3 weeks on)')
+    pxPerCm = demoScalePxPerCm('431,806,1255,787,17'); showWound(lastSeg); captureHealSlot('a')
+    const a = loadHealSlots().a
+    out.newImage = a.photo_date; out.newName = a.image
+    out.today = new Date().toISOString().slice(0, 10)
+
+    const z = loadHealSlots(); delete z.a; delete z.b; saveHealSlots(z)
+    healThumbs.a = healThumbs.b = null; renderHealing()
+    return out
+  })()`)
+  check('re-capturing the same photograph keeps a hand-set date',
+        dates.sameImage === '2026-03-13', JSON.stringify(dates))
+  check('replacing a slot with a different photograph does not inherit its date',
+        dates.newImage === dates.today && /Sample I/.test(dates.newName),
+        JSON.stringify(dates))
+  await ctxD.close()
+
   /* ── D3. the slot photographs, and the claim made about them ────────────────────────────
 
      The slots show the photograph now, because a filename and a number ask the reader to take

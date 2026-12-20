@@ -4837,7 +4837,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.55';
+const BUILD = '2026-12-20 \u00b7 v11.56';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6555,7 +6555,18 @@ function captureHealSlot(which){
   const slots = loadHealSlots();
   slots[which] = {
     image: currentName || '',
-    photo_date: (slots[which] && slots[which].photo_date) || today(),
+    /* The date belongs to the PHOTOGRAPH, not to the slot.
+       It used to be carried over from whatever the slot held before, so replacing the later
+       photograph with one taken three weeks afterwards kept the first one's date. The slot
+       then held the new image, the new outline and the new area beside the old date, with
+       nothing on screen saying so - and the interval is not decoration here: the reduction is
+       read per day, and the four-week benchmark is read off the interval itself, so a stale
+       date turns a real improvement into "behind the benchmark" or the reverse.
+       Carried over only when the same photograph is captured again, which is what happens
+       after fixing a scale or redrawing an outline, and is the one case where a hand-set date
+       was meant for the image still in the slot. */
+    photo_date: (slots[which] && slots[which].image === (currentName || '')
+                 && slots[which].photo_date) || today(),
     captured: new Date().toISOString(),
     found: !!lastSeg.found,
     px_per_cm: pxPerCm || null,

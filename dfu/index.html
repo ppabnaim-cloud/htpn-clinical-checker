@@ -1254,7 +1254,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            become permanently unanswerable in ordinary use. The ruler is a benign action that
            also puts the wound area in centimetres, so it belongs in the clinical view. -->
       <div class="scalebar">
-        <button class="btn btn-ghost btn-sm" id="scaleBtn">Set scale with the ruler</button>
+        <button class="btn btn-ghost btn-sm" id="scaleBtn">Set the scale from a known length</button>
         <input id="scaleCm" type="number" step="0.1" min="0.2" max="30" value="1" title="the true length, in cm, of the thing you are about to tap">
         <span class="small">cm &mdash; the <b>true length</b> of something visible in the photograph, then tap its two ends</span>
       </div>
@@ -1380,7 +1380,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <div class="healwhat">
       <ol class="healsteps">
-        <li>On <b>Findings</b>, analyse the photograph and <b>set the scale with the ruler</b>.</li>
+        <li>On <b>Findings</b>, analyse the photograph and <b>set the scale</b> from something of known length in the frame.</li>
         <li>Capture it here as the <b>earlier</b> image.</li>
         <li>After the dressing course, repeat and capture as the <b>later</b> image.</li>
       </ol>
@@ -1388,8 +1388,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <!-- Its own line, because it is not explanation: it is the one mistake on this screen
            that cannot be undone. No image is kept, so a photograph captured without a scale
            can never be given one. -->
-      <p class="healwarn">&#9888; A photograph captured without a ruler cannot be measured,
-        and can never be given one afterwards.</p>
+      <p class="healwarn">&#9888; A photograph with nothing of known length in the frame cannot
+        be measured, and cannot be given a scale afterwards. A ruler is the easiest thing to
+        include, but it is not the only one.</p>
 
       <!-- A worked example the reader can run. It is deliberately a pair the app cannot
            finish: the later photograph defeats the outline model, so the comparison refuses
@@ -2648,7 +2649,7 @@ function useImage(img, name){
   lastSeg = null; lastBox = null; lastTissue = null; pickPts = []; picking = false; $('viewer').classList.remove('picking');
   manualBox = null; boxing = false; $('viewer').classList.remove('boxing');
   $('boxBtn').textContent = 'Draw the wound area myself';
-  pxPerCm = null; $('scaleBtn').textContent = 'Set scale with the ruler';   // a scale belongs to one photograph only
+  pxPerCm = null; $('scaleBtn').textContent = 'Set the scale from a known length';   // a scale belongs to one photograph only
   abxGates = {};                                     // allergy and renal function belong to the patient
   setCam(segModel ? 1 : 0);
   $('analyse').classList.remove('hidden');
@@ -2937,11 +2938,11 @@ function showWound(seg){
   } else if (areaCm2 !== null){
     $('sizeVal').className = 'sizeval';
     $('sizeVal').textContent = `${areaCm2.toFixed(1)} cm\u00b2 \u00b7 ${diamCm.toFixed(1)} cm across`;
-    $('sizeHint').textContent = 'Measured from the ruler scale you set on this photograph. Record it, and compare it with the next visit.';
+    $('sizeHint').textContent = 'Measured from the scale you set on this photograph. Record it, and compare it with the next visit.';
   } else {
     $('sizeVal').className = 'sizeval unset';
     $('sizeVal').textContent = 'Set a scale to measure this wound in centimetres';
-    $('sizeHint').textContent = 'Tap \u201cSet scale with the ruler\u201d, enter a known length, then tap its two ends on the photograph.';
+    $('sizeHint').textContent = 'Tap \u201cSet the scale from a known length\u201d, type that length, then tap its two ends on the photograph. A printed ruler is the easiest thing to use, but any object whose true length you know will do, so long as it lies level with the wound.';
   }
   /* A confident outline can still be the wrong outline, so the number is not shown to a
      clinician \u2014 but when the outline cannot be trusted, saying so beats silence.
@@ -2960,8 +2961,8 @@ function showWound(seg){
   const unsure = seg.conf < 0.6 || tiny || !covers;
   if ($('segUnsure')) $('segUnsure').classList.toggle('hidden', !unsure);
   $('howMeasure').textContent = pxPerCm
-    ? 'Area and longest dimension are in centimetres using the ruler scale you set on this photograph, and confidence is the segmentation model’s mean probability across the outlined pixels.'
-    : 'Area is a percentage of the photograph until you set a ruler scale, so it is comparable only between images shot at the same distance; confidence is the model’s mean probability across the outlined pixels.';
+    ? 'Area and longest dimension are in centimetres using the scale you set on this photograph, and confidence is the segmentation model’s mean probability across the outlined pixels.'
+    : 'Area is a percentage of the photograph until you set a scale, so it is comparable only between images shot at the same distance; confidence is the model’s mean probability across the outlined pixels.';
   /* The held-out segmentation statistics moved to the model card, which is where the study team
      already looks for them and where the rest of the research content lives. A clinician at the
      bedside needs to know whether to trust THIS outline, and the answer to that is to look at
@@ -3839,12 +3840,12 @@ function autoFindings(){
                      : 'The app has traced a wound in this photograph. Check the outline on the picture above.');
     const k = VIEW / SEG;
     if (pxPerCm){
-      add('Wound size', `${(lastSeg.sizePx*k*k/(pxPerCm*pxPerCm)).toFixed(2)} cm²`, '', 'measured · your ruler scale',
+      add('Wound size', `${(lastSeg.sizePx*k*k/(pxPerCm*pxPerCm)).toFixed(2)} cm²`, '', 'measured · your scale',
           `longest dimension ${(lastSeg.diamPx*k/pxPerCm).toFixed(1)} cm`);
     } else {
       /* The ruler is a study tool now, so inviting a public user to set a scale offers a control
          they do not have. The row simply does not appear for them. */
-      { if (detailFull()) add('Wound size', 'set a scale', 'unk', 'measured · needs the ruler', 'Tap the two ends of a known length to get centimetres.'); }
+      { if (detailFull()) add('Wound size', 'set a scale', 'unk', 'measured · needs a scale', 'Tap the two ends of a known length to get centimetres.'); }
     }
   } else {
     add('Break in the skin, outlined', 'none found', 'unk', 'measured · segmentation',
@@ -4186,7 +4187,7 @@ function renderPublic(){
      " and " and then followed by "not assessed", so a comma and a clause inside one of
      them produced "erythema extent, which needs a ruler scale and purulent discharge not
      assessed" -- a sentence that reads as though the scale needs the discharge. */
-  else if (eryState === 'needs-scale') panelUnknown.push('erythema extent (no ruler scale set)');
+  else if (eryState === 'needs-scale') panelUnknown.push('erythema extent (no scale set)');
   else if (eryState === 'unmeasurable') panelUnknown.push('erythema extent');
 
   const tapAns = k => pubSigns[k] !== undefined ? pubSigns[k]
@@ -4336,7 +4337,7 @@ function renderPublic(){
      which is the distinction the table exists to make. The sub-lines say it properly. */
   const critRows = [
     ['1', `Peri-wound erythema beyond ${ERY_CM} cm`, 'yes',
-     'measured from the photograph \u2014 needs a ruler scale'],
+     'measured from the photograph \u2014 needs a scale'],
     ['2', 'Purulent discharge', 'notyet',
      'a photograph can show it, but no detector is trained yet — so you answer it'],
   ].concat(CRIT_BEDSIDE.map((c, i) => [
@@ -4836,7 +4837,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.54';
+const BUILD = '2026-12-20 \u00b7 v11.55';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -5299,7 +5300,7 @@ function tissueText(t){
   const ery = t.eryState === 'unmeasurable'
       ? ' Peri-wound redness could not be measured, because too little of the skin around this wound is visible and unobstructed to compare against skin further out.'
     : t.eryState === 'needs-scale'
-      ? ` Redness contiguous with the margin reaches ${t.extentCells} of the model\u2019s cells, which cannot be turned into centimetres until a ruler scale is set \u2014 and the criterion is a distance of more than ${ERY_CM} cm, so it stays unanswered rather than absent.`
+      ? ` Redness contiguous with the margin reaches ${t.extentCells} of the model\u2019s cells, which cannot be turned into centimetres until a scale is set \u2014 and the criterion is a distance of more than ${ERY_CM} cm, so it stays unanswered rather than absent.`
       : ` Redness contiguous with the margin reaches ${t.extentCensored ? 'at least ' : ''}${t.extentCm.toFixed(2)} cm from it, against the ${ERY_CM} cm the criterion asks for${t.extentCensored ? ', and is still above threshold at the edge of the band, so the true extent is greater' : ''}.`;
   const what = (ranked.length ? `This wound bed reads as ${ranked.join(', ')}.` : 'No single appearance covers more than a twentieth of this wound bed.')
     + (t.sparse ? ` The outline covers only ${t.total} of the model\u2019s ${SEG}\u00d7${SEG} cells, so those percentages rest on too few pixels to be stable \u2014 re-shoot closer before reading them.` : '')
@@ -5374,7 +5375,7 @@ $('scaleBtn').onclick = () => {
   picking = !picking; pickPts = [];
   $('viewer').classList.toggle('picking', picking);
   $('scaleCanvas').getContext('2d').clearRect(0, 0, VIEW, VIEW);
-  $('scaleBtn').textContent = picking ? 'Tap the two ends…' : (pxPerCm ? 'Reset scale' : 'Set scale with the ruler');
+  $('scaleBtn').textContent = picking ? 'Tap the two ends…' : (pxPerCm ? 'Reset scale' : 'Set the scale from a known length');
 };
 $('viewer').addEventListener('click', e => {
   if (!picking) return;
@@ -5927,7 +5928,7 @@ const HOME_CARDS = [
     pop:{ src:'showcase/pop-findings.webp', width:'106%', bottom:'0%' },
     theme:{ base:'#0A1C36', deep:'#061020' },
     name:'Findings',
-    line:'It reads the photograph and reports what it can see — the wound outline, the tissue mix, and a measurement once a ruler is in frame.',
+    line:'It reads the photograph and reports what it can see — the wound outline, the tissue mix, and a measurement once something of known length is in frame.',
     tab:'Findings', goTo:'findings',
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
 
@@ -6596,7 +6597,7 @@ function reasonFor(s){
          + `and does not find ${DIS_NAME(s.arm || 'pi')} wounds reliably, so no ruler and no `
          + `re-shoot can make this measurable`;
   if (s.area_state === 'no_scale')
-    return 'no ruler scale was set on it, and one cannot be added later — re-photograph it with a ruler in the frame';
+    return 'no scale was set on it, and one cannot be added later — re-photograph it with something of known length in the frame';
   if (s.area_state === 'no_wound') return 'no wound was outlined in it';
   return 'its outline was too small to measure reliably';
 }

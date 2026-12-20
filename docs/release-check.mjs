@@ -130,6 +130,11 @@ const FORBIDDEN = [
      classifier and read as a clearance for the outline, which is a different model with a
      worse problem here: it was trained on foot ulcers and does not find pressure injuries. */
   'the tissue percentages above are unaffected'
+  /* The ruler wording is NOT listed here. The DOM scan only sees the states section A visits,
+     and the scale control and the healing screen are not among them, so every such entry
+     passed as "not in any visited state" while the phrase sat on screen two tabs away. A
+     check that cannot fail is worse than no check. Those phrases are asserted directly, in
+     section D, against the elements that carry them. */
 ]
 
 const log = (...a) => console.log(...a)
@@ -1385,8 +1390,14 @@ const main = async () => {
     }
   })()`)
 
-  check('no ruler scale on a photograph means no healing measurement',
-        !!gates && gates.noScale.ok === false && /ruler scale/.test(gates.noScale.why),
+  /* The refusal names the missing scale and says what to do about it. It no longer says
+     "ruler": the scale was never a ruler, it is a typed length and two taps, and a clinician
+     whose photograph has a dressing of known width in it should not be told it is worthless. */
+  check('no scale on a photograph means no healing measurement',
+        !!gates && gates.noScale.ok === false
+          && /no scale was set on it/.test(gates.noScale.why)
+          && /something of known length/.test(gates.noScale.why)
+          && !/ruler/.test(gates.noScale.why),
         gates ? gates.noScale.why : 'healCompare not found')
   check('an outline too small to measure means no healing measurement',
         !!gates && gates.sparse.ok === false)
@@ -1416,7 +1427,35 @@ const main = async () => {
         /samples?\s*<?b?>?\s*H/i.test(healText) && /cannot\s+measure\s+the\s+later/i.test(healText),
         healText.slice(0, 120).replace(/\s+/g, ' '))
   check('the healing screen says a photograph cannot be given a scale afterwards',
-        /never be given one/.test(healText), healText.slice(0, 110).replace(/\s+/g, ' '))
+        /cannot be given a scale afterwards/.test(healText),
+        healText.slice(0, 110).replace(/\s+/g, ' '))
+  /* The claim that replaced it has to be the WEAKER one, or the fix is cosmetic: what a
+     photograph needs is something of known length, and a ruler is one convenient instance. */
+  check('the healing screen asks for a known length rather than for a ruler',
+        /nothing of known length in the frame cannot\s+be measured/i.test(healText.replace(/\s+/g, ' '))
+          || /nothing of known length in the frame cannot be measured/i.test(healText.replace(/\s+/g, ' ')),
+        healText.slice(0, 200).replace(/\s+/g, ' '))
+  check('the healing screen still names a ruler as the easy option, not the only one',
+        /ruler is the easiest thing to include, but it is not the only one/i
+          .test(healText.replace(/\s+/g, ' ')))
+  check('the healing screen nowhere requires a ruler',
+        !/without a ruler cannot be measured/i.test(healText)
+          && !/set the scale with the ruler/i.test(healText),
+        healText.slice(0, 200).replace(/\s+/g, ' '))
+
+  /* The control itself, read off the element rather than off the page text, because it sits
+     on another tab. textContent works on a hidden element where innerText returns ''. */
+  const scaleUi = await pg5.evaluate(`(() => ({
+    btn: (document.getElementById('scaleBtn') || {}).textContent || '',
+    hint: (document.querySelector('.scalebar .small') || {}).textContent || '',
+    cm: !!document.getElementById('scaleCm')
+  }))()`)
+  check('the scale control asks for a length, not for a ruler',
+        !/ruler/i.test(scaleUi.btn) && /known length/i.test(scaleUi.btn) && scaleUi.cm,
+        JSON.stringify(scaleUi.btn))
+  check('the scale control says any object of known length will do',
+        /true length.*something visible in the photograph/i.test(scaleUi.hint.replace(/\s+/g, ' ')),
+        scaleUi.hint.replace(/\s+/g, ' ').slice(0, 140))
   check('the healing screen does not headline a tissue percentage',
         !/granulation increase|slough reduc/i.test(healText))
 

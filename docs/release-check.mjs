@@ -532,6 +532,99 @@ const main = async () => {
           Math.round(eschar.necro * 100) >= 50, `${Math.round(eschar.necro * 100)} %`)
   }
 
+  /* ── what justifies printing the percentage at all ──────────────────────────────────
+     The caveat on the estimate line used to say only what the number is NOT. A reader cannot
+     weigh a figure from a denial, so it now carries the three things that let someone judge
+     it: how many images it learned from, what the label actually was, and how well it agrees
+     with that label.
+
+     The figure that matters here is the AUC, because the two arms do not share one — 0.80
+     whole-photo against 0.83 wound-crop. It is therefore asserted to EQUAL the active arm's
+     own metrics rather than to equal any particular number: a hardcoded 0.86 would pass a
+     literal check against the arm it was copied from and be wrong under the other, which is
+     exactly how "76 % likelihood of infection" outlived the label it described. */
+  {
+    const btn = await page.$('button.sample[data-src="samples/sloughy_heel_ulcer.jpg"]')
+    if (btn) {
+      await page.evaluate('lastSeg = null; lastPred = null')
+      await btn.click()
+      await page.waitForFunction(
+        `lastSeg !== null && typeof lastPred !== 'undefined' && lastPred !== null
+         && !document.getElementById('decide').classList.contains('hidden')`,
+        null, { timeout: 120000 }).catch(() => {})
+      const e = await page.evaluate(`({
+        /* The sentence wraps across source lines, so its rendered text carries newlines and
+           runs of spaces. Collapse them before matching: the assertion is about the words. */
+        shown: (document.getElementById('pubResult').textContent || '').replace(/\\s+/g, ' '),
+        armAuc: (active && active.metrics && active.metrics.infection)
+                  ? active.metrics.infection.auc : null,
+        arm: (active && active.name) || null,
+        n: (CARDS[active.name] || {}).train_images || null,
+        estCount: infEstimates().length
+      })`)
+      if (e.estCount > 0) {
+        check('the estimate says how many photographs it was trained on',
+              e.n !== null && new RegExp(`Trained on ${e.n} photographs`).test(e.shown),
+              `n=${e.n}`)
+        check('the estimate says its label was a colour rule, not a culture',
+              /labelled by a colour rule rather than by culture/.test(e.shown)
+                && /slough fraction > 0\.10 OR necrosis fraction > 0\.15/.test(e.shown))
+        const printed = (e.shown.match(/agrees with that rule at AUC (\d\.\d\d)/) || [])[1]
+        check('the printed AUC is the active arm\u2019s own figure, not a written-in number',
+              printed !== undefined && e.armAuc !== null
+                && printed === e.armAuc.toFixed(2),
+              `${e.arm}: printed ${printed}, card ${e.armAuc === null ? 'none' : e.armAuc.toFixed(2)}`)
+        check('the justification still ends on what the number is not',
+              /not independent evidence of infection/.test(e.shown))
+        check('the old bare caveat is not printed alongside it',
+              !/It reads slough and necrosis colour, not infection/.test(e.shown))
+      } else {
+        check('the reference sample yields an estimate to justify', false, 'the head abstained')
+      }
+    }
+  }
+
+  /* The sentence depends on a file that can fail to arrive. If the card does not load, the
+     line must fall back to the short true statement rather than print "Trained on null
+     photographs" or an AUC of NaN. That branch is reached here by refusing metrics.json in a
+     throwaway context, because a defensive branch nobody exercises is a branch nobody knows
+     the state of. */
+  {
+    const ctxNC = await browser.newContext({ viewport: { width: 760, height: 1400 } })
+    const nc = await ctxNC.newPage()
+    const ncErrors = []
+    nc.on('pageerror', e => ncErrors.push(e.message))
+    await nc.route('**/metrics.json', r => r.abort())
+    await nc.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+    await nc.evaluate(`['ack1','ack2'].forEach(i=>{const e=document.getElementById(i); if(e&&!e.checked) e.click()})`)
+    await nc.click('#enter').catch(() => {})
+    await nc.waitForFunction(
+      `!/Preparing/.test((document.getElementById('modelPill')||{}).textContent || '')`,
+      null, { timeout: 120000 }).catch(() => {})
+    await nc.evaluate(`(document.querySelector('[data-tab="findings"]')||{click(){}}).click()`)
+    const nb = await nc.$('button.sample[data-src="samples/sloughy_heel_ulcer.jpg"]')
+    if (nb) {
+      await nc.evaluate('lastSeg = null; lastPred = null')
+      await nb.click()
+      await nc.waitForFunction(
+        `lastSeg !== null && typeof lastPred !== 'undefined' && lastPred !== null
+         && !document.getElementById('decide').classList.contains('hidden')`,
+        null, { timeout: 120000 }).catch(() => {})
+      const nr = await nc.evaluate(`({ cards: Object.keys(CARDS).length,
+        est: infEstimates().length,
+        txt: (document.getElementById('pubResult').textContent || '').replace(/\\s+/g, ' ') })`)
+      check('without its model card the estimate still states the caveat',
+            nr.cards === 0 && nr.est > 0
+              && /reads slough and necrosis colour, not infection/.test(nr.txt),
+            `cards=${nr.cards} est=${nr.est}`)
+      check('without its model card the estimate invents no provenance',
+            !/Trained on/.test(nr.txt) && !/NaN|undefined/.test(nr.txt))
+      check('refusing the model card raises no page error', ncErrors.length === 0,
+            ncErrors.join('; '))
+    }
+    await ctxNC.close()
+  }
+
   /* The infected verdict, reached through the interface rather than by poking at internals.
      A release check that stubs the app's own state stops being a check on the app. */
   const setTap = async (k, v) => {

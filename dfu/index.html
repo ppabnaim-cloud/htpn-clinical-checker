@@ -4278,6 +4278,38 @@ function renderPublic(){
     `<div class="critrow"><span class="n">${n}</span>
        <div class="c"><b>${crit}</b><em>${from}</em></div></div>`).join('')}</div>`;
 
+  /* What justifies printing a percentage at all. The caveat used to say only what the number
+     is NOT — true, but a reader cannot weigh a figure from a denial. These are the three
+     things that let someone judge it: how many images it learned from, what the label actually
+     was, and how well it agrees with that label.
+
+     Every figure is read from the active arm's model card, never written here. The two arms
+     do not share an AUC — 0.80 whole-photo against 0.83 wound-crop — so a hardcoded
+     figure would be wrong for one of them the moment the reader switched arms, which is the
+     exact way the old "76 % likelihood of infection" wording outlived the label it described.
+
+     The AUC quoted is the card's validation figure. Four-view TTA lifts the wound-crop head
+     from 0.834 to 0.863 at runtime, but that gain is recorded only as prose in
+     calibration.json and only for that arm, so quoting it here would mean either inventing
+     the whole-photo equivalent or printing one arm's number under both. The card figure is
+     measured for each arm and is the conservative one; the TTA gain is stated in full on the
+     model card, where it is attributable. */
+  const mc = (active && active.name && typeof CARDS === 'object' && CARDS) ? CARDS[active.name] : null;
+  const lr = mc && mc.label_rule;
+  const infAuc = (active && active.metrics && active.metrics.infection
+                  && typeof active.metrics.infection.auc === 'number')
+    ? active.metrics.infection.auc
+    : (mc && mc.validation_on_weak_labels && mc.validation_on_weak_labels.infection
+        ? mc.validation_on_weak_labels.infection.auc : null);
+  const estWhy = (mc && lr && lr.infection_suspected_if && mc.train_images && infAuc !== null)
+    ? `Trained on ${mc.train_images} photographs labelled by a colour rule rather than by
+       culture — suspected if ${lr.infection_suspected_if} — and it agrees with that
+       rule at AUC ${infAuc.toFixed(2)}, so it largely restates the tissue percentages above
+       and is <b>not independent evidence of infection</b>.`
+    /* No card, no figures: say the short true thing rather than a figure nobody can source. */
+    : `It reads slough and necrosis colour, not infection, so it is
+       <b>not independent evidence of infection</b>.`;
+
   /* The headline wording for the number. It names what the model estimates, not what a reader
      would like it to estimate, and it says in the same breath that it is not independent of
      the tissue percentages above — which is the specific misreading the old wording invited. */
@@ -4285,8 +4317,7 @@ function renderPublic(){
     ? `<span class="est">${est.length > 1 ? 'Image-pattern estimates' : 'Image-pattern estimate'}:
        <b>${est.map(r => `${Math.round(r[1]*100)} %`).join(' / ')}</b>${
        est.length > 1 ? ' (' + est.map(r => r[0]).join(', then ') + ')' : ''}.
-       <span class="why">It reads slough and necrosis colour, not infection, so it is
-       <b>not independent evidence of infection</b>.</span></span>${prov}`
+       <span class="why">${estWhy}</span></span>${prov}`
     : `<span class="est">${models}</span>`;
 
   el.innerHTML = `${reframe}
@@ -4693,7 +4724,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-19 \u00b7 v11.48';
+const BUILD = '2026-12-20 \u00b7 v11.49';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

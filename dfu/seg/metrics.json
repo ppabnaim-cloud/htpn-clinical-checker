@@ -19,6 +19,8 @@
   "n": 190
  },
  "data": "FUSeg 2021 (AZH Wound and Vascular Center); Wang et al., Sci Rep 2020;10:21897",
+ "applies_to_arm": "dfu",
+ "applies_to_arm_note": "Trained only on diabetic foot ulcers. On pressure injuries it under-segments severely: measured on the app’s own samples the mask covers 0.4-1.7 % of the frame whatever the true wound size, close to mean_predicted_area_frac, so it is largely reproducing its training prior rather than finding the wound. The app must not report an area or a healing comparison for an arm this does not cover.",
  "minutes": 17.6,
  "note": "Exported without any Lambda layer; TensorFlow.js cannot deserialise one.",
  "weights_sha256": "ec6c04985254dea8b7f76f589ba8cc1f60a9df7a39141d39033ac368ebd19c08"

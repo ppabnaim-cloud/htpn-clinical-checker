@@ -125,7 +125,11 @@ const FORBIDDEN = [
   '0 of 5 criteria seen here',
   'flagged by the model',
   'no signs of infection',
-  'The model declined to classify this image'
+  'The model declined to classify this image',
+  /* Shown in the pressure-injury arm when a foot-ulcer head was loaded. True of the
+     classifier and read as a clearance for the outline, which is a different model with a
+     worse problem here: it was trained on foot ulcers and does not find pressure injuries. */
+  'the tissue percentages above are unaffected'
 ]
 
 const log = (...a) => console.log(...a)
@@ -623,6 +627,119 @@ const main = async () => {
             ncErrors.join('; '))
     }
     await ctxNC.close()
+  }
+
+  /* ── the segmentation model does not cover the pressure-injury arm ──────────────────────
+     The outline model is FUSeg: diabetic foot ulcers only. On a pressure injury it returns a
+     mask of about the size it always returns, in the wrong place, so an area in centimetres
+     would be a confident wrong number. Until this change the app printed one.
+
+     What makes this worth a check of its own is that nothing in the numbers betrays it. The
+     masks are not tiny, so the existing segUnsure test cannot see them; they are the ordinary
+     size the model always gives. The guard is therefore the wound type, and a check on the
+     wound type is the only kind that can hold it. */
+  {
+    const ctxPi = await browser.newContext({ viewport: { width: 760, height: 1400 } })
+    const pi = await ctxPi.newPage()
+    const piErrors = []
+    pi.on('pageerror', e => piErrors.push(e.message))
+    await pi.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
+    await pi.evaluate(`['ack1','ack2'].forEach(i=>{const e=document.getElementById(i); if(e&&!e.checked) e.click()})`)
+    await pi.click('#enter').catch(() => {})
+    await pi.waitForFunction(
+      `!/Preparing/.test((document.getElementById('modelPill')||{}).textContent || '')`,
+      null, { timeout: 120000 }).catch(() => {})
+    /* The CARD, not segArm(): segArm() falls back to 'dfu' when the field is missing, so
+       asking it would pass whether or not the card actually carries the fact. */
+    check('the segmentation card names the arm it was trained for',
+          await pi.evaluate(`(segMetrics||{}).applies_to_arm`) === 'dfu')
+    check('the pressure-injury arm knows the outline model does not cover it',
+          await pi.evaluate(`segCovers()`) === false)
+
+    await pi.evaluate(`(document.querySelector('[data-tab="findings"]')||{click(){}}).click()`)
+    const tiles = await pi.evaluate(
+      `Array.from(document.querySelectorAll('.sample')).filter(b=>!b.classList.contains('hidden')).length`)
+    check('the pressure-injury healing pair is on the findings strip', tiles === 5, `${tiles} tiles`)
+
+    for (const f of ['heal_pi_day0.jpg', 'heal_pi_day42.jpg']) {
+      const btn = await pi.$(`button.sample[data-src="samples/${f}"]`)
+      if (!check(`${f} is offered in the pressure-injury arm`, !!btn)) continue
+      await pi.evaluate('lastSeg = null; lastTissue = null')
+      await btn.click()
+      const ok = await pi.waitForFunction(
+        `lastSeg !== null && typeof lastTissue !== 'undefined' && lastTissue !== null`,
+        null, { timeout: 120000 }).then(() => true).catch(() => false)
+      if (!check(`${f} finishes inference`, ok)) continue
+      /* A scale is set deliberately: without one the absence of centimetres proves nothing,
+         because a missing ruler would explain it. With one, the only thing left that can
+         withhold the number is the guard. */
+      await pi.evaluate(`pxPerCm = 20; showWound(lastSeg)`)
+      await pi.waitForTimeout(200)
+      const w = await pi.evaluate(`({
+        area: document.getElementById('wArea').textContent,
+        size: document.getElementById('sizeVal').textContent,
+        hint: document.getElementById('sizeHint').textContent,
+        unsure: document.getElementById('segUnsure')
+                  ? !document.getElementById('segUnsure').classList.contains('hidden') : null,
+        notice: document.getElementById('piSegGap')
+                  ? document.getElementById('piSegGap').textContent : ''
+      })`)
+      check(`${f} is given no area in centimetres even with a scale set`,
+            !/\d\s*cm²/.test(w.area) && !/\d\s*cm²/.test(w.size), `${w.area} | ${w.size}`)
+      check(`${f} says a ruler is not what is missing`,
+            /will not fix it/i.test(w.hint) && /trained only on/i.test(w.hint))
+      check(`${f} flags the outline as not to be trusted`, w.unsure === true)
+      check(`${f} explains that the outline model was trained on another wound type`,
+            /trained on 787 diabetic foot ulcer photographs/i.test(w.notice)
+              && /does not find the wound/i.test(w.notice), w.notice.slice(0, 80))
+    }
+
+    /* And the end of the road: the healing comparison itself. */
+    await pi.evaluate(`captureHealSlot('a')`)
+    await pi.waitForTimeout(300)
+    const slot = await pi.evaluate(
+      `(() => { const s = loadHealSlots().a; return { st: s.area_state, area: s.area_cm2, seg: s.seg_arm } })()`)
+    check('a pressure-injury capture is recorded as unmeasurable, with the reason',
+          slot.st === 'untrained_arm' && slot.area === null && slot.seg === 'dfu',
+          JSON.stringify(slot))
+    const why = await pi.evaluate(`(healCompare(loadHealSlots().a, null) || {}).why || ''`)
+    check('the comparison refuses it and says no ruler would help',
+          /no ruler and no .*re-shoot can make this measurable/i.test(why), why.slice(0, 90))
+    check('the pressure-injury arm raises no page error', piErrors.length === 0, piErrors.join('; '))
+    await ctxPi.close()
+  }
+
+  /* The other half of the guard: the arm it DOES cover must be untouched. A refusal that
+     spread to foot ulcers would be a worse regression than the bug it fixes. */
+  {
+    const ctxD = await browser.newContext({ viewport: { width: 760, height: 1400 } })
+    const dp = await ctxD.newPage()
+    await dp.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+    await dp.evaluate(`['ack1','ack2'].forEach(i=>{const e=document.getElementById(i); if(e&&!e.checked) e.click()})`)
+    await dp.click('#enter').catch(() => {})
+    await dp.waitForFunction(
+      `!/Preparing/.test((document.getElementById('modelPill')||{}).textContent || '')`,
+      null, { timeout: 120000 }).catch(() => {})
+    await dp.evaluate(`(document.querySelector('[data-tab="findings"]')||{click(){}}).click()`)
+    const btn = await dp.$('button.sample[data-src="samples/heal_dfu_day0.jpg"]')
+    if (btn) {
+      await dp.evaluate('lastSeg = null; lastTissue = null')
+      await btn.click()
+      await dp.waitForFunction(`lastSeg !== null && typeof lastTissue !== 'undefined' && lastTissue !== null`,
+                               null, { timeout: 120000 }).catch(() => {})
+      await dp.evaluate(`pxPerCm = 20; showWound(lastSeg)`)
+      await dp.waitForTimeout(200)
+      const d = await dp.evaluate(`({
+        size: document.getElementById('sizeVal').textContent,
+        notice: !!document.getElementById('piSegGap') })`)
+      check('a foot ulcer is still measured in centimetres', /\d+(\.\d+)?\s*cm²/.test(d.size), d.size)
+      check('the foot-ulcer arm carries no not-covered notice', d.notice === false)
+      await dp.evaluate(`captureHealSlot('a')`)
+      await dp.waitForTimeout(250)
+      const st = await dp.evaluate(`(() => { const s = loadHealSlots().a; return s.area_state })()`)
+      check('a foot-ulcer capture is still recorded as measured', st === 'measured', st)
+    }
+    await ctxD.close()
   }
 
   /* The infected verdict, reached through the interface rather than by poking at internals.

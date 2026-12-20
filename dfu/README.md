@@ -14,9 +14,18 @@ foot ulcer; NPIAP stages a pressure injury. They are definitions of different th
 grade on a sacral sore is a category error rather than an approximation.
 
 `/pi/` is a redirect to `/dfu/?arm=pi`. One codebase and one set of models serve both arms: the
-segmentation model is 12 MB and identical for either wound type, so a second copy of the
+segmentation model is 12 MB and the same file is shipped to either arm, so a second copy of the
 application would mean two copies of the same models to version and deploy, and every fix landing
 twice or not at all.
+
+The same file is not the same as a model that works on both. The segmenter is FUSeg — diabetic
+foot ulcers only — and on a pressure injury it does not find the wound; it returns a mask of
+roughly the size it always returns, in the wrong place. Measured as a share of the frame against
+the card's own `mean_predicted_area_frac` of 2.3 %: `pi_sloughy` 0.4 %, `pi_granulating` 1.0 %,
+`pi_cavity` 1.7 %, against wounds filling a fifth of the photograph. Nothing in the size of those
+numbers gives it away, so no threshold on the mask can catch it. `seg/metrics.json` therefore
+records `applies_to_arm`, and the pressure-injury arm reports no area and refuses the healing
+comparison rather than printing a confident wrong number.
 
 
 A browser-based demonstrator for the Deep Learning Lab. A clinician photographs a
@@ -438,7 +447,7 @@ Reproduce the audit with `ml/audit_gradcam.py`.
 |---|---|---|---|
 | `model/` | whole-photo classifier (two heads) | 4.5 MB | severity AUC 0.93, infection AUC 0.81 |
 | `model-roi/` | wound-crop classifier (two heads) | 4.5 MB | severity AUC 0.96 / 92.5 %, infection AUC 0.83 / 81.5 % |
-| `seg/` | wound segmentation (MobileNetV2-UNet) | 12 MB | Dice 0.85 mean / 0.89 median, IoU 0.76, predicted centroid inside the true ulcer in 89 % of 190 held-out images |
+| `seg/` | wound segmentation (MobileNetV2-UNet) | 12 MB | **diabetic foot ulcers only** — Dice 0.85 mean / 0.89 median, IoU 0.76, predicted centroid inside the true ulcer in 89 % of 190 held-out images. No area is reported in the pressure-injury arm |
 
 All three are float16 TensorFlow.js models and run in the browser. Total first load is about 21 MB, cached
 thereafter, and a full pass (segment, crop, classify, Grad-CAM) takes 2.5–4 s in a software renderer. A phone

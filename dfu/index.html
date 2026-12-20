@@ -1127,6 +1127,8 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <button class="sample" data-dis="pi" data-src="samples/pi_sloughy.jpg" data-name="PI 1 (slough and eschar)"><img src="samples/pi_sloughy.jpg" alt="A pressure injury whose depth is obscured by slough and eschar"><span>1 · depth obscured <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_granulating.jpg" data-name="PI 2 (granulating)"><img src="samples/pi_granulating.jpg" alt="A full-thickness pressure injury with a granulating bed"><span>2 · granulating bed <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_cavity.jpg" data-name="PI 3 (cavity)"><img src="samples/pi_cavity.jpg" alt="A deep pressure injury cavity with necrotic edging"><span>3 · deep cavity <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day0.jpg" data-name="PI 4 (healing, first visit)"><img src="samples/heal_pi_day0.jpg" alt="Two sacral pressure injuries with dark eschar centres and a red rim, photographed beside a ruler"><span>4 · healing, first visit <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day42.jpg" data-name="PI 5 (healing, 6 weeks on)"><img src="samples/heal_pi_day42.jpg" alt="The same two injuries six weeks later, the eschar gone and both beds granulating"><span>5 · the same wounds, 6 weeks on <i>HTPN wound unit</i></span></button>
   </section>
 
   <!-- STEP 2: ANALYSE -->
@@ -1383,10 +1385,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            it and names the reason. A demo that only ever succeeds teaches a reader to expect
            success, which is the wrong lesson for a tool whose answer is often "not from this
            photograph". PROVENANCE.md records where the two images came from. -->
-      <p class="healtry"><b>Try it.</b> On <b>Findings</b>, samples <b>H</b> and <b>I</b> are
-        the same wound three weeks apart, from this wound unit. The outline model cannot
-        measure the later one, so the comparison refuses it and names the reason &mdash; what
-        you should expect whenever a photograph will not support a measurement.</p>
+      <p class="healtry" id="healTry"></p>
 
       <p style="margin-top:11px"><b>You get</b> the percentage the wound area has reduced,
         with the tissue mix alongside.</p>
@@ -2848,6 +2847,35 @@ function drawSegOverlay(seg, box){
     ctx.strokeRect(box.l, box.t, box.s, box.s); ctx.restore();
   }
 }
+/* ── does the segmentation model cover the wound type on screen? ────────────────────────
+   The weights are FUSeg: 787 photographs of diabetic foot ulcers and nothing else. On a
+   pressure injury the mask does not find the wound, it reproduces the training prior. Measured
+   on the app's own samples, as a share of the frame: pi_sloughy 0.4 %, pi_granulating 1.0 %,
+   pi_cavity 1.7 % - against the card's own mean_predicted_area_frac of 2.3 %, and against
+   wounds that fill a fifth of the photograph. pi_granulating is a sacral injury covering most
+   of the frame and comes back as a few scattered cells.
+
+   The existing segUnsure test could not catch this. It asks whether the mask is TINY - under
+   150 cells or under 0.3 % of the frame - and these masks are neither. They are the ordinary
+   size the model always returns; they are simply in the wrong place and a tenth of the wound.
+   Nothing about the number itself gives it away, so no threshold on the number can find it.
+   Only the wound type can, and that is known before inference runs.
+
+   So the arm is the test. It is read from the segmentation model's own card rather than
+   written here, for the same reason every other figure is: when a model trained on pressure
+   injuries is dropped in, the card changes and this follows. Unknown falls back to 'dfu',
+   which is what the shipped weights are. */
+function segArm(){
+  return (segMetrics && segMetrics.applies_to_arm) || 'dfu';
+}
+function segCovers(){ return DISEASE === segArm(); }
+/* One sentence, used everywhere the refusal has to be explained, so the wording cannot drift
+   between the wound panel, the healing cards and the comparison. */
+function segNotCoveredWhy(){
+  return `the outline model was trained only on ${DIS_NAME(segArm())} photographs, and does not `
+       + `find ${DIS_NAME(DISEASE)} wounds reliably`;
+}
+
 function showWound(seg){
   $('woundPanel').classList.toggle('hidden', !segModel);
   if (!segModel) return;
@@ -2858,16 +2886,27 @@ function showWound(seg){
     return;
   }
   const k = VIEW / SEG;
-  const areaCm2 = pxPerCm ? seg.sizePx * k * k / (pxPerCm * pxPerCm) : null;
-  const diamCm = pxPerCm ? seg.diamPx * k / pxPerCm : null;
+  /* An area is only as good as the outline it is measured from. Where the model does not cover
+     this wound type the outline is a fragment, so no figure in centimetres is offered: a number
+     with a caveat beside it is still a number, and it is the number that gets written down. */
+  const covers = segCovers();
+  const areaCm2 = (pxPerCm && covers) ? seg.sizePx * k * k / (pxPerCm * pxPerCm) : null;
+  const diamCm = (pxPerCm && covers) ? seg.diamPx * k / pxPerCm : null;
   // areaFrac counts the padded square, so divide by the share of it that is actually photograph
   const inFrame = seg.areaFrac / ((fit && fit.frac) || 1);
-  $('wArea').textContent = areaCm2 !== null ? `${areaCm2.toFixed(2)} cm² (${(inFrame*100).toFixed(1)} % of frame)` : `${(inFrame*100).toFixed(1)} % of frame`;
-  $('wDiam').textContent = diamCm !== null ? `${diamCm.toFixed(1)} cm` : `${seg.diamPx} px — set a scale for cm`;
+  $('wArea').textContent = areaCm2 !== null ? `${areaCm2.toFixed(2)} cm² (${(inFrame*100).toFixed(1)} % of frame)`
+    : covers ? `${(inFrame*100).toFixed(1)} % of frame` : 'not measurable here';
+  $('wDiam').textContent = diamCm !== null ? `${diamCm.toFixed(1)} cm`
+    : covers ? `${seg.diamPx} px — set a scale for cm` : '—';
   $('wConf').textContent = `${(seg.conf*100).toFixed(0)} %`;
   /* Centimetres or an invitation to make them. Never pixels, never a share of the frame: both
      describe the photograph rather than the wound, and change if the photographer steps back. */
-  if (areaCm2 !== null){
+  if (!covers){
+    $('sizeVal').className = 'sizeval unset';
+    $('sizeVal').textContent = 'This wound cannot be measured by outline';
+    $('sizeHint').textContent = `Not a scale problem, and setting one will not fix it: `
+      + `${segNotCoveredWhy()}. Measure it at the bedside and record that instead.`;
+  } else if (areaCm2 !== null){
     $('sizeVal').className = 'sizeval';
     $('sizeVal').textContent = `${areaCm2.toFixed(1)} cm\u00b2 \u00b7 ${diamCm.toFixed(1)} cm across`;
     $('sizeHint').textContent = 'Measured from the ruler scale you set on this photograph. Record it, and compare it with the next visit.';
@@ -2888,7 +2927,9 @@ function showWound(seg){
      under the 1.3 % median ulcer of the training set, small enough that "a fragment of the
      wound" is the likeliest explanation. */
   const tiny = (lastTissue && lastTissue.sparse) || inFrame < 0.003;
-  const unsure = seg.conf < 0.6 || tiny;
+  /* ...and the case no threshold on the mask can reach: the model does not cover this wound
+     type, so the mask is the usual size and still wrong. */
+  const unsure = seg.conf < 0.6 || tiny || !covers;
   if ($('segUnsure')) $('segUnsure').classList.toggle('hidden', !unsure);
   $('howMeasure').textContent = pxPerCm
     ? 'Area and longest dimension are in centimetres using the ruler scale you set on this photograph, and confidence is the segmentation model’s mean probability across the outlined pixels.'
@@ -4625,8 +4666,26 @@ function setDisease(d){
   /* Each tile declares the wound type it belongs to; a foot ulcer must not be offered to someone
      assessing a sacral sore, and vice versa. */
   document.querySelectorAll('.sample').forEach(b => b.classList.toggle('hidden', b.dataset.dis !== (pi ? 'pi' : 'dfu')));
+  /* The Healing tab's worked example is arm-specific, because the two arms fail differently and
+     a reader sent to samples that are hidden in their arm learns nothing. Foot ulcers refuse one
+     photograph that will not segment; pressure injuries refuse both, for a reason no photograph
+     can fix. */
+  if ($('healTry')) $('healTry').innerHTML = pi
+    ? '<b>Try it.</b> On <b>Findings</b>, samples <b>4</b> and <b>5</b> are the same two sacral '
+      + 'wounds six weeks apart, from this wound unit, and the eschar has gone. The comparison '
+      + 'still refuses, and it is worth reading why: the outline model was trained on foot '
+      + 'ulcers and does not find pressure injuries, so there is no area to compare and no ruler '
+      + 'that would help. Judge this pair by eye, and measure at the bedside.'
+    : '<b>Try it.</b> On <b>Findings</b>, samples <b>H</b> and <b>I</b> are the same wound three '
+      + 'weeks apart, from this wound unit. The outline model cannot measure the later one, so '
+      + 'the comparison refuses it and names the reason &mdash; what you should expect whenever '
+      + 'a photograph will not support a measurement.';
   $('sampleNote').innerHTML = pi
-    ? 'Three pressure injuries from the <b>HTPN wound unit</b>, de-identified before upload. Tap one to see how the app works: it outlines and measures the wound, and the stage is yours to enter because no pressure injury classifier has been trained yet.'
+    ? 'Five pressure injuries from the <b>HTPN wound unit</b>, de-identified before upload. '
+      + 'Tap one to see how the app works \u2014 and where it stops: the stage is yours to enter '
+      + 'because no pressure injury classifier has been trained yet, and no area is measured '
+      + 'because the outline model was trained on foot ulcers only. <b>4</b> and <b>5</b> are '
+      + 'the same two wounds six weeks apart, which is where that second limit is easiest to see.'
     : 'Please use the demo images provided to understand how the app works. Tap any one of them and it runs exactly as your own photograph would.';
   /* Switching wound type changes which model is even entitled to answer. If the active one is not,
      and a model for this wound type exists, select it \u2014 and say so, because a model changing
@@ -4658,6 +4717,21 @@ function showPiResults(){
      Silence here would look like the app had simply failed. */
   const mm = lastPred && lastPred.mismatch;
   if ($('piMismatch')) $('piMismatch').remove();
+  if ($('piSegGap')) $('piSegGap').remove();
+  /* The mismatch panel above only fires for a locally trained head, so with the shipped model
+     this arm said nothing at all about the outline - and the outline is the part that is wrong.
+     This notice does not depend on which classifier is loaded, because the defect does not. */
+  if (!segCovers()){
+    const g = document.createElement('div');
+    g.id = 'piSegGap'; g.className = 'need'; g.style.margin = '10px 0 0';
+    g.innerHTML = `<b>No area is measured for this wound.</b> The outline comes from a `
+      + `segmentation model trained on ${segMetrics && segMetrics.train_images
+            ? segMetrics.train_images + ' ' : ''}${DIS_NAME(segArm())} photographs and nothing `
+      + `else. On a ${DIS_NAME(DISEASE)} it does not find the wound: it returns a mask of about `
+      + `the size it always returns, in the wrong place. Measure this wound at the bedside. `
+      + `The tissue percentages describe whatever the outline enclosed, so read them the same way.`;
+    const host = $('results'); if (host) host.appendChild(g);
+  }
   if (mm){
     const el = document.createElement('div');
     el.id = 'piMismatch'; el.className = 'need';
@@ -4666,8 +4740,16 @@ function showPiResults(){
       + `<b>${active.name}</b> predicts ${active.classes.join(', ')}, which grades a `
       + `<b>${DIS_NAME(mm)}</b>. This image is a <b>${DIS_NAME(DISEASE)}</b>. Wagner and Texas grade `
       + `a diabetic foot ulcer; NPIAP stages a pressure injury \u2014 they describe different things, `
-      + `so no grade is shown rather than the wrong kind of grade. The outline, the measurement and `
-      + `the tissue percentages above are unaffected; they do not depend on the classifier. `
+      + `so no grade is shown rather than the wrong kind of grade. `
+      /* This used to end "the outline, the measurement and the tissue percentages above are
+         unaffected; they do not depend on the classifier". True of the classifier, and read as
+         a clearance for the outline, which is a separate model with its own limits - and on a
+         pressure injury those limits are the whole story. The grade and the outline are now
+         answered separately, because they fail for different reasons. */
+      + (segCovers()
+          ? `The outline and the tissue percentages above do not depend on the classifier and stand. `
+          : `The outline is a separate question and a worse one: ${segNotCoveredWhy()}, so no area `
+            + `is given and the tissue percentages describe only the fragment it outlined. `)
       + `Switch model under <b>Models on this device</b>, or train one on ${DIS_NAME(DISEASE)} images.`;
     const host = $('results'); if (host) host.appendChild(el);
   }
@@ -4724,7 +4806,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.49';
+const BUILD = '2026-12-20 \u00b7 v11.50';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6272,7 +6354,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 function captureHealSlot(which){
   if (!currentImg || !lastSeg) { toast('Analyse a photograph first'); return; }
   const k = VIEW / SEG;
-  const measured = !!pxPerCm && lastSeg.found && !(lastTissue && lastTissue.sparse);
+  const covers = segCovers();
+  const measured = covers && !!pxPerCm && lastSeg.found && !(lastTissue && lastTissue.sparse);
   const slots = loadHealSlots();
   slots[which] = {
     image: currentName || '',
@@ -6280,13 +6363,17 @@ function captureHealSlot(which){
     captured: new Date().toISOString(),
     found: !!lastSeg.found,
     px_per_cm: pxPerCm || null,
-    area_cm2: pxPerCm && lastSeg.found ? lastSeg.sizePx * k * k / (pxPerCm * pxPerCm) : null,
-    diam_cm:  pxPerCm && lastSeg.found ? lastSeg.diamPx * k / pxPerCm : null,
+    area_cm2: measured ? lastSeg.sizePx * k * k / (pxPerCm * pxPerCm) : null,
+    diam_cm:  measured ? lastSeg.diamPx * k / pxPerCm : null,
     area_frac: lastSeg.areaFrac ?? null,
     sparse: !!(lastTissue && lastTissue.sparse),
     tissue: (lastTissue && !lastTissue.sparse && lastTissue.frac) ? lastTissue.frac : null,
-    area_state: !lastSeg.found ? 'no_wound' : !pxPerCm ? 'no_scale'
+    /* The arm comes first: it is the reason that no ruler and no re-shoot can cure, so naming
+       a missing scale ahead of it would send the user to fetch a ruler for nothing. */
+    area_state: !covers ? 'untrained_arm'
+                : !lastSeg.found ? 'no_wound' : !pxPerCm ? 'no_scale'
                 : (lastTissue && lastTissue.sparse) ? 'sparse' : 'measured',
+    seg_arm: segArm(), arm: DISEASE,
     app_build: BUILD, model_sha: (segMetrics && segMetrics.weights_sha256) || ''
   };
   saveHealSlots(slots);
@@ -6301,6 +6388,20 @@ function captureHealSlot(which){
 
 /* The arithmetic, and every reason it may refuse to answer. Kept apart from the drawing so it
    can be read, and tested, on its own. */
+/* Why a capture cannot be measured, in one place, so the early warning and the paired refusal
+   cannot drift apart. An untrained arm is stated as the dead end it is: no ruler and no second
+   photograph will make it measurable, and a reader who is not told that will keep trying. */
+function reasonFor(s){
+  if (s.area_state === 'untrained_arm')
+    return `the outline model was trained only on ${DIS_NAME(s.seg_arm || 'dfu')} photographs `
+         + `and does not find ${DIS_NAME(s.arm || 'pi')} wounds reliably, so no ruler and no `
+         + `re-shoot can make this measurable`;
+  if (s.area_state === 'no_scale')
+    return 'no ruler scale was set on it, and one cannot be added later — re-photograph it with a ruler in the frame';
+  if (s.area_state === 'no_wound') return 'no wound was outlined in it';
+  return 'its outline was too small to measure reliably';
+}
+
 function healCompare(a, b){
   const bad = s => s.area_state !== 'measured';
   /* Warn about an unmeasurable capture AS SOON AS IT IS MADE, not once both are in. Saying it
@@ -6309,19 +6410,12 @@ function healCompare(a, b){
   const early = [a, b].filter(Boolean).filter(bad);
   if (early.length && (!a || !b))
     return { ok: false, why: 'That photograph cannot be measured: '
-      + (early[0].area_state === 'no_scale'
-          ? 'no ruler scale was set on it, and one cannot be added later — re-photograph it with a ruler in the frame'
-          : early[0].area_state === 'no_wound' ? 'no wound was outlined in it'
-          : 'its outline was too small to measure reliably') + '.' };
+      + reasonFor(early[0]) + '.' };
   if (!a || !b) return { ok: false, why: 'Capture both photographs.' };
   if (bad(a) || bad(b)){
-    const reason = s => s.area_state === 'no_scale'
-        ? 'no ruler scale was set on it'
-        : s.area_state === 'no_wound' ? 'no wound was outlined in it'
-        : 'its outline was too small to measure reliably';
     const parts = [];
-    if (bad(a)) parts.push('the earlier photograph — ' + reason(a));
-    if (bad(b)) parts.push('the later photograph — ' + reason(b));
+    if (bad(a)) parts.push('the earlier photograph — ' + reasonFor(a));
+    if (bad(b)) parts.push('the later photograph — ' + reasonFor(b));
     return { ok: false, why: 'Area cannot be compared: ' + parts.join('; ') + '.',
              fatal: bad(a) && a.area_state === 'no_scale' || bad(b) && b.area_state === 'no_scale' };
   }
@@ -6346,7 +6440,9 @@ function renderHealing(){
     const warn = s && s.area_state !== 'measured';
     const state = !s ? '' : s.area_state === 'measured' ? 'measured'
       : s.area_state === 'no_scale' ? 'no ruler scale — area not comparable'
-      : s.area_state === 'no_wound' ? 'no wound outlined' : 'outline too small to measure';
+      : s.area_state === 'no_wound' ? 'no wound outlined'
+      : s.area_state === 'untrained_arm' ? 'outline model does not cover this wound type'
+      : 'outline too small to measure';
     return `<div class="healcard${warn ? ' warn' : ''}">
       <div class="healhd">${label}</div>
       ${s ? `<div class="healname">${s.image}</div>

@@ -101,9 +101,72 @@ injury arm. They are not study data and carry no expert mask, so nothing measure
 belongs in a results table.
 
 Note that publishing an image in this public repository is a different act from analysing
-it inside the hospital: anyone on the internet can fetch these three files, and a file that
+it inside the hospital: anyone on the internet can fetch these files, and a file that
 has been published cannot be recalled. That is why the de-identification above was done and
 recorded, and why a fourth image should not be added here without the same treatment.
+
+## Pressure-injury healing pair — HTPN wound unit
+
+| File | Appearance |
+|---|---|
+| `heal_pi_day0.jpg` | two sacral pressure injuries, both beds covered in dark eschar inside a red rim |
+| `heal_pi_day42.jpg` | the same two injuries six weeks later, eschar gone, both beds granulating |
+
+Source: wound unit, Hospital Tengku Permaisuri Norashikin, Kajang. The same patient on two
+visits forty-two days apart (the interval is in the filenames; the actual dates are not, and
+were destroyed).
+
+**Released for publication by** Dr Naim, as custodian of these images, on 20 December 2026.
+
+**These arrived already redacted, and the redaction was not sufficient.** Both printed cards
+carry a patient-name field that someone had covered by hand before the images reached this
+project. On `heal_pi_day0.jpg` the ascenders of the handwriting stood clear above the patch
+and the date field leaked past its own; on `heal_pi_day42.jpg` a stroke of the name survived
+beside the box. Patching over another patch leaves the result only as good as the patch
+underneath, so neither was extended. The entire card below the graduations is destroyed
+instead — on the first that is *Name, First name*, *SV No. / Date of birth*, *Date* and
+*wound localization*, on the second *Patient Name* and *Date* — together with the dressing
+branding and the printed strapline.
+
+**Both carried a burnt-in date and time to the second** (`2025/11/27 16:29:18` and
+`2026/01/08 10:52:43`). A timestamp is identifying: with a ward's dressing record it pins
+the episode to one patient. Both are destroyed.
+
+**Both are cropped** to remove the clinician's gloved hands, the soiled bed linen and the
+perineal anatomy beyond the wound margin. The sacrum is an intimate site and the frame is
+reduced to the wound and the skin around it.
+
+The card is located photometrically rather than by a fixed rectangle, because it is tilted
+in both frames; `docs/make-healing-pair.py` carries the method, every rectangle destroyed,
+and what each one held. EXIF metadata absent (verified — the uploads carried none and Pillow
+writes none). The originals are held offline by the custodian and are deliberately not in
+this repository.
+
+**The same exception to the no-ruler rule** applies as for the foot-ulcer pair, and for the
+same reason: the graduations are kept so a scale can be set, and the label band is destroyed.
+The fill is the card's own white rather than black, because the tissue rule reads very dark
+pixels as necrosis.
+
+**Neither image can be measured, and that is why they are here.** This pair is not a
+demonstration of a healing measurement. It is the demonstration of a refusal, and of a
+different one from the foot-ulcer pair above. There the later photograph would not segment
+and the tissue map came back `sparse`. Here both photographs segment perfectly happily and
+the result is still worthless: the segmentation model is FUSeg, 787 diabetic foot ulcers and
+nothing else, and on a pressure injury it returns a mask of roughly the size it always
+returns, in the wrong place. Measured as a share of the frame against `seg/metrics.json`'s
+own `mean_predicted_area_frac` of 2.3 %: `pi_sloughy.jpg` 0.4 %, `pi_granulating.jpg` 1.0 %,
+`pi_cavity.jpg` 1.7 %, this pair 3.7 % and 2.3 % — against wounds that fill a fifth of the
+photograph. `pi_granulating.jpg` is a sacral injury covering most of its frame and comes back
+as a few scattered cells.
+
+Nothing in the size of those numbers gives the failure away, which is why no threshold could
+catch it and why the app now refuses by wound type instead: `seg/metrics.json` records
+`applies_to_arm: "dfu"`, `captureHealSlot()` records `area_state: 'untrained_arm'`, and the
+comparison refuses the pair and says that no ruler and no re-shoot will help.
+
+**Read this pair by eye.** The clinical change between the two photographs is real and
+obvious — full-thickness eschar in November, granulating beds in January — and the app can
+describe none of it numerically. That is the lesson the pair is here to teach.
 
 ## Images previously shipped here and removed
 

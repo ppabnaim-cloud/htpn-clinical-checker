@@ -1438,7 +1438,126 @@ const main = async () => {
   check('the healing screen carries no context form',
         await pg5.evaluate(`!document.getElementById('healCtx') && !document.getElementById('healDress')
                             && !document.getElementById('healA1c') && !document.getElementById('healFactors')`))
+  /* ── D2. the demo pair button ───────────────────────────────────────────────
+
+     The tab used to be empty until the reader did six steps across two tabs, and the one
+     thing it had to teach - that the app refuses a measurement it cannot stand behind, and
+     says why - was behind all six. The button does those steps.
+
+     What matters here is not that the button works but that it does the REAL steps. Three
+     ways it could lie, each checked below:
+
+       - it could skip the scale, and then the refusal would read "no ruler scale", which
+         blames the photographer for something that is the model's fault. Both slots must
+         carry a px_per_cm.
+       - it could date both captures today, and then the comparison would refuse because the
+         later photograph is not after the earlier one - again a reason that has nothing to
+         do with the images. The dates must differ, in the right order.
+       - it could read the ruler in the photograph's own pixels and forget that the measurement
+         arithmetic works in the viewer's. That is a clean factor of 12.8 on this sample, and
+         it prints 3.6 cm² for a wound the length of a shin without looking absurd to anyone
+         who has not measured it. The area must land in a band read off the ruler. */
+  const demoTiles = await pg5.evaluate(`[...document.querySelectorAll('.sample[data-scale]')]
+    .map(b => ({ dis: b.dataset.dis, src: b.dataset.src, n: b.dataset.scale.split(',').map(Number) }))`)
+  check('four healing samples carry a ruler scale, two per arm',
+        demoTiles.length === 4
+          && demoTiles.filter(t => t.dis === 'dfu').length === 2
+          && demoTiles.filter(t => t.dis === 'pi').length === 2,
+        `${demoTiles.length} tiles`)
+  check('every stored ruler scale is five finite numbers with a positive length',
+        demoTiles.every(t => t.n.length === 5 && t.n.every(Number.isFinite) && t.n[4] > 0),
+        JSON.stringify(demoTiles.map(t => t.n)))
+
+  check('the healing screen offers the demo pair button',
+        await pg5.evaluate(`!!document.getElementById('healDemo')`))
+  check('the try-it paragraph points at the button rather than at Findings',
+        /Load the demo pair/i.test(healText) && !/Try it\.\s*On\s*Findings/i.test(healText),
+        healText.slice(0, 160).replace(/\s+/g, ' '))
+
+  await pg5.click('#healDemo')
+  await pg5.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 180000 })
+  await pg5.waitForTimeout(600)
+  const demo = await pg5.evaluate(`(() => {
+    const s = loadHealSlots()
+    return { a: s.a || null, b: s.b || null,
+             v: healCompare(s.a || null, s.b || null),
+             note: (document.getElementById('healDemoNote') || {}).textContent || '',
+             screen: (document.getElementById('tab-healing') || {}).innerText || '' }
+  })()`)
+  check('the demo pair fills both slots',
+        !!(demo.a && demo.b), JSON.stringify({ a: !!demo.a, b: !!demo.b }))
+  check('the demo set a real scale on both photographs',
+        !!(demo.a && demo.b && demo.a.px_per_cm > 0 && demo.b.px_per_cm > 0),
+        JSON.stringify({ a: demo.a && demo.a.px_per_cm, b: demo.b && demo.b.px_per_cm }))
+  check('the demo dates the earlier photograph before the later one',
+        !!(demo.a && demo.b && demo.a.photo_date < demo.b.photo_date),
+        JSON.stringify({ a: demo.a && demo.a.photo_date, b: demo.b && demo.b.photo_date }))
+  check('the demo spaces the pair by the interval in the filenames (21 days)',
+        !!(demo.a && demo.b
+           && Math.round((Date.parse(demo.b.photo_date) - Date.parse(demo.a.photo_date)) / 86400000) === 21),
+        JSON.stringify({ a: demo.a && demo.a.photo_date, b: demo.b && demo.b.photo_date }))
+  check('the demo measures the first photograph',
+        !!(demo.a && demo.a.area_state === 'measured' && demo.a.area_cm2 > 0),
+        JSON.stringify({ state: demo.a && demo.a.area_state, area: demo.a && demo.a.area_cm2 }))
+  /* The band, read off the photograph's own ruler: the bed runs about 19 cm along the shin and
+     a few centimetres across, so anything from 20 to 80 cm² is an outline doing its job and
+     anything outside it is the scale, not the model. The fit-factor slip lands at ~590. */
+  check('the measured area is the size the ruler says it is (20\u201380 cm\u00b2)',
+        !!(demo.a && demo.a.area_cm2 >= 20 && demo.a.area_cm2 <= 80),
+        String(demo.a && demo.a.area_cm2))
+  /* Name the reason, not just the photograph: "the later photograph must be dated after the
+     earlier one" also mentions a later photograph, and would let a dating bug pass here. */
+  check('the demo refuses the later photograph for the outline, not for a missing ruler',
+        demo.b && demo.b.area_state === 'sparse' && demo.b.area_cm2 === null
+          && !demo.v.ok && /later photograph/i.test(demo.v.why)
+          && /outline was too small to measure/i.test(demo.v.why)
+          && !/ruler scale/i.test(demo.v.why) && !/dated after/i.test(demo.v.why),
+        JSON.stringify({ state: demo.b && demo.b.area_state, why: demo.v.why }))
+  check('the demo says on screen that it ran the whole flow',
+        /whole flow/i.test(demo.note), demo.note.slice(0, 120))
+  check('the button is usable again after the demo',
+        await pg5.evaluate(`!document.getElementById('healDemo').disabled`))
   await ctx5.close()
+
+  /* The same button on the pressure-injury arm, where the honest answer is that nothing can
+     be measured at all. If this ever starts printing an area, the arm guard has gone. */
+  const ctx6 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
+  const pg6 = await ctx6.newPage()
+  await pg6.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
+  await pg6.waitForTimeout(1800)
+  try {
+    if (await pg6.isVisible('#ack1')) { await pg6.check('#ack1'); await pg6.check('#ack2') }
+    if (await pg6.isVisible('#enter')) {
+      await pg6.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pg6.click('#enter')
+    }
+  } catch {}
+  await pg6.waitForTimeout(1200)
+  await pg6.click('#tabHealing')
+  await pg6.waitForTimeout(700)
+  await pg6.click('#healDemo')
+  await pg6.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 180000 })
+  await pg6.waitForTimeout(600)
+  const demoPi = await pg6.evaluate(`(() => {
+    const s = loadHealSlots()
+    return { a: s.a || null, b: s.b || null, v: healCompare(s.a || null, s.b || null) }
+  })()`)
+  check('the pressure-injury demo fills both slots',
+        !!(demoPi.a && demoPi.b))
+  check('the pressure-injury demo measures neither photograph',
+        !!(demoPi.a && demoPi.b
+           && demoPi.a.area_state === 'untrained_arm' && demoPi.b.area_state === 'untrained_arm'
+           && demoPi.a.area_cm2 === null && demoPi.b.area_cm2 === null),
+        JSON.stringify({ a: demoPi.a && demoPi.a.area_state, b: demoPi.b && demoPi.b.area_state,
+                         aArea: demoPi.a && demoPi.a.area_cm2, bArea: demoPi.b && demoPi.b.area_cm2 }))
+  check('the pressure-injury demo blames the arm, not the ruler or the photograph',
+        !demoPi.v.ok && /trained only on diabetic foot ulcer/i.test(demoPi.v.why)
+          && !/ruler scale/i.test(demoPi.v.why),
+        demoPi.v.why && demoPi.v.why.slice(0, 160))
+  check('the pressure-injury demo still dates the pair in order',
+        !!(demoPi.a && demoPi.b && demoPi.a.photo_date < demoPi.b.photo_date),
+        JSON.stringify({ a: demoPi.a && demoPi.a.photo_date, b: demoPi.b && demoPi.b.photo_date }))
+  await ctx6.close()
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
   const served = await (await fetch(APP)).text()

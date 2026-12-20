@@ -1122,13 +1122,13 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <button class="sample" data-dis="dfu" data-src="samples/plantar_granulating_ulcers.jpg" data-name="Sample E"><img src="samples/plantar_granulating_ulcers.jpg" alt="Two granulating ulcers on the sole of the forefoot, with callused margins"><span>E · plantar, two granulating</span></button>
         <button class="sample" data-dis="dfu" data-src="samples/landscape_offcentre.jpg" data-name="Sample F (landscape)"><img src="samples/landscape_offcentre.jpg" alt="Sample C off-centre in a 4:3 landscape frame"><span>F · landscape, off-centre</span></button>
         <button class="sample" data-dis="dfu" data-src="samples/portrait_phone.jpg" data-name="Sample G (portrait)"><img src="samples/portrait_phone.jpg" alt="Sample B in a 9:16 portrait phone frame"><span>G · portrait, phone shape</span></button>
-        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day0.jpg" data-name="Sample H (healing, first visit)"><img src="samples/heal_dfu_day0.jpg" alt="A long lower-leg ulcer with a sloughy bed, photographed beside a ruler"><span>H · healing, first visit <i>HTPN wound unit</i></span></button>
-        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day21.jpg" data-name="Sample I (healing, 3 weeks on)"><img src="samples/heal_dfu_day21.jpg" alt="The same ulcer three weeks later, the bed now red and granulating"><span>I · the same wound, 3 weeks on <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day0.jpg" data-scale="527,280,911,280,9" data-name="Sample H (healing, first visit)"><img src="samples/heal_dfu_day0.jpg" alt="A long lower-leg ulcer with a sloughy bed, photographed beside a ruler"><span>H · healing, first visit <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day21.jpg" data-scale="431,806,1255,787,17" data-name="Sample I (healing, 3 weeks on)"><img src="samples/heal_dfu_day21.jpg" alt="The same ulcer three weeks later, the bed now red and granulating"><span>I · the same wound, 3 weeks on <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_sloughy.jpg" data-name="PI 1 (slough and eschar)"><img src="samples/pi_sloughy.jpg" alt="A pressure injury whose depth is obscured by slough and eschar"><span>1 · depth obscured <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_granulating.jpg" data-name="PI 2 (granulating)"><img src="samples/pi_granulating.jpg" alt="A full-thickness pressure injury with a granulating bed"><span>2 · granulating bed <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_cavity.jpg" data-name="PI 3 (cavity)"><img src="samples/pi_cavity.jpg" alt="A deep pressure injury cavity with necrotic edging"><span>3 · deep cavity <i>HTPN wound unit</i></span></button>
-        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day0.jpg" data-name="PI 4 (healing, first visit)"><img src="samples/heal_pi_day0.jpg" alt="Two sacral pressure injuries with dark eschar centres and a red rim, photographed beside a ruler"><span>4 · healing, first visit <i>HTPN wound unit</i></span></button>
-        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day42.jpg" data-name="PI 5 (healing, 6 weeks on)"><img src="samples/heal_pi_day42.jpg" alt="The same two injuries six weeks later, the eschar gone and both beds granulating"><span>5 · the same wounds, 6 weeks on <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day0.jpg" data-scale="89,70,692,120,14" data-name="PI 4 (healing, first visit)"><img src="samples/heal_pi_day0.jpg" alt="Two sacral pressure injuries with dark eschar centres and a red rim, photographed beside a ruler"><span>4 · healing, first visit <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day42.jpg" data-scale="63,89,767,111,8" data-name="PI 5 (healing, 6 weeks on)"><img src="samples/heal_pi_day42.jpg" alt="The same two injuries six weeks later, the eschar gone and both beds granulating"><span>5 · the same wounds, 6 weeks on <i>HTPN wound unit</i></span></button>
   </section>
 
   <!-- STEP 2: ANALYSE -->
@@ -1409,8 +1409,13 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
          comparison would be a second record of a patient with no study using it. Clear stays,
          because starting a fresh pair is the one thing still needed. -->
     <div class="row" style="margin-top:12px">
+      <!-- The "Try it" paragraph above used to send the reader to Findings to do six steps
+           across two tabs before anything appeared here, and the tab itself stayed empty.
+           This does those steps. -->
+      <button class="btn btn-sm" id="healDemo">Load the demo pair</button>
       <button class="btn btn-ghost btn-sm" id="healClear">Clear both</button>
     </div>
+    <p class="healtry" id="healDemoNote"></p>
   </section>
 </div>
 
@@ -2631,7 +2636,11 @@ function useImage(img, name){
   renderAssessJourney();
   $('results').classList.add('hidden'); $('woundPanel').classList.add('hidden'); $('decide').classList.add('hidden'); $('status').classList.remove('hidden');
   $('analyse').scrollIntoView({behavior:'smooth', block:'start'});
-  if (backbone) runInference(); else $('statusText').textContent = 'Loading models…';
+  /* The promise is returned, not awaited: every existing caller ignores it and behaves as
+     before, while the Healing tab's demo loader can wait for one photograph to finish before
+     it starts the next. */
+  if (backbone) return runInference();
+  $('statusText').textContent = 'Loading models…';
 }
 async function fileToImage(file, name){
   /* Phones store portrait shots rotated with an EXIF orientation tag. Drawing such a file to a
@@ -4671,15 +4680,17 @@ function setDisease(d){
      photograph that will not segment; pressure injuries refuse both, for a reason no photograph
      can fix. */
   if ($('healTry')) $('healTry').innerHTML = pi
-    ? '<b>Try it.</b> On <b>Findings</b>, samples <b>4</b> and <b>5</b> are the same two sacral '
-      + 'wounds six weeks apart, from this wound unit, and the eschar has gone. The comparison '
-      + 'still refuses, and it is worth reading why: the outline model was trained on foot '
-      + 'ulcers and does not find pressure injuries, so there is no area to compare and no ruler '
-      + 'that would help. Judge this pair by eye, and measure at the bedside.'
-    : '<b>Try it.</b> On <b>Findings</b>, samples <b>H</b> and <b>I</b> are the same wound three '
-      + 'weeks apart, from this wound unit. The outline model cannot measure the later one, so '
-      + 'the comparison refuses it and names the reason &mdash; what you should expect whenever '
-      + 'a photograph will not support a measurement.';
+    ? '<b>Try it.</b> <b>Load the demo pair</b>, below, runs all three steps against samples '
+      + '<b>4</b> and <b>5</b>: the same two sacral wounds six weeks apart, from this wound '
+      + 'unit, and the eschar has gone. The comparison still refuses, and it is worth reading '
+      + 'why: the outline model was trained on foot ulcers and does not find pressure injuries, '
+      + 'so there is no area to compare and no ruler that would help. Judge this pair by eye, '
+      + 'and measure at the bedside.'
+    : '<b>Try it.</b> <b>Load the demo pair</b>, below, runs all three steps against samples '
+      + '<b>H</b> and <b>I</b>: the same wound three weeks apart, from this wound unit, each '
+      + 'given the scale printed on its own ruler. The outline model cannot measure the later '
+      + 'one, so the comparison refuses it and names the reason &mdash; what you should expect '
+      + 'whenever a photograph will not support a measurement.';
   $('sampleNote').innerHTML = pi
     ? 'Five pressure injuries from the <b>HTPN wound unit</b>, de-identified before upload. '
       + 'Tap one to see how the app works \u2014 and where it stops: the stage is yours to enter '
@@ -4806,7 +4817,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.51';
+const BUILD = '2026-12-20 \u00b7 v11.52';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6344,6 +6355,93 @@ const HEAL_SLOT_KEY = 'wv_healing_slots_v1';
    repeatability coefficient. */
 const HEAL_NOISE_PCT = 20;
 
+/* ── the demo pair, loaded the way a clinician would load it ─────────────────────────────
+   Six steps across two tabs: analyse one photograph, set its scale by tapping the ruler's two
+   ends, capture it, then the same again. This does exactly those steps against the two samples
+   for the arm in view. It calls the same useImage(), the same captureHealSlot() and the same
+   arithmetic, so what appears here is what a reader would have got by hand, including the
+   refusal - which is the point of the pair.
+
+   The scale is not invented and not hardcoded as a number. Each sample tile carries
+   data-scale="x1,y1,x2,y2,cm": two points on that photograph's own printed ruler, in the
+   photograph's own pixels, and the distance between them in centimetres. They were read off
+   the graduations and checked by drawing them back onto the image. Setting a scale by tapping
+   two ruler ends is what the user does, so storing two points rather than a px/cm figure keeps
+   the stored fact in the same form as the gesture - and a wrong one can be seen, by drawing it,
+   rather than only recomputed.
+
+   fit.scale maps the photograph's own pixels onto the viewer, and pxPerCm is in viewer pixels,
+   which is the space the measurement arithmetic uses. Hence the multiply. */
+function demoScalePxPerCm(spec){
+  const n = String(spec || '').split(',').map(Number);
+  if (n.length !== 5 || n.some(v => !isFinite(v)) || n[4] <= 0) return null;
+  const srcPxPerCm = Math.hypot(n[2] - n[0], n[3] - n[1]) / n[4];
+  return (fit && fit.scale) ? srcPxPerCm * fit.scale : null;
+}
+
+async function loadHealDemo(){
+  const btn = $('healDemo'); if (!btn || btn.disabled) return;
+  const tiles = Array.from(document.querySelectorAll('.sample[data-scale]'))
+    .filter(b => b.dataset.dis === DISEASE);
+  const note = $('healDemoNote');
+  if (tiles.length < 2){
+    if (note) note.textContent = 'There is no demo pair for this wound type.';
+    return;
+  }
+  btn.disabled = true; const label = btn.textContent;
+  try {
+    for (let i = 0; i < 2; i++){
+      const b = tiles[i], slot = i ? 'b' : 'a';
+      btn.textContent = `Loading ${i + 1} of 2…`;
+      if (note) note.textContent = `Analysing ${b.dataset.name}…`;
+      await new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => rej(new Error('could not load ' + b.dataset.src));
+        img.src = b.dataset.src;
+      }).then(img => useImage(img, b.dataset.name));
+      /* useImage returns the inference it started, and the line above awaits it, so lastSeg
+         and lastTissue belong to THIS photograph before the scale is set and it is captured. */
+      const px = demoScalePxPerCm(b.dataset.scale);
+      if (px){ pxPerCm = px; $('scaleBtn').textContent = 'Reset scale'; showWound(lastSeg); }
+      captureHealSlot(slot);
+      /* captureHealSlot dates a capture today, which for both slots would make the interval
+         zero and refuse the comparison for a reason that has nothing to do with the images.
+         The real interval is in the filenames - day0 against day21 or day42 - so the pair is
+         dated backwards from today: the earlier photograph that many days ago, the later one
+         today. Backwards from today rather than the true dates of care, which are the dates
+         destroyed during de-identification and do not belong in a demo. */
+      const o = loadHealSlots();
+      if (o[slot]){
+        o[slot].photo_date = isoDaysAgo(i === 0 ? demoInterval(tiles) : 0);
+        saveHealSlots(o);
+      }
+    }
+    bumpUse('heal.demo');
+    renderHealing();
+    if (note) note.innerHTML = '<b>That is the whole flow.</b> Both photographs were analysed, '
+      + 'each given the scale printed on its own ruler, and captured as the earlier and later '
+      + 'image. What is above is what you would have got by hand, and the second photograph is '
+      + 'now the one in <b>Analysis</b>.';
+  } catch(e){
+    if (note) note.textContent = 'The demo pair could not be loaded: ' + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+/* The dates. The samples are named by their interval, so the pair is dated backwards from
+   today rather than given fixed dates that would age. */
+function demoInterval(tiles){
+  const d = tiles.map(b => parseInt((b.dataset.src.match(/day(\d+)/) || [])[1], 10))
+                 .filter(isFinite);
+  return (d.length === 2 && d[1] > d[0]) ? d[1] - d[0] : 21;
+}
+const isoDaysAgo = n => {
+  const d = new Date(); d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+};
+
 const loadHealSlots = () => { try { return JSON.parse(localStorage.getItem(HEAL_SLOT_KEY) || '{}'); } catch(e){ return {}; } };
 const saveHealSlots = o => { try { localStorage.setItem(HEAL_SLOT_KEY, JSON.stringify(o)); } catch(e){} };
 
@@ -6506,6 +6604,7 @@ function renderHealing(){
   }
 }
 
+$('healDemo') && ($('healDemo').onclick = loadHealDemo);
 $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs?')) return;
   const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o); renderHealing();

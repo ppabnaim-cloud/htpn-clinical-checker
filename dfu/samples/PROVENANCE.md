@@ -177,6 +177,37 @@ comparison refuses the pair and says that no ruler and no re-shoot will help.
 obvious — full-thickness eschar in November, granulating beds in January — and the app can
 describe none of it numerically. That is the lesson the pair is here to teach.
 
+## The ruler scales stored on the four healing samples
+
+The Healing tab's **Load the demo pair** button sets each photograph's scale the way a
+clinician sets it, by two points on the printed ruler, rather than by a px/cm number
+nobody can check. Those two points are stored on the sample tile in `dfu/index.html` as
+`data-scale="x1,y1,x2,y2,cm"`, in the photograph's own pixels:
+
+| file | points | graduations | cm | px/cm (source) |
+|---|---|---|---|---|
+| `heal_dfu_day0.jpg` | (527,280) → (911,280) | 0 → 9 | 9 | 42.67 |
+| `heal_dfu_day21.jpg` | (431,806) → (1255,787) | 1 → 18 | 17 | 48.48 |
+| `heal_pi_day0.jpg` | (89,70) → (692,120) | 1 cm tick → 15 cm tick | 14 | 43.22 |
+| `heal_pi_day42.jpg` | (63,89) → (767,111) | 5 → 13 | 8 | 88.04 |
+
+**How they were read, and how they were checked.** A first attempt measured the tick pitch
+by autocorrelation and returned implausible figures (210 and 250 px/cm); it was abandoned.
+Each pair above was instead read off two named graduations by eye, then **drawn back onto
+the photograph and inspected at both endpoints** to confirm the line lands on the
+graduations it claims. A stored scale that is wrong can therefore be seen, by drawing it,
+and not only recomputed.
+
+`pxPerCm` in the app is in viewer pixels, not source pixels, so the loader multiplies by
+`fit.scale`. Dropping that multiply is a clean factor of 12.8 on `heal_dfu_day0.jpg`: it
+prints 3.6 cm² for a wound the length of a shin, which is wrong but not obviously absurd.
+`docs/release-check.mjs` therefore asserts the measured area falls in 20–80 cm², a band
+read off the ruler rather than off the model.
+
+**These scales are for the demonstration only.** The images are redacted, and the redaction
+costs about 15 % of the measured area (above), so no figure the demo prints — 45.9 cm² on
+the first foot-ulcer photograph as this is written — belongs in a results table.
+
 ## Images previously shipped here and removed
 
 Three files — `mild_plantar_ulcer.jpg`, `severe_infected_ulcer.jpg`, `deep_heel_ulcer.jpg` —

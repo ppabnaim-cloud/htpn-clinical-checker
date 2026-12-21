@@ -1951,6 +1951,84 @@ const main = async () => {
           && document.getElementById('measBtn').disabled === true`))
   await ctxM.close()
 
+  /* ── D9. the refusal has to carry its own remedy ────────────────────────────────────────
+
+     Dr Naim came back twice saying he could not set a scale and would not accept "outline too
+     small to measure". He was right, and the diagnosis was not what it looked like: the scale
+     WAS set (13.58 px/cm) and the hand-measure button WAS enabled. Both live on the Analysis
+     tab, while the refusal is shown on the Healing tab, and nothing on that screen said the
+     remedy existed or where it was. A feature nobody can reach from the place that refuses them
+     is not a feature.
+
+     So the button is on the slot now, the refusal names it, and finishing the measurement
+     captures back into the slot that asked for it rather than making the clinician walk back
+     and press Replace.
+
+     The check that earns its place is the last pair. Once one slot is measured by hand the
+     other must be too, or the comparison is across two instruments -- so the button has to
+     appear on a slot the model measured perfectly well, and must NOT appear where there is no
+     scale, because a hand measurement needs one just as much. */
+  const ctxH = await browser.newContext({ viewport: { width: 900, height: 1500 } })
+  const pgH = await ctxH.newPage()
+  const hErrs = []
+  pgH.on('pageerror', e => hErrs.push(String(e).slice(0, 140)))
+  await pgH.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pgH.waitForTimeout(1800)
+  try {
+    if (await pgH.isVisible('#ack1')) { await pgH.check('#ack1'); await pgH.check('#ack2') }
+    if (await pgH.isVisible('#enter')) {
+      await pgH.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pgH.click('#enter')
+    }
+  } catch {}
+  await pgH.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
+                            null, { timeout: 120000 })
+  await pgH.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
+  await pgH.waitForTimeout(300)
+  await pgH.evaluate(`loadHealDemo()`)
+  await pgH.waitForTimeout(14000)
+
+  check('the slot the outline model refused offers a hand measurement',
+        await pgH.evaluate(`!!document.querySelector('#healSlotB [data-heal-hand]')`))
+  check('the refusal names that remedy instead of only refusing',
+        /Measure it by hand/.test(await pgH.evaluate(`document.getElementById('healVerdict').innerText`)))
+
+  await pgH.click('#healSlotB [data-heal-hand]')
+  await pgH.waitForTimeout(700)
+  const armed = await pgH.evaluate(`({
+    tab: [...document.querySelectorAll('[id^=tab-]')].filter(e => !e.classList.contains('hidden')).map(e => e.id).join(','),
+    measuring, handForSlot })`)
+  check('tapping it opens the photograph and arms the measurement in one step',
+        armed.tab === 'tab-findings' && armed.measuring === 1 && armed.handForSlot === 'b',
+        JSON.stringify(armed))
+
+  const tapH = async (x1, y1, x2, y2) => {
+    await pgH.evaluate(`document.getElementById('viewer').scrollIntoView({ block: 'center' })`)
+    await pgH.waitForTimeout(250)
+    const r = await pgH.evaluate(`(() => { const b = document.getElementById('viewer').getBoundingClientRect()
+      return { x: b.left, y: b.top, w: b.width, h: b.height } })()`)
+    const X = u => r.x + u / 448 * r.w, Y = u => r.y + u / 448 * r.h
+    await pgH.mouse.click(X(x1), Y(y1)); await pgH.waitForTimeout(150)
+    await pgH.mouse.click(X(x2), Y(y2)); await pgH.waitForTimeout(300)
+  }
+  await tapH(100, 207, 335, 207); await tapH(215, 180, 215, 235)
+  await pgH.waitForTimeout(1200)
+  const done = await pgH.evaluate(`(() => { const s = loadHealSlots()
+    return { tab: [...document.querySelectorAll('[id^=tab-]')].filter(e => !e.classList.contains('hidden')).map(e => e.id).join(','),
+             handForSlot, src: s.b && s.b.area_source, area: s.b && s.b.area_cm2 && +s.b.area_cm2.toFixed(2) } })()`)
+  check('finishing the measurement captures it into the slot that asked, with no second press',
+        done.src === 'manual' && done.area > 20 && done.tab === 'tab-healing' && done.handForSlot === null,
+        JSON.stringify(done))
+
+  check('a slot the model measured well is still offered to the clinician',
+        await pgH.evaluate(`!!document.querySelector('#healSlotA [data-heal-hand]')`))
+  const noScale = await pgH.evaluate(`(() => { const o = loadHealSlots()
+    o.a.px_per_cm = null; o.a.area_state = 'no_scale'; o.a.area_cm2 = null; saveHealSlots(o); renderHealing()
+    return !document.querySelector('#healSlotA [data-heal-hand]') })()`)
+  check('but a slot with no scale is not, because a hand measurement needs one too', noScale)
+  check('no page error while reaching the remedy', hErrs.length === 0, hErrs.join(' | '))
+  await ctxH.close()
+
   /* ── D6. the measured area must not depend on which browser opened the page ──────────────
 
      Dr Naim's screen read 22.93 cm² and granulation 60 / slough 30 / necrosis 4 where this

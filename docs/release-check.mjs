@@ -72,6 +72,7 @@ const GROUPS = [
   ['piarm',      'the demo pair on the pressure-injury arm, which must measure nothing'],
   ['oneslot',    'filling one healing slot at a time'],
   ['byhand',     'measuring the wound by hand'],
+  ['slotscale',  'setting a scale and measuring on the healing slot itself'],
   ['resample',   'the pinned resampling: measured area, classification, tissue'],
   ['source',     'the comment-stripped source scan (advisory, never fails the run)'],
 ]
@@ -1491,21 +1492,26 @@ const main = async () => {
   await pg5.click('#tabHealing')
   await pg5.waitForTimeout(700)
   const healText = await pg5.evaluate(`(() => (document.getElementById('tab-healing') || {}).innerText || '')()`)
-  check('the healing screen points at the demo pair and says the later one cannot be measured',
-        /samples?\s*<?b?>?\s*H/i.test(healText) && /cannot\s+measure\s+the\s+later/i.test(healText),
-        healText.slice(0, 120).replace(/\s+/g, ' '))
-  check('the healing screen says a photograph cannot be given a scale afterwards',
-        /cannot be given a scale afterwards/.test(healText),
-        healText.slice(0, 110).replace(/\s+/g, ' '))
-  /* The claim that replaced it has to be the WEAKER one, or the fix is cosmetic: what a
-     photograph needs is something of known length, and a ruler is one convenient instance. */
-  check('the healing screen asks for a known length rather than for a ruler',
-        /nothing of known length in the frame cannot\s+be measured/i.test(healText.replace(/\s+/g, ' '))
-          || /nothing of known length in the frame cannot be measured/i.test(healText.replace(/\s+/g, ' ')),
-        healText.slice(0, 200).replace(/\s+/g, ' '))
+  /* The worked-example paragraph was removed at Dr Naim's request, so the check that asserted
+     it went with it rather than being weakened into something that would pass either way.
+
+     The scale claim had to change too, and in the direction that matters: the screen used to
+     say a photograph "cannot be given a scale afterwards", which stopped being true the moment
+     the scale control appeared on the slot. What is still irreversible is the frame itself --
+     nothing of known length in it, nothing to measure against, ever. A check that let the old
+     sentence survive would be asserting a falsehood. */
+  const healFlat = healText.replace(/\s+/g, ' ')
+  check('the healing screen no longer claims a scale cannot be set afterwards',
+        !/cannot be given a scale afterwards/i.test(healFlat), healFlat.slice(0, 160))
+  check('it says instead that the scale can be set here, on the slot',
+        /scale can be set afterwards, here on the slot/i.test(healFlat), healFlat.slice(0, 220))
+  check('and that this only works if something of known length is in the frame',
+        /only\s+if something of known length is in the frame/i.test(healFlat), healFlat.slice(0, 260))
+  check('a frame with nothing in it to measure against still has to be retaken',
+        /cannot be measured at all, and must be taken again/i.test(healFlat), healFlat.slice(0, 300))
   check('the healing screen still names a ruler as the easy option, not the only one',
-        /ruler is the easiest thing to include, but it is not the only one/i
-          .test(healText.replace(/\s+/g, ' ')))
+        /A ruler is easiest, but any object whose true length you know will do/i.test(healFlat),
+        healFlat.slice(0, 200))
   check('the healing screen nowhere requires a ruler',
         !/without a ruler cannot be measured/i.test(healText)
           && !/set the scale with the ruler/i.test(healText),
@@ -2032,6 +2038,94 @@ const main = async () => {
   await ctxM.close()
   } // end: byhand
 
+
+  if (want('slotscale')) {
+  /* ── D9. the scale and the measurement live on the slot ─────────────────────────────────
+
+     v11.61 put the remedy on the slot but reached it by jumping to the Findings tab and arming
+     the tool there. Dr Naim rejected that twice, and reverting it put the dead end back. The
+     controls are now on the slot itself, working on its own 448 px view, which is the same
+     coordinate space px_per_cm was always expressed in -- so none of the measurement maths
+     changed, only where the tapping happens.
+
+     The check that earns its place is the scale-afterwards one. The screen now tells the
+     clinician a scale can be set later; that is only true because the outline's pixel COUNT is
+     kept at capture, and if anyone drops size_px the sentence silently becomes a lie while
+     every other check still passes. */
+  const ctxS = await browser.newContext({ viewport: { width: 900, height: 1700 } })
+  const pgS = await ctxS.newPage()
+  const sErrs = []
+  pgS.on('pageerror', e => sErrs.push(String(e).slice(0, 140)))
+  await pgS.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pgS.waitForTimeout(1800)
+  try {
+    if (await pgS.isVisible('#ack1')) { await pgS.check('#ack1'); await pgS.check('#ack2') }
+    if (await pgS.isVisible('#enter')) {
+      await pgS.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pgS.click('#enter')
+    }
+  } catch {}
+  await pgS.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
+                            null, { timeout: 120000 })
+  await pgS.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
+  await pgS.waitForTimeout(400)
+
+  check('the slots are named for the dressing, not for which is earlier',
+        await pgS.evaluate(`[...document.querySelectorAll('.healhd')].map(e => e.textContent.trim()).join('/')`)
+          === 'Pre-dressing image/Post-dressing image')
+  /* Inside the card its thumbnail read as a photograph already supplied. */
+  check('an empty slot offers its demo below the card, not inside it',
+        await pgS.evaluate(`!document.querySelector('.healcard .healoffer')
+                            && !!document.querySelector('#healSlotA > .healoffer')`))
+
+  await pgS.evaluate(`loadHealDemo()`)
+  await pgS.waitForTimeout(14000)
+  check('every captured slot carries its own view and its own tools',
+        await pgS.evaluate(`document.querySelectorAll('[data-heal-view]').length === 2
+                            && document.querySelectorAll('[data-heal-scale]').length === 2`))
+
+  const tapS = async (w, x1, y1, x2, y2) => {
+    const sel = `[data-heal-view="${w}"]`
+    await pgS.evaluate(`document.querySelector('${sel}').scrollIntoView({ block: 'center' })`)
+    await pgS.waitForTimeout(200)
+    const r = await pgS.evaluate(`(() => { const b = document.querySelector('${sel}').getBoundingClientRect()
+      return { x: b.left, y: b.top, w: b.width, h: b.height } })()`)
+    const X = u => r.x + u / 448 * r.w, Y = u => r.y + u / 448 * r.h
+    await pgS.mouse.click(X(x1), Y(y1)); await pgS.waitForTimeout(160)
+    await pgS.mouse.click(X(x2), Y(y2)); await pgS.waitForTimeout(350)
+  }
+  await pgS.click('[data-heal-measure="b"]'); await pgS.waitForTimeout(300)
+  check('arming the measurement does not move the clinician to another tab',
+        await pgS.evaluate(`[...document.querySelectorAll('[id^=tab-]')]
+          .filter(e => !e.classList.contains('hidden')).map(e => e.id).join(',')`) === 'tab-healing')
+  await tapS('b', 100, 207, 335, 207); await tapS('b', 215, 180, 215, 235)
+  const measured = await pgS.evaluate(`(() => { const s = loadHealSlots().b
+    return { src: s.area_source, area: s.area_cm2 && +s.area_cm2.toFixed(2), state: s.area_state,
+             tab: [...document.querySelectorAll('[id^=tab-]')].filter(e => !e.classList.contains('hidden')).map(e => e.id).join(',') } })()`)
+  check('a slot the outline model refused can be measured where it is shown',
+        measured.src === 'manual' && measured.area > 20 && measured.state === 'measured'
+          && measured.tab === 'tab-healing', JSON.stringify(measured))
+
+  /* Strip the scale off the earlier slot but keep its pixel count, which is exactly the state
+     a photograph captured without a ruler lands in. */
+  const after = await pgS.evaluate(`(() => { const o = loadHealSlots()
+    o.a.px_per_cm = null; o.a.area_cm2 = null; o.a.area_state = 'no_scale'; o.a.area_source = 'model'
+    saveHealSlots(o); renderHealing()
+    return { sizePx: o.a.size_px, cleared: o.a.area_cm2 } })()`)
+  check('the outline pixel count survives capture, so a later scale has something to work on',
+        after.sizePx > 0, JSON.stringify(after))
+  await pgS.evaluate(`document.querySelector('[data-heal-cm="a"]').value = '9'`)
+  await pgS.click('[data-heal-scale="a"]'); await pgS.waitForTimeout(250)
+  await tapS('a', 132, 140, 228, 140)
+  const rescued = await pgS.evaluate(`(() => { const s = loadHealSlots().a
+    return { px: s.px_per_cm && +s.px_per_cm.toFixed(2), area: s.area_cm2 && +s.area_cm2.toFixed(2),
+             state: s.area_state } })()`)
+  check('setting the scale afterwards really does produce an area, as the screen promises',
+        rescued.px > 0 && rescued.area > 0 && rescued.state === 'measured', JSON.stringify(rescued))
+  check('no page error while measuring on the slot', sErrs.length === 0, sErrs.join(' | '))
+  await ctxS.close()
+
+  } // end: slotscale
 
   /* ── D6. the measured area must not depend on which browser opened the page ──────────────
 

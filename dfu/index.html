@@ -417,6 +417,11 @@ ol.guide b{color:var(--navy)}
 .healtis{font-size:11px;color:var(--faint);font-family:var(--mono);margin-bottom:8px}
 .healempty{font-size:12.5px;color:var(--faint);margin:10px 0}
 .healshot{width:100%;height:120px;object-fit:cover;border-radius:8px;display:block;margin:0 0 8px;background:var(--slate-soft)}
+.healcanvas{width:100%;height:auto;display:block;border-radius:6px;cursor:crosshair;touch-action:none}
+.healtools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.healtools .btn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.healcm{width:62px;padding:3px 5px;font-size:12px;border:1px solid var(--line);border-radius:5px}
+.healtoolhint{font-size:11.5px;color:var(--muted);margin-bottom:6px}
 .healoffer{display:block;width:100%;text-align:left;padding:8px;margin:0 0 10px;cursor:pointer;
   background:transparent;border:1px dashed var(--line);border-radius:9px;font:inherit}
 .healoffer:hover{border-color:var(--teal);background:var(--slate-soft)}
@@ -1394,18 +1399,14 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       </ol>
 
       <!-- Its own line, because it is not explanation: it is the one mistake on this screen
-           that cannot be undone. No image is kept, so a photograph captured without a scale
-           can never be given one. -->
-      <p class="healwarn">&#9888; A photograph with nothing of known length in the frame cannot
-        be measured, and cannot be given a scale afterwards. A ruler is the easiest thing to
-        include, but it is not the only one.</p>
-
-      <!-- A worked example the reader can run. It is deliberately a pair the app cannot
-           finish: the later photograph defeats the outline model, so the comparison refuses
-           it and names the reason. A demo that only ever succeeds teaches a reader to expect
-           success, which is the wrong lesson for a tool whose answer is often "not from this
-           photograph". PROVENANCE.md records where the two images came from. -->
-      <p class="healtry" id="healTry"></p>
+           that cannot be undone. The scale itself can be set here, on the slot, at any time -
+           what cannot be repaired is a frame with nothing in it to measure against. That is
+           decided when the shutter is pressed, and no later. -->
+      <p class="healwarn">&#9888; Photograph the wound with something of known length beside it.
+        A ruler is easiest, but any object whose true length you know will do, so long as it
+        lies level with the wound. The scale can be set afterwards, here on the slot - but only
+        if something of known length is in the frame to set it against. If nothing is, the
+        photograph cannot be measured at all, and must be taken again.</p>
 
       <p style="margin-top:11px"><b>You get</b> the percentage the wound area has reduced,
         with the tissue mix alongside.</p>
@@ -4794,22 +4795,6 @@ function setDisease(d){
   /* Each tile declares the wound type it belongs to; a foot ulcer must not be offered to someone
      assessing a sacral sore, and vice versa. */
   document.querySelectorAll('.sample').forEach(b => b.classList.toggle('hidden', b.dataset.dis !== (pi ? 'pi' : 'dfu')));
-  /* The Healing tab's worked example is arm-specific, because the two arms fail differently and
-     a reader sent to samples that are hidden in their arm learns nothing. Foot ulcers refuse one
-     photograph that will not segment; pressure injuries refuse both, for a reason no photograph
-     can fix. */
-  if ($('healTry')) $('healTry').innerHTML = pi
-    ? '<b>Try it.</b> <b>Load the demo pair</b>, below, runs all three steps against samples '
-      + '<b>4</b> and <b>5</b>: the same two sacral wounds six weeks apart, from this wound '
-      + 'unit, and the eschar has gone. The comparison still refuses, and it is worth reading '
-      + 'why: the outline model was trained on foot ulcers and does not find pressure injuries, '
-      + 'so there is no area to compare and no ruler that would help. Judge this pair by eye, '
-      + 'and measure at the bedside.'
-    : '<b>Try it.</b> <b>Load the demo pair</b>, below, runs all three steps against samples '
-      + '<b>H</b> and <b>I</b>: the same wound three weeks apart, from this wound unit, each '
-      + 'given the scale printed on its own ruler. The outline model cannot measure the later '
-      + 'one, so the comparison refuses it and names the reason &mdash; what you should expect '
-      + 'whenever a photograph will not support a measurement.';
   $('sampleNote').innerHTML = pi
     ? 'Five pressure injuries from the <b>HTPN wound unit</b>, de-identified before upload. '
       + 'Tap one to see how the app works \u2014 and where it stops: the stage is yours to enter '
@@ -4936,7 +4921,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-21 \u00b7 v11.62';
+const BUILD = '2026-12-21 \u00b7 v11.63';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6700,6 +6685,15 @@ const today = () => new Date().toISOString().slice(0, 10);
    visible: capture today, come back in three weeks, and the slot shows its measurement with a
    placeholder where the photograph was. The screen says that will happen before it happens. */
 const healThumbs = { a: null, b: null };
+/* The whole 448 letterbox, not just the thumbnail, so the slot can be measured where it is
+   shown. Viewer coordinates are what px_per_cm is already expressed in, so keeping the view at
+   exactly 448 means every number the Findings tab computes applies here unchanged.
+
+   Memory only, like the thumbnail: nothing is written to the device, and a slot captured before
+   the page was last closed loses its view and says so. ~800 KB a slot. */
+const healViews = { a: null, b: null };
+let healPick = null;   // { which, pts } while a scale is being set on a slot
+let healMeas = null;   // { which, stage, pts, lenPx } while a slot is being measured
 const HEAL_THUMB_PX = 160;
 
 /* Drawn from the viewer canvas rather than from the source file, so the slot shows the frame
@@ -6711,6 +6705,88 @@ const HEAL_THUMB_PX = 160;
    The thumbnail therefore keeps the photograph's own aspect ratio, and the CSS crops it to the
    card. JPEG at 0.72: this never reaches storage or a network and only has to be recognisable
    at 120 px tall. */
+function healViewOf(){
+  try {
+    const src = $('imgCanvas');
+    if (!src) return null;
+    const c = document.createElement('canvas');
+    c.width = c.height = VIEW;
+    c.getContext('2d').drawImage(src, 0, 0);
+    return c;
+  } catch(e){ return null; }
+}
+/* Redraw a slot's view and whatever is being tapped out on it. The base is re-blitted every
+   time rather than stroked over, so a cancelled or restarted measurement leaves no ghost. */
+function drawHealSlot(which){
+  const c = document.querySelector(`[data-heal-view="${which}"]`), base = healViews[which];
+  if (!c || !base) return;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, VIEW, VIEW);
+  x.drawImage(base, 0, 0);
+  const dot = (p, col) => { x.fillStyle = col; x.beginPath(); x.arc(p[0], p[1], 5, 0, 7); x.fill(); };
+  const line = (p, q, col) => { x.strokeStyle = col; x.lineWidth = 3; x.beginPath();
+                                x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); };
+  if (healPick && healPick.which === which){
+    healPick.pts.forEach(p => dot(p, '#f59e0b'));
+    if (healPick.pts.length === 2) line(healPick.pts[0], healPick.pts[1], '#f59e0b');
+  }
+  if (healMeas && healMeas.which === which){
+    if (healMeas.len) line(healMeas.len[0], healMeas.len[1], '#0ea5e9');
+    healMeas.pts.forEach(p => dot(p, '#0ea5e9'));
+    if (healMeas.pts.length === 2) line(healMeas.pts[0], healMeas.pts[1], '#0ea5e9');
+  }
+}
+/* A tap anywhere on a slot's view, in viewer coordinates - the same 448 space px_per_cm is
+   expressed in, so no conversion is needed anywhere below. */
+function healSlotTap(which, e){
+  const act = (healPick && healPick.which === which) ? 'scale'
+            : (healMeas && healMeas.which === which) ? 'meas' : null;
+  if (!act) return;
+  const c = e.currentTarget, r = c.getBoundingClientRect();
+  const pt = [(e.clientX - r.left) / r.width * VIEW, (e.clientY - r.top) / r.height * VIEW];
+  const slots = loadHealSlots(), s = slots[which];
+  if (!s) return;
+
+  if (act === 'scale'){
+    healPick.pts.push(pt); drawHealSlot(which);
+    if (healPick.pts.length < 2) return;
+    const d = Math.hypot(healPick.pts[0][0] - healPick.pts[1][0], healPick.pts[0][1] - healPick.pts[1][1]);
+    const cm = parseFloat((document.querySelector(`[data-heal-cm="${which}"]`) || {}).value) || 0;
+    if (d < 5 || !(cm > 0)){
+      toast(d < 5 ? 'Those points are too close together' : 'Type the true length in centimetres first');
+      healPick.pts = []; drawHealSlot(which); return;
+    }
+    s.px_per_cm = d / cm; s.scale_cm = cm;
+    /* A scale set now can still produce an area, because the outline's pixel count was kept
+       when the photograph was captured. This is the whole point of storing it: a slot that
+       said "no ruler scale" is no longer beyond help. */
+    if (s.area_source !== 'manual' && s.size_px){
+      const k = VIEW / SEG;
+      s.area_cm2 = s.size_px * k * k / (s.px_per_cm * s.px_per_cm);
+      s.diam_cm = s.diam_px ? s.diam_px * k / s.px_per_cm : null;
+      if (s.area_state === 'no_scale') s.area_state = 'measured';
+    }
+    healPick = null; saveHealSlots(slots); renderHealing();
+    toast(`Scale set: ${s.px_per_cm.toFixed(1)} px/cm`);
+    return;
+  }
+
+  healMeas.pts.push(pt); drawHealSlot(which);
+  if (healMeas.pts.length < 2) return;
+  const d = Math.hypot(healMeas.pts[0][0] - healMeas.pts[1][0], healMeas.pts[0][1] - healMeas.pts[1][1]);
+  if (d < 5){ toast('Those points are too close together'); healMeas.pts = []; drawHealSlot(which); return; }
+  if (healMeas.stage === 1){
+    healMeas.lenPx = d; healMeas.len = healMeas.pts.slice();
+    healMeas.stage = 2; healMeas.pts = [];
+    renderHealing(); toast('Now tap across the widest point, at a right angle');
+    return;
+  }
+  const lenCm = healMeas.lenPx / s.px_per_cm, widCm = d / s.px_per_cm;
+  s.area_source = 'manual'; s.area_state = 'measured';
+  s.len_cm = lenCm; s.wid_cm = widCm; s.area_cm2 = lenCm * widCm; s.diam_cm = lenCm;
+  healMeas = null; saveHealSlots(slots); renderHealing();
+  toast(`Measured: ${(lenCm * widCm).toFixed(2)} cm\u00b2`);
+}
 function healThumbOf(){
   try {
     const src = $('imgCanvas');
@@ -6733,6 +6809,7 @@ function captureHealSlot(which){
   const byHand = !!(manualMeas && manualMeas.areaCm2 && pxPerCm);
   const measured = covers && !!pxPerCm && lastSeg.found && !(lastTissue && lastTissue.sparse);
   const slots = loadHealSlots();
+  healViews[which] = healViewOf();
   slots[which] = {
     image: currentName || '',
     /* The date belongs to the PHOTOGRAPH, not to the slot.
@@ -6755,6 +6832,12 @@ function captureHealSlot(which){
        and a percentage reduction across the pair would measure the change of instrument as
        much as the change in the wound. */
     area_source: byHand ? 'manual' : 'model',
+    /* The outline's size in SEG pixels, kept so that setting a scale afterwards can still
+       produce an area. Without it a slot captured with no scale was measurable only by
+       photographing the wound again, which is not a thing anyone can do retrospectively.
+       It is a pixel count, not pixels: nothing about the photograph can be recovered from it. */
+    size_px: lastSeg.found ? lastSeg.sizePx : null,
+    diam_px: lastSeg.found ? lastSeg.diamPx : null,
     len_cm: byHand ? manualMeas.lenCm : null,
     wid_cm: byHand ? manualMeas.widCm : null,
     area_cm2: byHand ? manualMeas.areaCm2
@@ -6874,6 +6957,34 @@ function renderHealing(){
     </button>`;
   };
 
+  /* The scale and the measurement, on the slot, on this tab. They used to live only on the
+     Findings tab, and v11.61 tried to bridge that by jumping the clinician over there and
+     arming the tool for them. Being thrown to another tab mid-task is not a remedy, so the
+     controls are here instead, working on the slot's own 448 px view.
+
+     Deliberately a copy of the Findings logic rather than a refactor of it. That tab works and
+     Dr Naim asked for it to be left alone; sharing the code would have meant changing it. */
+  const toolsHtml = (s, which) => {
+    const picking = healPick && healPick.which === which;
+    const meas = healMeas && healMeas.which === which;
+    const hint = picking
+        ? (healPick.pts.length ? 'Now tap the other end of it' : 'Tap one end of the known length')
+      : meas
+        ? (healMeas.stage === 2 ? 'Now tap across the widest point, at a right angle'
+                                : 'Tap the two ends of the greatest length')
+      : s.px_per_cm ? `scale set \u00b7 ${s.px_per_cm.toFixed(1)} px/cm`
+                    : 'no scale yet \u2014 set one to get an area';
+    return `<div class="healtools">
+      <button class="btn btn-sm${picking ? ' on' : ''}" data-heal-scale="${which}">${
+        picking ? 'Cancel' : s.px_per_cm ? 'Reset scale' : 'Set scale'}</button>
+      <input class="healcm" type="number" min="0.1" step="0.1" value="${
+        (s.scale_cm || 1)}" data-heal-cm="${which}" aria-label="true length in centimetres"> cm
+      <button class="btn btn-sm${meas ? ' on' : ''}" data-heal-measure="${which}"${
+        s.px_per_cm ? '' : ' disabled'}>${meas ? 'Cancel' : 'Measure length \u00d7 width'}</button>
+    </div>
+    <div class="healtoolhint">${hint}</div>`;
+  };
+
   const slotHtml = (s, which, label) => {
     const warn = s && s.area_state !== 'measured';
     const state = !s ? '' : s.area_state === 'measured'
@@ -6886,7 +6997,10 @@ function renderHealing(){
       : 'outline too small to measure';
     return `<div class="healcard${warn ? ' warn' : ''}">
       <div class="healhd">${label}</div>
-      ${s ? `${healThumbs[which]
+      ${s ? `${healViews[which]
+          ? `<canvas class="healshot healcanvas" data-heal-view="${which}" width="${VIEW}" height="${VIEW}"
+                     title="Tap here when setting a scale or measuring"></canvas>`
+        : healThumbs[which]
           ? `<img class="healshot" src="${healThumbs[which]}" alt="The photograph captured as the ${label.toLowerCase()}">`
           : `<div class="healgone">This photograph is not kept.<br>Figures below were measured from it.</div>`}
         <div class="healname">${s.image}</div>
@@ -6894,15 +7008,22 @@ function renderHealing(){
           <input type="date" value="${s.photo_date}" data-heal-date="${which}"></div>
         <div class="healnum">${s.area_cm2 !== null ? s.area_cm2.toFixed(2) + ' cm²' : '—'}</div>
         <div class="healstate">${state}</div>
-        ${s.tissue ? `<div class="healtis">granulation ${Math.round(s.tissue.gran*100)} % ·
-             slough ${Math.round(s.tissue.slough*100)} % · necrosis ${Math.round(s.tissue.necro*100)} %</div>` : ''}`
-      : `<div class="healempty">Nothing captured yet.</div>${offerHtml(which)}`}
+        ${s.tissue ? `<div class="healtis">granulation ${Math.round(s.tissue.gran*100)} %${
+             s.area_cm2 ? ` (${(s.area_cm2 * s.tissue.gran).toFixed(1)} cm²)` : ''} ·
+             slough ${Math.round(s.tissue.slough*100)} %${
+             s.area_cm2 ? ` (${(s.area_cm2 * s.tissue.slough).toFixed(1)} cm²)` : ''} ·
+             necrosis ${Math.round(s.tissue.necro*100)} %</div>` : ''}
+        ${healViews[which] ? toolsHtml(s, which) : ''}`
+      : `<div class="healempty">Nothing captured yet.</div>`}
       <button class="btn btn-ghost btn-sm" data-heal-cap="${which}">
         ${s ? 'Replace with the photograph now in Analysis' : 'Use the photograph now in Analysis'}</button>
     </div>`;
   };
-  $('healSlotA').innerHTML = slotHtml(a, 'a', 'Earlier photograph');
-  $('healSlotB').innerHTML = slotHtml(b, 'b', 'Later photograph');
+  /* The demo offer sits BELOW the card, not inside it. Inside, its thumbnail read as a
+     photograph the clinician had already put there - "looks like user already upload the
+     image" - which is the one thing an empty slot must not look like. */
+  $('healSlotA').innerHTML = slotHtml(a, 'a', 'Pre-dressing image') + (a ? '' : offerHtml('a'));
+  $('healSlotB').innerHTML = slotHtml(b, 'b', 'Post-dressing image') + (b ? '' : offerHtml('b'));
 
   const r = healCompare(a, b);
   const v = $('healVerdict');
@@ -6921,13 +7042,41 @@ function renderHealing(){
            That is the signal to re-examine the wound, not a prediction about it.</p>`
         : `<p class="small">The four-week benchmark is not applied to an interval of ${r.days} day${r.days===1?'':'s'};
            it is a four-week figure and a shorter or longer gap cannot be read against it.</p>`;
+    /* Proportions cannot measure healing: a wound that halves with the same mix of tissue
+       shows no change at all in them. Multiplied by the area they can, and that is the figure
+       worth reading - slough falling from 11.6 to 0.9 cm² is debridement, where slough
+       "unchanged at 9 %" says nothing either way. Both are shown, percentages second. */
+    const cm2 = (s, k) => (s.area_cm2 && s.tissue) ? s.area_cm2 * s.tissue[k] : null;
+    const band = k => {
+      const x = cm2(a, k), y = cm2(b, k);
+      if (x === null || y === null) return null;
+      const d = y - x;
+      return `${x.toFixed(1)} → ${y.toFixed(1)} cm² (${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)})`;
+    };
+    const g = band('gran'), sl = band('slough');
     const t = (a.tissue && b.tissue)
-      ? `<p class="small"><b>Tissue in the bed</b>, as description only — these are proportions of the
-         bed, so they do not measure healing. Granulation ${Math.round(a.tissue.gran*100)} →
-         ${Math.round(b.tissue.gran*100)} %, slough ${Math.round(a.tissue.slough*100)} →
-         ${Math.round(b.tissue.slough*100)} %, necrosis ${Math.round(a.tissue.necro*100)} →
-         ${Math.round(b.tissue.necro*100)} %. The slough figure is the weakest the tissue model
-         produces and should not be quoted on its own.</p>` : '';
+      ? `<p class="small"><b>Granulation and slough, as areas.</b> ${
+           g && sl ? `Granulation ${g}, slough ${sl}.`
+                   : 'Areas need a scale on both photographs.'}
+         These are the figures that move with the wound; the percentages below are proportions of
+         the bed, so a wound that halves with the same mix shows no change in them at all.
+         Granulation ${Math.round(a.tissue.gran*100)} → ${Math.round(b.tissue.gran*100)} %,
+         slough ${Math.round(a.tissue.slough*100)} → ${Math.round(b.tissue.slough*100)} %,
+         necrosis ${Math.round(a.tissue.necro*100)} → ${Math.round(b.tissue.necro*100)} %.
+         The slough figure is the weakest the tissue model produces and should not be quoted on
+         its own.</p>`
+      /* Silence here would read as "no change in the tissue", which is not what it means. The
+         proportions come from the OUTLINE, not from the area, so measuring the wound by hand
+         does not supply them: where the outline failed there is nothing to take a proportion
+         of, and multiplying a hand-measured area by a 23-pixel outline's mix would be an
+         invented number wearing two decimal places. */
+      : `<p class="small"><b>No granulation or slough comparison.</b> ${
+           !a.tissue && !b.tissue ? 'Neither photograph has a tissue reading'
+           : !a.tissue ? 'The pre-dressing image has no tissue reading'
+                       : 'The post-dressing image has no tissue reading'}, because the outline
+         model did not find enough wound in it to take proportions from. Measuring the area by hand does not supply them: the proportions come from the
+         outline, not from the measurement, so there is nothing here to multiply. Judge the bed
+         by eye for this pair.</p>`;
     v.innerHTML = `<div class="healout ${r.noise ? 'flat' : r.par >= 0 ? 'good' : 'bad'}">
         ${head}
         <div class="healsub">${r.a.toFixed(2)} cm² → ${r.b.toFixed(2)} cm² over ${r.days} day${r.days===1?'':'s'}</div>
@@ -6939,9 +7088,24 @@ function renderHealing(){
   }
 
 
-  $('healSlotA').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo]').forEach(wire);
-  $('healSlotB').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo]').forEach(wire);
+  const SEL = '[data-heal-cap],[data-heal-date],[data-heal-demo],[data-heal-scale],[data-heal-measure],[data-heal-view]';
+  $('healSlotA').querySelectorAll(SEL).forEach(wire);
+  $('healSlotB').querySelectorAll(SEL).forEach(wire);
+  ['a', 'b'].forEach(drawHealSlot);
   function wire(n){
+    if (n.dataset.healView) n.addEventListener('pointerdown', e => healSlotTap(n.dataset.healView, e));
+    if (n.dataset.healScale) n.onclick = () => {
+      const w = n.dataset.healScale;
+      healMeas = null;
+      healPick = (healPick && healPick.which === w) ? null : { which: w, pts: [] };
+      renderHealing();
+    };
+    if (n.dataset.healMeasure) n.onclick = () => {
+      const w = n.dataset.healMeasure;
+      healPick = null;
+      healMeas = (healMeas && healMeas.which === w) ? null : { which: w, stage: 1, pts: [], lenPx: 0, len: null };
+      renderHealing();
+    };
     if (n.dataset.healDemo) n.onclick = () => loadHealDemoOne(n.dataset.healDemo);
     if (n.dataset.healCap) n.onclick = () => captureHealSlot(n.dataset.healCap);
     if (n.dataset.healDate) n.onchange = () => {
@@ -6956,6 +7120,7 @@ $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs?')) return;
   const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o);
   healThumbs.a = healThumbs.b = null;
+  healViews.a = healViews.b = null; healPick = null; healMeas = null;
   renderHealing();
 });
 

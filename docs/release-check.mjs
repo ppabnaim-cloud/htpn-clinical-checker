@@ -2071,6 +2071,59 @@ const main = async () => {
   check('three runs give the identical classification, not merely a similar one',
         new Set(rDet).size === 1, JSON.stringify(rDet))
 
+  /* ── D8. the viewer canvas, because the tissue percentages are read off it ───────────────
+
+     tissueMap() does getImageData on $('imgCanvas') and counts granulation, slough and necrosis
+     from those pixels, so the 448 px letterbox draw was a clinical input wearing the clothes of a
+     display draw. On the demo photograph that is a 3.57x reduction, and it too was handed to the
+     browser.
+
+     Pinning it moved granulation 31.56 -> 31.93 and necrosis 3.98 -> 3.76 on this machine, which
+     is small because Chrome's reduction was already close to an average. The size of the change
+     here is not the point; its absence on another device is.
+
+     The check that earns its place is the letterbox one. The pinned path ends in putImageData,
+     which ignores the transform and writes raw pixels at an offset, so an off-by-one there would
+     shift the photograph inside the frame while every number above it still looked plausible --
+     and every coordinate the app maps through fit, the hand measurement included, would be wrong
+     by that much. */
+  check('the viewer canvas reduces through the pinned filter too',
+        rSrc.includes('viewResample = drawReducedRect(ctx, img, 0, 0, w, h, ox, oy, dw, dh)')
+        && !rSrc.includes('\n  ctx.drawImage(img, 0, 0, w, h, ox, oy, dw, dh);'))
+  check('the tissue percentages are still counted off that same canvas',
+        rSrc.includes("$('imgCanvas').getContext('2d').getImageData(0, 0, VIEW, VIEW)"))
+
+  const rView = await pgR.evaluate(`(async () => {
+    const i = new Image(); i.src = 'samples/heal_dfu_day0.jpg?v=1'; await i.decode()
+    await useImage(i, 'Sample H (healing, day 0)'); await new Promise(r => setTimeout(r, 900))
+    const d = document.getElementById('imgCanvas').getContext('2d').getImageData(0, 0, 448, 448).data
+    let first = -1, last = -1
+    for (let y = 0; y < 448; y++){
+      let lit = false
+      for (let x = 0; x < 448 && !lit; x++){ const o = (y * 448 + x) * 4
+        if (d[o] > 8 || d[o+1] > 8 || d[o+2] > 8) lit = true }
+      if (lit){ if (first < 0) first = y; last = y }
+    }
+    return { path: viewResample, first, last,
+             fit: { ox: fit.ox, oy: fit.oy, dw: fit.dw, dh: fit.dh } } })()`)
+  check('the viewer reduction really ran as a box average',
+        rView.path === 'box', String(rView.path))
+  check('the photograph still starts exactly at the top of the letterbox',
+        rView.first === rView.fit.oy, `first row ${rView.first}, fit.oy ${rView.fit.oy}`)
+  check('and still ends exactly at its bottom, so fit maps coordinates unchanged',
+        rView.last === rView.fit.oy + rView.fit.dh - 1,
+        `last row ${rView.last}, expected ${rView.fit.oy + rView.fit.dh - 1}`)
+
+  const rTis = await pgR.evaluate(`(async () => { const out = []
+    for (let n = 0; n < 3; n++){
+      const i = new Image(); i.src = 'samples/heal_dfu_day0.jpg?t=' + n; await i.decode()
+      await useImage(i, 'Sample H (healing, day 0)'); await new Promise(r => setTimeout(r, 850))
+      const f = lastTissue.frac
+      out.push([+f.gran.toFixed(6), +f.slough.toFixed(6), +f.necro.toFixed(6)]) }
+    return out })()`)
+  check('three runs give the identical tissue percentages',
+        new Set(rTis.map(JSON.stringify)).size === 1, JSON.stringify(rTis))
+
   check('no page error during the resampling checks', rErrs.length === 0, rErrs.join(' | '))
   await ctxR.close()
 

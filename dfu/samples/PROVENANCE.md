@@ -266,6 +266,49 @@ nothing to average. Sample I's ROI is such a case — 110 source pixels enlarged
 So the device-independence claim holds for reductions, which is every ordinary photograph, and
 not for a wound so small in frame that its crop must be enlarged.
 
+**That change also moved the tissue percentages, which was not noticed when it shipped.**
+`tissueMap()` runs the tissue model on `cropCanvas()`, so pinning the classifier crop pinned the
+tissue model's input with it. Measured on the same machine, from the two commits:
+
+| Sample H | v11.58 | v11.59 |
+|---|---|---|
+| granulation | 34.14 % | 31.93 % |
+| slough | 20.43 % | **9.37 %** |
+| necrosis | 3.98 % | 3.76 % |
+| other | 38.50 % | 51.92 % |
+
+Reported slough halved. The v11.59 note said only that the classifier probabilities had moved.
+
+## The viewer canvas (v11.60)
+
+`tissueMap()` does `getImageData` on `$('imgCanvas')` — the 448 px letterbox — and counts
+granulation, slough and necrosis from those pixels. That draw was therefore a clinical input
+wearing the clothes of a display draw, and on the demo photograph it is a 3.57× reduction, also
+left to the browser. It is now pinned too. On this machine the effect is small, granulation
+31.56 → 31.93 % and necrosis 3.98 → 3.76 %, because Chrome's reduction was already close to an
+average. The size of the change here is not the point; its absence on another device is.
+
+The pinned path ends in `putImageData`, which ignores the canvas transform and writes raw pixels
+at an offset, so the letterbox geometry is asserted directly: the first and last non-black rows
+of the viewer must equal `fit.oy` and `fit.oy + fit.dh - 1`. Shifting that offset by a single
+pixel was red-proved and is worth recording, because the failure is not subtle in effect even
+though it is invisible on screen — with `drawReducedRect` shared by all three call sites, a
+one-pixel shift took the measured area from 38.00 to 69.14 cm².
+
+### What the pinning costs
+
+Averaging in JavaScript is not free. Measured on the development machine, per photograph:
+
+| | `drawImage` | pinned |
+|---|---|---|
+| viewer reduction, 1600×1030 | 1.4 ms | 22 ms |
+| viewer reduction, 4032×3024 | 6.4 ms | 77 ms |
+| segmenter reduction, 4032×3024 | — | 58 ms |
+
+So a 12 Mpx photograph costs roughly 135 ms of extra pixel work, against five to ten seconds of
+inference. A phone is slower than this machine, but the ratio does not change: the filter is a
+rounding error beside the models it feeds.
+
 ## Images previously shipped here and removed
 
 Three files — `mild_plantar_ulcer.jpg`, `severe_infected_ulcer.jpg`, `deep_heel_ulcer.jpg` —

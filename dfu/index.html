@@ -2247,7 +2247,7 @@ const LAYERS = [
 let curLayer = 'all';
 let segModel = null, segMetrics = null, lastSeg = null, lastBox = null;   // lastBox = the crop actually classified
 let segResample = null;        // 'box' (pinned average), 'direct' (no reduction needed) or 'fallback' (canvas read refused)
-let clsResample = null, embResample = null;   // the same, for the classifier crop and the study embeddings
+let clsResample = null, embResample = null, viewResample = null;   // the same, for the classifier crop, the study embeddings and the viewer
 let savedThisImage = false;      // has the photograph on screen been written to the case log yet
 let lastTissue = null;                                                     // wound-bed composition
 /* The trained tissue segmenter, when one has been built and deployed to dfu/tissue/. Absent by
@@ -2656,7 +2656,12 @@ function useImage(img, name){
   const dw = Math.round(w * sc), dh = Math.round(h * sc);
   const ox = Math.round((c.width - dw) / 2), oy = Math.round((c.height - dh) / 2);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(img, 0, 0, w, h, ox, oy, dw, dh);
+  /* Pinned as well, and not for the look of it. tissueMap() reads its pixels back off this very
+     canvas, so granulation, slough and necrosis were being counted from whatever filter the
+     browser chose to shrink the photograph with. The visible change is slight -- an averaged
+     reduction is a little truer than a mip-sampled one -- but the percentages beneath it are a
+     clinical readout, and they were not reproducible between devices. */
+  viewResample = drawReducedRect(ctx, img, 0, 0, w, h, ox, oy, dw, dh);
   fit = { ox, oy, dw, dh, scale: sc, srcW: w, srcH: h,
           frac: (dw * dh) / (c.width * c.height) };   // share of the square that is real photograph
   [$('camCanvas'), $('segCanvas'), $('tissueCanvas'), $('scaleCanvas')].forEach(k => k.getContext('2d').clearRect(0, 0, VIEW, VIEW));
@@ -4931,7 +4936,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-21 \u00b7 v11.59';
+const BUILD = '2026-12-21 \u00b7 v11.60';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

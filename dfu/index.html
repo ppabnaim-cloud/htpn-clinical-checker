@@ -425,7 +425,6 @@ ol.guide b{color:var(--navy)}
 .healoffer:hover img{opacity:1}
 .healofferlab{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
   font-weight:700;color:var(--faint);margin:6px 0 2px}
-.healhand{margin:6px 0 2px;border-color:var(--teal);color:var(--teal);font-weight:600}
 .healoffercta{display:block;font-size:11.5px;line-height:1.35;color:var(--navy)}
 .healgone{height:120px;border-radius:8px;margin:0 0 8px;background:var(--slate-soft);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.35;color:var(--faint);padding:8px}
 .healout{border-radius:10px;padding:14px 16px;margin-top:14px;background:var(--slate-soft);border:1px solid var(--rule)}
@@ -2277,7 +2276,6 @@ let pxPerCm = null, picking = false, pickPts = [];                       // opti
    manualMeas holds the finished one and is cleared with the photograph, because a
    measurement belongs to the image it was taken on and to no other. */
 let measuring = 0, measPts = [], measLenPx = 0, manualMeas = null;
-let handForSlot = null;        // the healing slot that sent us here to measure, if any
 const VIEW = 448;                                                          // viewer canvas size
 
 /* ═══════════════════════════ gate + tabs ═══════════════════════════ */
@@ -4938,7 +4936,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-21 \u00b7 v11.61';
+const BUILD = '2026-12-21 \u00b7 v11.62';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -5550,15 +5548,6 @@ $('viewer').addEventListener('pointerdown', e => {
   $('viewer').classList.remove('picking');
   drawMeas(); renderMeasUi(); showWound(lastSeg);
   toast(`Measured by hand: ${(lenCm * widCm).toFixed(2)} cm\u00b2`);
-  /* If a healing slot sent us here, finish the errand. Going back to that tab to press
-     Replace is a step the clinician did not ask for and would rightly resent, having
-     already said which slot this was for. */
-  if (handForSlot){
-    const which = handForSlot; handForSlot = null;
-    captureHealSlot(which);
-    const tab = document.querySelector('[data-tab="healing"]'); if (tab) tab.click();
-    toast(`Captured into the ${which === 'a' ? 'earlier' : 'later'} photograph`);
-  }
 });
 /* ═══════════════════════════ ruler scale (optional) ═══════════════════════════ */
 $('scaleBtn').onclick = () => {
@@ -6885,20 +6874,6 @@ function renderHealing(){
     </button>`;
   };
 
-  /* A slot the outline model could not measure is not a dead end. It is only a dead end when
-     there is no scale on the photograph, because a hand measurement needs one too, or when the
-     arm has no outline model at all. Everything else can be measured the way a wound unit does
-     it at the bedside, and the button to do that belongs here, beside the refusal -- not on
-     another tab with nothing on this screen pointing to it.
-
-     Offered on a slot the model measured successfully too, and deliberately. The clinician who
-     can see the outline is wrong should not have to accept it, and once one slot is measured by
-     hand the other MUST be as well or the pair will not compare -- so the button has to exist on
-     a slot that did not fail. What makes it impossible is the absence of a scale, or an arm with
-     no outline model at all. */
-  const handable = s => !!(s && s.px_per_cm
-                           && s.area_state !== 'no_scale' && s.area_state !== 'untrained_arm');
-
   const slotHtml = (s, which, label) => {
     const warn = s && s.area_state !== 'measured';
     const state = !s ? '' : s.area_state === 'measured'
@@ -6919,8 +6894,6 @@ function renderHealing(){
           <input type="date" value="${s.photo_date}" data-heal-date="${which}"></div>
         <div class="healnum">${s.area_cm2 !== null ? s.area_cm2.toFixed(2) + ' cm²' : '—'}</div>
         <div class="healstate">${state}</div>
-        ${handable(s) ? `<button class="btn btn-sm healhand" data-heal-hand="${which}">${
-            s.area_source === 'manual' ? 'Measure it again by hand' : 'Measure it by hand'}</button>` : ''}
         ${s.tissue ? `<div class="healtis">granulation ${Math.round(s.tissue.gran*100)} % ·
              slough ${Math.round(s.tissue.slough*100)} % · necrosis ${Math.round(s.tissue.necro*100)} %</div>` : ''}`
       : `<div class="healempty">Nothing captured yet.</div>${offerHtml(which)}`}
@@ -6934,19 +6907,7 @@ function renderHealing(){
   const r = healCompare(a, b);
   const v = $('healVerdict');
   if (!r.ok){
-    /* Refusing without naming the way out is what sent Dr Naim back here twice. The outline
-       model is one instrument, not the only one, and the slot above now carries the button. */
-    const fixable = [['a', a], ['b', b]]
-      .filter(([, s]) => handable(s) && s.area_source !== 'manual').map(([k]) => k);
-    v.innerHTML = `<div class="healout none"><b>No healing measurement.</b> ${r.why}</div>` +
-      (fixable.length
-        ? `<p class="small">The outline model is not the only way to measure this. Tap
-           <b>Measure it by hand</b> on the ${fixable.map(k => k === 'a' ? 'earlier' : 'later').join(' and ')}
-           photograph above, then tap the two ends of the wound\u2019s greatest length and its
-           greatest width across that. Measure <b>both</b> photographs the same way: a hand
-           measurement and a model outline are different instruments, and a change computed
-           across one of each would measure the instrument, not the wound.</p>`
-        : '');
+    v.innerHTML = `<div class="healout none"><b>No healing measurement.</b> ${r.why}</div>`;
   } else {
     const dir = r.par >= 0 ? 'smaller' : 'larger';
     const head = r.noise
@@ -6978,10 +6939,9 @@ function renderHealing(){
   }
 
 
-  $('healSlotA').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo],[data-heal-hand]').forEach(wire);
-  $('healSlotB').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo],[data-heal-hand]').forEach(wire);
+  $('healSlotA').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo]').forEach(wire);
+  $('healSlotB').querySelectorAll('[data-heal-cap],[data-heal-date],[data-heal-demo]').forEach(wire);
   function wire(n){
-    if (n.dataset.healHand) n.onclick = () => measureSlotByHand(n.dataset.healHand);
     if (n.dataset.healDemo) n.onclick = () => loadHealDemoOne(n.dataset.healDemo);
     if (n.dataset.healCap) n.onclick = () => captureHealSlot(n.dataset.healCap);
     if (n.dataset.healDate) n.onchange = () => {
@@ -6991,23 +6951,6 @@ function renderHealing(){
   }
 }
 
-function measureSlotByHand(which){
-  const s = loadHealSlots()[which];
-  if (!s) return;
-  /* The photograph itself is never stored, so it has to be the one in Analysis. Say which one
-     is wanted rather than silently doing nothing. */
-  if (!currentName || currentName !== s.image){
-    toast(`Open ${s.image} in Analysis first \u2014 the photograph is not kept, so it must be the one on screen`);
-    return;
-  }
-  if (!pxPerCm){ toast('Set the scale on this photograph first, from a known length in the frame'); return; }
-  handForSlot = which;
-  const tab = document.querySelector('[data-tab="findings"]'); if (tab) tab.click();
-  setTimeout(() => {
-    if (!measuring) $('measBtn') && $('measBtn').click();
-    toast('Tap the two ends of the wound\u2019s greatest length');
-  }, 120);
-}
 $('healDemo') && ($('healDemo').onclick = loadHealDemo);
 $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs?')) return;

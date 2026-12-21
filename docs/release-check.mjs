@@ -4,6 +4,14 @@
  *   node docs/release-check.mjs https://htpn-clinical-checker.vercel.app
  *   node docs/release-check.mjs <base> --expect v11.3
  *
+ *   node docs/release-check.mjs --list                 # the sections and what each covers
+ *   node docs/release-check.mjs --only resample        # just one, in seconds not minutes
+ *   node docs/release-check.mjs --only healing,remedy  # or several
+ *
+ * Each section is one browser context and one model load, which is where the minutes go, so
+ * --only is for iterating on a behaviour. A deploy gate runs the whole suite: a partial run
+ * says so in its summary and should never be read as a pass.
+ *
  * Serve locally first if you are checking a working copy:
  *   python3 -m http.server 8777 --directory dfu
  *
@@ -49,6 +57,52 @@ import { readFileSync } from 'node:fs'
 
 const args = process.argv.slice(2)
 const BASE = (args.find(a => a.startsWith('http')) || 'http://127.0.0.1:8777').replace(/\/$/, '')
+/* The suite is one browser per section and a model load per browser, so a full run is minutes,
+   not seconds. That is the right default before a deploy and the wrong one while iterating on a
+   single behaviour, where the same six minutes get paid for every edit. The sections below can
+   therefore be run on their own. The unit is the browser context rather than the comment
+   heading, because the context is what costs the time, and because the headings in this file
+   collided long ago -- there are two D2s, two D3s and two D4s. */
+const GROUPS = [
+  ['core',       'build stamp, every reachable state, the text assertions, runtime health'],
+  ['caselog',    'the case log with rows in it'],
+  ['phone',      'the layout at phone width'],
+  ['laterality', 'left and right, and refusing to guess'],
+  ['healing',    'healing progress, the demo pair, the date rule, the slot photographs'],
+  ['piarm',      'the demo pair on the pressure-injury arm, which must measure nothing'],
+  ['oneslot',    'filling one healing slot at a time'],
+  ['byhand',     'measuring the wound by hand'],
+  ['resample',   'the pinned resampling: measured area, classification, tissue'],
+  ['source',     'the comment-stripped source scan (advisory, never fails the run)'],
+]
+if (args.includes('--list')) {
+  console.log('\n  Sections. Run one or several with --only a,b\n')
+  for (const [id, what] of GROUPS) console.log(`    ${id.padEnd(11)} ${what}`)
+  console.log('\n  Omitting --only runs all of them, which is what a deploy gate should do.\n')
+  process.exit(0)
+}
+const onlyIx = args.indexOf('--only')
+const ONLY = onlyIx >= 0
+  ? new Set((args[onlyIx + 1] || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean))
+  : null
+if (ONLY) {
+  /* An unknown name must stop the run. Silently matching nothing would print "0 of 0 checks
+     passed" and exit 0, which is a green light for a suite that never ran. */
+  const known = new Set(GROUPS.map(([id]) => id))
+  const bad = [...ONLY].filter(x => !known.has(x))
+  if (bad.length || !ONLY.size) {
+    console.error(`\n  unknown section${bad.length === 1 ? '' : 's'}: ${bad.join(', ') || '(none given)'}`)
+    console.error(`  known: ${GROUPS.map(([i]) => i).join(', ')}\n`)
+    process.exit(2)
+  }
+}
+/* The per-section counts do not add up to the full run's, and that is arithmetic rather than a
+   missing check: every run, partial or not, includes the unconditional "is this the app" check,
+   so ten sections run separately count it ten times. 243 full = 251 separate - 9 repeats - 1
+   check that is deliberately skipped when `healing` has not run to compare against. */
+const RAN = []
+const want = id => { const yes = !ONLY || ONLY.has(id); if (yes) RAN.push(id); return yes }
+
 const expectIx = args.indexOf('--expect')
 const REPO = new URL('..', import.meta.url).pathname
 
@@ -215,6 +269,12 @@ const main = async () => {
   log(`\nWound Vision release check\n  target : ${APP}\n  expect : ${EXPECT || '(not specified)'}\n`)
   check('the target is the Wound Vision app', found, APP)
 
+  /* Declared out here because `healing` sets it and `oneslot` reads it: the slot-by-slot route
+     is only meaningful against the pair button's result. Sections can be run on their own, so
+     the reader must cope with it being null. */
+  let demo = null
+
+  if (want('core')) {
   // ── load and pass the entry gate ────────────────────────────────────────────────────────
   await page.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(2500)
@@ -816,6 +876,7 @@ const main = async () => {
   check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '))
   check('no failed requests', failedRequests.length === 0, failedRequests.join(' | '))
   check('no HTTP >= 400', badResponses.length === 0, badResponses.join(' | '))
+  } // end: core
 
   // ── D2. the case log, with a log in it ─────────────────────────────────────────
   /* Everything above runs against an EMPTY case log, because a fresh browser profile has one.
@@ -832,6 +893,7 @@ const main = async () => {
 
      This runs in a separate browser context. Nothing is written to anyone's real profile, and
      the context is discarded with the run. */
+  if (want('caselog')) {
   const ctx2 = await browser.newContext({ viewport: { width: 760, height: 1400 } })
   const pg2 = await ctx2.newPage()
   const seedErrors = []
@@ -1208,6 +1270,7 @@ const main = async () => {
        by the handover and by targetWhy() on each target cell's tooltip. */
   }
   await ctx2.close()
+  } // end: caselog
 
   /* ── D2. does the page fit a phone? ───────────────────────────────────────
      Added because a 27px horizontal page overflow lived on EVERY tab in study mode and no check
@@ -1222,6 +1285,7 @@ const main = async () => {
 
      Study mode is on, because that is what reveals the lock pill that caused the original fault,
      and the tester's view would have passed. */
+  if (want('phone')) {
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 1200 } })
   const pg3 = await ctx3.newPage()
   await pg3.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
@@ -1283,6 +1347,7 @@ const main = async () => {
         rmx ? `table ${rmx.tbl}px in a ${rmx.wrap}px wrapper, scrollable=${rmx.scrollable}`
             : 'no .rmxwrap / .rmx on the page')
   await ctx3.close()
+  } // end: phone
 
   /* ── D3. laterality ────────────────────────────────────────────────
      Neither site list carried a side, so "Heel" did not say which heel. A diabetic foot patient
@@ -1294,6 +1359,7 @@ const main = async () => {
      question a grader can actually answer are different claims. The question lives inside a
      collapsed <details>, and innerText is empty for anything inside one, so the section is
      opened first: the same trap that once let a hidden build stamp pass its own assertion. */
+  if (want('laterality')) {
   const ctx4 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
   const pg4 = await ctx4.newPage()
   await pg4.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
@@ -1344,12 +1410,14 @@ const main = async () => {
     catch (e) { return { inCols: false } } })()`)
   check('side is a case-log column', !!sideCol && sideCol.inCols, JSON.stringify(sideCol))
   await ctx4.close()
+  } // end: laterality
 
   /* ── D4. healing progress ────────────────────────────────────────────
      The gates are the feature. A healing percentage computed from two photographs taken at
      different camera distances is not a weak measurement, it is a meaningless one, so what is
      checked here is mostly what the app REFUSES to say. healCompare is exercised directly
      because it is the arithmetic; the screen is then checked for the sentence a reader acts on. */
+  if (want('healing')) {
   const ctx5 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
   const pg5 = await ctx5.newPage()
   await pg5.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
@@ -1546,7 +1614,7 @@ const main = async () => {
   await pg5.click('#healDemo')
   await pg5.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 180000 })
   await pg5.waitForTimeout(600)
-  const demo = await pg5.evaluate(`(() => {
+  demo = await pg5.evaluate(`(() => {
     const s = loadHealSlots()
     return { a: s.a || null, b: s.b || null,
              v: healCompare(s.a || null, s.b || null),
@@ -1710,9 +1778,11 @@ const main = async () => {
   check('the empty slot says the photograph is not kept',
         /not kept/i.test(reloaded.text), reloaded.text.slice(0, 160).replace(/\s+/g, ' '))
   await ctx5.close()
+  } // end: healing
 
   /* The same button on the pressure-injury arm, where the honest answer is that nothing can
      be measured at all. If this ever starts printing an area, the arm guard has gone. */
+  if (want('piarm')) {
   const ctx6 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
   const pg6 = await ctx6.newPage()
   await pg6.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
@@ -1750,6 +1820,7 @@ const main = async () => {
         !!(demoPi.a && demoPi.b && demoPi.a.photo_date < demoPi.b.photo_date),
         JSON.stringify({ a: demoPi.a && demoPi.a.photo_date, b: demoPi.b && demoPi.b.photo_date }))
   await ctx6.close()
+  } // end: piarm
 
   /* ── D4. one slot at a time ─────────────────────────────────────────────────────────────
 
@@ -1759,6 +1830,7 @@ const main = async () => {
      making is not that it works but that it ENDS IN THE SAME PLACE as the button - same area,
      same refusal, same dates - because two routes to one screen that disagree are worse than
      one route. */
+  if (want('oneslot')) {
   const ctx7 = await browser.newContext({ viewport: { width: 900, height: 1200 } })
   const pg7 = await ctx7.newPage()
   await pg7.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
@@ -1802,8 +1874,14 @@ const main = async () => {
   check('two taps leave no demo offer on the screen',
         oneByOne.offers === 0, String(oneByOne.offers))
   /* The same numbers the button produced, asserted against the button's own result rather
-     than against a figure typed in here, so the two routes cannot drift apart. */
-  check('one slot at a time lands where the pair button lands',
+     than against a figure typed in here, so the two routes cannot drift apart.
+
+     That makes this the one check that needs another section's result. Run on its own it has
+     nothing to compare against, and saying so is better than quietly passing: a cross-route
+     check that silently becomes a no-op is worse than no check. */
+  if (demo === null) log('    skipped: "one slot at a time lands where the pair button lands"'
+                         + ' — needs the healing section; run --only healing,oneslot')
+  else check('one slot at a time lands where the pair button lands',
         !!(oneByOne.a && demo.a && oneByOne.b && demo.b)
           && oneByOne.a.area_state === demo.a.area_state
           && oneByOne.b.area_state === demo.b.area_state
@@ -1817,6 +1895,7 @@ const main = async () => {
         !/data:image/i.test(oneByOne.raw) && oneByOne.raw.length < 3000,
         `${oneByOne.raw.length} bytes`)
   await ctx7.close()
+  } // end: oneslot
 
   /* ── D5. measuring the wound by hand ────────────────────────────────────────────────────
 
@@ -1831,6 +1910,7 @@ const main = async () => {
      rectangle and runs well above a traced outline of the same wound, so a reduction computed
      across one of each measures the change of instrument. That pair must be refused however
      plausible the number looks. */
+  if (want('byhand')) {
   const ctxM = await browser.newContext({ viewport: { width: 900, height: 1400 } })
   const pgM = await ctxM.newPage()
   await pgM.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
@@ -1950,84 +2030,8 @@ const main = async () => {
         await pgM.evaluate(`manualMeas === null && measuring === 0
           && document.getElementById('measBtn').disabled === true`))
   await ctxM.close()
+  } // end: byhand
 
-  /* ── D9. the refusal has to carry its own remedy ────────────────────────────────────────
-
-     Dr Naim came back twice saying he could not set a scale and would not accept "outline too
-     small to measure". He was right, and the diagnosis was not what it looked like: the scale
-     WAS set (13.58 px/cm) and the hand-measure button WAS enabled. Both live on the Analysis
-     tab, while the refusal is shown on the Healing tab, and nothing on that screen said the
-     remedy existed or where it was. A feature nobody can reach from the place that refuses them
-     is not a feature.
-
-     So the button is on the slot now, the refusal names it, and finishing the measurement
-     captures back into the slot that asked for it rather than making the clinician walk back
-     and press Replace.
-
-     The check that earns its place is the last pair. Once one slot is measured by hand the
-     other must be too, or the comparison is across two instruments -- so the button has to
-     appear on a slot the model measured perfectly well, and must NOT appear where there is no
-     scale, because a hand measurement needs one just as much. */
-  const ctxH = await browser.newContext({ viewport: { width: 900, height: 1500 } })
-  const pgH = await ctxH.newPage()
-  const hErrs = []
-  pgH.on('pageerror', e => hErrs.push(String(e).slice(0, 140)))
-  await pgH.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
-  await pgH.waitForTimeout(1800)
-  try {
-    if (await pgH.isVisible('#ack1')) { await pgH.check('#ack1'); await pgH.check('#ack2') }
-    if (await pgH.isVisible('#enter')) {
-      await pgH.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
-      await pgH.click('#enter')
-    }
-  } catch {}
-  await pgH.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
-                            null, { timeout: 120000 })
-  await pgH.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
-  await pgH.waitForTimeout(300)
-  await pgH.evaluate(`loadHealDemo()`)
-  await pgH.waitForTimeout(14000)
-
-  check('the slot the outline model refused offers a hand measurement',
-        await pgH.evaluate(`!!document.querySelector('#healSlotB [data-heal-hand]')`))
-  check('the refusal names that remedy instead of only refusing',
-        /Measure it by hand/.test(await pgH.evaluate(`document.getElementById('healVerdict').innerText`)))
-
-  await pgH.click('#healSlotB [data-heal-hand]')
-  await pgH.waitForTimeout(700)
-  const armed = await pgH.evaluate(`({
-    tab: [...document.querySelectorAll('[id^=tab-]')].filter(e => !e.classList.contains('hidden')).map(e => e.id).join(','),
-    measuring, handForSlot })`)
-  check('tapping it opens the photograph and arms the measurement in one step',
-        armed.tab === 'tab-findings' && armed.measuring === 1 && armed.handForSlot === 'b',
-        JSON.stringify(armed))
-
-  const tapH = async (x1, y1, x2, y2) => {
-    await pgH.evaluate(`document.getElementById('viewer').scrollIntoView({ block: 'center' })`)
-    await pgH.waitForTimeout(250)
-    const r = await pgH.evaluate(`(() => { const b = document.getElementById('viewer').getBoundingClientRect()
-      return { x: b.left, y: b.top, w: b.width, h: b.height } })()`)
-    const X = u => r.x + u / 448 * r.w, Y = u => r.y + u / 448 * r.h
-    await pgH.mouse.click(X(x1), Y(y1)); await pgH.waitForTimeout(150)
-    await pgH.mouse.click(X(x2), Y(y2)); await pgH.waitForTimeout(300)
-  }
-  await tapH(100, 207, 335, 207); await tapH(215, 180, 215, 235)
-  await pgH.waitForTimeout(1200)
-  const done = await pgH.evaluate(`(() => { const s = loadHealSlots()
-    return { tab: [...document.querySelectorAll('[id^=tab-]')].filter(e => !e.classList.contains('hidden')).map(e => e.id).join(','),
-             handForSlot, src: s.b && s.b.area_source, area: s.b && s.b.area_cm2 && +s.b.area_cm2.toFixed(2) } })()`)
-  check('finishing the measurement captures it into the slot that asked, with no second press',
-        done.src === 'manual' && done.area > 20 && done.tab === 'tab-healing' && done.handForSlot === null,
-        JSON.stringify(done))
-
-  check('a slot the model measured well is still offered to the clinician',
-        await pgH.evaluate(`!!document.querySelector('#healSlotA [data-heal-hand]')`))
-  const noScale = await pgH.evaluate(`(() => { const o = loadHealSlots()
-    o.a.px_per_cm = null; o.a.area_state = 'no_scale'; o.a.area_cm2 = null; saveHealSlots(o); renderHealing()
-    return !document.querySelector('#healSlotA [data-heal-hand]') })()`)
-  check('but a slot with no scale is not, because a hand measurement needs one too', noScale)
-  check('no page error while reaching the remedy', hErrs.length === 0, hErrs.join(' | '))
-  await ctxH.close()
 
   /* ── D6. the measured area must not depend on which browser opened the page ──────────────
 
@@ -2049,6 +2053,7 @@ const main = async () => {
 
      The check that earns its place is the repeat-run one. A pinned filter that still varies
      between runs would be no better than the browser's. */
+  if (want('resample')) {
   const ctxR = await browser.newContext({ viewport: { width: 900, height: 1200 } })
   const pgR = await ctxR.newPage()
   const rErrs = []
@@ -2204,8 +2209,10 @@ const main = async () => {
 
   check('no page error during the resampling checks', rErrs.length === 0, rErrs.join(' | '))
   await ctxR.close()
+  } // end: resample
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
+  if (want('source')) {
   const served = await (await fetch(APP)).text()
   const stripped = served
     .replace(/<!--[\s\S]*?-->/g, ' ')          // HTML comments
@@ -2219,6 +2226,7 @@ const main = async () => {
     else if (inRaw) log(`    ok    "${phrase}" appears only in comments`)
   }
   if (!warned) log('    nothing reachable found outside comments')
+  } // end: source
 
   await finish(browser)
 }
@@ -2229,7 +2237,11 @@ const finish = async browser => {
   log('\n  ' + '─'.repeat(72))
   for (const r of results) log(`  ${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail && !r.ok ? '  — ' + r.detail : ''}`)
   log('  ' + '─'.repeat(72))
-  log(`  ${results.length - failed.length} of ${results.length} checks passed\n`)
+  log(`  ${results.length - failed.length} of ${results.length} checks passed`)
+  /* Say which sections ran. A partial run that looks like a full one is how a missing section
+     gets mistaken for a passing one. */
+  log(ONLY ? `  sections: ${RAN.join(', ')}  — PARTIAL RUN, not a deploy gate\n`
+           : `  sections: all ${RAN.length}\n`)
   if (failed.length) {
     log('  FAILED:')
     for (const r of failed) log(`    ${r.name}${r.detail ? ' — ' + r.detail : ''}`)

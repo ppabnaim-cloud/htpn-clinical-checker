@@ -2247,6 +2247,7 @@ const LAYERS = [
 let curLayer = 'all';
 let segModel = null, segMetrics = null, lastSeg = null, lastBox = null;   // lastBox = the crop actually classified
 let segResample = null;        // 'box' (pinned average), 'direct' (no reduction needed) or 'fallback' (canvas read refused)
+let clsResample = null, embResample = null;   // the same, for the classifier crop and the study embeddings
 let savedThisImage = false;      // has the photograph on screen been written to the case log yet
 let lastTissue = null;                                                     // wound-bed composition
 /* The trained tissue segmenter, when one has been built and deployed to dfu/tissue/. Absent by
@@ -2720,41 +2721,53 @@ document.querySelectorAll('.sample').forEach(b => b.onclick = () => {
    total canvas area iOS Safari allows, and a 64 MB pixel array to go with it. If a read fails
    anyway -- a cross-origin image taints the canvas -- it falls back to drawImage and says so, so
    the caller can record which path produced the number. */
-function drawReduced(dstCtx, img, sx, sy, side, N){
-  if (!(side > N)){                                  // upscale or exact fit: nothing to average over
+function drawReducedRect(dstCtx, img, sx, sy, sw, sh, dx, dy, dw, dh){
+  const DX = Math.round(dx), DY = Math.round(dy);
+  const DW = Math.max(1, Math.round(dw)), DH = Math.max(1, Math.round(dh));
+  const SX = Math.round(sx), SY = Math.round(sy), SW = Math.round(sw), SH = Math.round(sh);
+  /* Average only where both axes genuinely reduce. Enlarging cannot be averaged -- there is no
+     source footprint to average over -- and box-replicating one axis while averaging the other
+     would be nearest-neighbour on that axis, which is worse for a texture head than the browser's
+     bilinear. Those cases take drawImage with the smoothing flags set explicitly, which does not
+     make two devices agree but is the best available when there is nothing to average. The caller
+     records which path ran, so a check can tell the two apart instead of assuming. */
+  if (!(SW > DW && SH > DH)){
     dstCtx.imageSmoothingEnabled = true; dstCtx.imageSmoothingQuality = 'high';
-    dstCtx.drawImage(img, sx, sy, side, side, 0, 0, N, N);
+    dstCtx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
     return 'direct';
   }
   try {
-    const out = dstCtx.createImageData(N, N), W = Math.round(side);
+    const out = dstCtx.createImageData(DW, DH);
     const t = document.createElement('canvas');
     const tc = t.getContext('2d', { willReadFrequently: true });
-    for (let y = 0; y < N; y++){
-      const y0 = Math.floor(y * side / N), y1 = Math.max(y0 + 1, Math.floor((y + 1) * side / N));
+    for (let y = 0; y < DH; y++){
+      const y0 = Math.floor(y * SH / DH), y1 = Math.max(y0 + 1, Math.floor((y + 1) * SH / DH));
       const rows = y1 - y0;
-      if (t.width !== W || t.height !== rows){ t.width = W; t.height = rows; }
-      tc.clearRect(0, 0, W, rows);
-      tc.drawImage(img, sx, sy + y0, side, rows, 0, 0, W, rows);
-      const src = tc.getImageData(0, 0, W, rows).data;
-      for (let x = 0; x < N; x++){
-        const x0 = Math.floor(x * side / N), x1 = Math.max(x0 + 1, Math.floor((x + 1) * side / N));
+      if (t.width !== SW || t.height !== rows){ t.width = SW; t.height = rows; }
+      tc.clearRect(0, 0, SW, rows);
+      tc.drawImage(img, SX, SY + y0, SW, rows, 0, 0, SW, rows);
+      const src = tc.getImageData(0, 0, SW, rows).data;
+      for (let x = 0; x < DW; x++){
+        const x0 = Math.floor(x * SW / DW), x1 = Math.max(x0 + 1, Math.floor((x + 1) * SW / DW));
         let r = 0, g = 0, b = 0, n = 0;
         for (let yy = 0; yy < rows; yy++){
-          const base = yy * W * 4;
+          const base = yy * SW * 4;
           for (let xx = x0; xx < x1; xx++){ const i = base + xx * 4; r += src[i]; g += src[i+1]; b += src[i+2]; n++; }
         }
-        const o = (y * N + x) * 4;
+        const o = (y * DW + x) * 4;
         out.data[o] = r / n; out.data[o+1] = g / n; out.data[o+2] = b / n; out.data[o+3] = 255;
       }
     }
-    dstCtx.putImageData(out, 0, 0);
+    dstCtx.putImageData(out, DX, DY);
     return 'box';
   } catch (e){
     dstCtx.imageSmoothingEnabled = true; dstCtx.imageSmoothingQuality = 'high';
-    dstCtx.drawImage(img, sx, sy, side, side, 0, 0, N, N);
+    dstCtx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
     return 'fallback';
   }
+}
+function drawReduced(dstCtx, img, sx, sy, side, N){
+  return drawReducedRect(dstCtx, img, sx, sy, side, side, 0, 0, N, N);
 }
 async function segment(){
   /* Serve the model the geometry it was TRAINED on, not the one the screen shows.
@@ -2920,12 +2933,12 @@ function cropCanvas(box){
     const x1 = Math.min(fit.srcW, sx + ss), y1 = Math.min(fit.srcH, sy + ss);
     if (x1 - x0 > 1 && y1 - y0 > 1){
       const k = IMG / ss;
-      ctx.drawImage(currentImg, x0, y0, x1 - x0, y1 - y0,
+      clsResample = drawReducedRect(ctx, currentImg, x0, y0, x1 - x0, y1 - y0,
                     (x0 - sx) * k, (y0 - sy) * k, (x1 - x0) * k, (y1 - y0) * k);
       return c;
     }
   }
-  ctx.drawImage($('imgCanvas'), box.l, box.t, box.s, box.s, 0, 0, IMG, IMG);   // fallback
+  clsResample = drawReducedRect(ctx, $('imgCanvas'), box.l, box.t, box.s, box.s, 0, 0, IMG, IMG);   // fallback
   return c;
 }
 function drawSegOverlay(seg, box){
@@ -4918,7 +4931,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-20 \u00b7 v11.58';
+const BUILD = '2026-12-21 \u00b7 v11.59';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -9529,7 +9542,10 @@ async function embed(img, flips){
   const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
   const sc = Math.min(IMG / w, IMG / h), dw = Math.round(w * sc), dh = Math.round(h * sc);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, IMG, IMG);
-  ctx.drawImage(img, 0, 0, w, h, Math.round((IMG-dw)/2), Math.round((IMG-dh)/2), dw, dh);
+  /* Pinned for the same reason as segment(): these embeddings are stored and a classifier is
+     later trained on them, so one browser's filter must not describe an image differently from
+     another's, or the training set carries the device along with the wound. */
+  embResample = drawReducedRect(ctx, img, 0, 0, w, h, Math.round((IMG-dw)/2), Math.round((IMG-dh)/2), dw, dh);
   const outs = [];
   const variants = flips ? [[1,1],[-1,1],[1,-1]] : [[1,1]];
   for (const [sx, sy] of variants){

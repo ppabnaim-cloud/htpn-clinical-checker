@@ -1928,8 +1928,13 @@ const main = async () => {
   await tapPair(100, 207, 335, 207)
   await tapPair(215, 180, 215, 235)
   await pgM.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
+  /* Both ends are pinned, not just the earlier one. Dating the later slot from today's clock
+     made the interval grow by a day each midnight, and the 21 asserted below duly failed the
+     morning after it was written. A check that depends on the date it is run on tests the
+     calendar. */
   await pgM.evaluate(`(() => { captureHealSlot('a')
-    const o = loadHealSlots(); o.a.photo_date = '2026-11-29'; saveHealSlots(o) })()`)
+    const o = loadHealSlots(); o.a.photo_date = '2026-11-29'; o.b.photo_date = '2026-12-20'
+    saveHealSlots(o) })()`)
   await pgM.waitForTimeout(300)
   const both = await pgM.evaluate(`(() => { const s = loadHealSlots()
     return { a: s.a.area_source, b: s.b.area_source, v: healCompare(s.a, s.b) } })()`)
@@ -2018,6 +2023,54 @@ const main = async () => {
     try { await drawGradCam(); return 'ok' } catch(e){ return String(e).slice(0, 90) }
     finally { t.value = keep } })()`)
   check('an unselected Grad-CAM target does not throw a NaN slice', rCam === 'ok', String(rCam))
+  /* ── D7. the classifier crop and the study embeddings, pinned the same way ───────────────
+
+     segment() was not the only place a model input was resized by whoever wrote the browser.
+     cropCanvas() feeds the grade and infection heads, and on the first demo photograph it is a
+     7.1x reduction -- 1600x1030 source into 224x144 -- so those classifications carried the
+     device too. Pinning it moved the infection probability from 0.475 to 0.360 and the
+     deep-or-extensive grade from 0.776 to 0.696 on that photograph: the readout, not a rounding.
+
+     embed() is pinned for a stronger reason than display. Its 1280-d vectors are stored and a
+     classifier is later trained on them, so an unpinned filter would write the device into the
+     training set itself.
+
+     The check that earns its place is the upscale one. Sample I's ROI is 110 source pixels
+     enlarged to 224, where there is no footprint to average over; averaging anyway would be
+     nearest-neighbour replication, worse than the browser's bilinear. That case must take the
+     direct path, and be seen to. */
+  check('the classifier crop reduces through the pinned filter',
+        rSrc.includes('clsResample = drawReducedRect(ctx, currentImg, x0, y0, x1 - x0, y1 - y0')
+        && !rSrc.includes('ctx.drawImage(currentImg, x0, y0, x1 - x0, y1 - y0,'))
+  check('the classifier fallback crop is pinned too',
+        rSrc.includes("clsResample = drawReducedRect(ctx, $('imgCanvas'), box.l, box.t, box.s, box.s, 0, 0, IMG, IMG)"))
+  check('the stored study embeddings are pinned, so training cannot carry the device',
+        rSrc.includes('embResample = drawReducedRect(ctx, img, 0, 0, w, h,')
+        && !rSrc.includes('ctx.drawImage(img, 0, 0, w, h, Math.round((IMG-dw)/2)'))
+
+  const rCls = await pgR.evaluate(`(async () => {
+    const seen = []
+    for (const f of ['heal_dfu_day0.jpg', 'heal_dfu_day21.jpg']){
+      const i = new Image(); i.src = 'samples/' + f; await i.decode()
+      await useImage(i, 'Sample'); await new Promise(r => setTimeout(r, 900))
+      seen.push({ file: f, cls: clsResample, ss: lastBox ? +lastBox.s.toFixed(1) : null,
+                  inf: lastPred && +lastPred.infection[0].toFixed(4) })
+    }
+    return seen })()`)
+  check('a classifier crop that reduces is averaged, not left to the browser',
+        rCls[0].cls === 'box', JSON.stringify(rCls[0]))
+  check('a classifier crop that enlarges takes the direct path instead of replicating pixels',
+        rCls[1].cls === 'direct', JSON.stringify(rCls[1]))
+
+  const rDet = await pgR.evaluate(`(async () => { const out = []
+    for (let n = 0; n < 3; n++){
+      const i = new Image(); i.src = 'samples/heal_dfu_day0.jpg?c=' + n; await i.decode()
+      await useImage(i, 'Sample H (healing, day 0)'); await new Promise(r => setTimeout(r, 800))
+      out.push(+lastPred.grade[1].toFixed(5)) }
+    return out })()`)
+  check('three runs give the identical classification, not merely a similar one',
+        new Set(rDet).size === 1, JSON.stringify(rDet))
+
   check('no page error during the resampling checks', rErrs.length === 0, rErrs.join(' | '))
   await ctxR.close()
 

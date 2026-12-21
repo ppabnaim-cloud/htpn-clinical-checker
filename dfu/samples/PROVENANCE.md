@@ -242,6 +242,30 @@ gap to Dr Naim's 22.93 cm² is not closed by this: a box average does not reprod
 figure either, so the filter his device used is not yet identified, only shown to be the kind
 of thing that can produce it.
 
+### The classifier and the embeddings, pinned the same way (v11.59)
+
+`segment()` was not the only model input resized by whoever wrote the browser. `cropCanvas()`
+feeds the grade and infection heads, and on the first foot-ulcer photograph that crop is a
+7.1× reduction — 1600×1030 of source into 224×144 of input — so those classifications carried
+the device as well. Pinning it moved, on that photograph:
+
+| output | browser default | pinned box average |
+|---|---|---|
+| infection | 0.475 | 0.360 |
+| grade, deep or extensive | 0.776 | 0.696 |
+
+That is the readout changing, not a rounding. `embed()`, which makes the 1280-d vectors for the
+study classifier, is pinned for a stronger reason: those vectors are stored and trained on, so
+an unpinned filter writes the device into the training set itself.
+
+Where a crop *enlarges* rather than reduces, there is no source footprint to average and the
+pinned path is not used: `drawReducedRect` falls back to `drawImage` with the smoothing flags
+set explicitly, which does not make two devices agree but is the honest best when there is
+nothing to average. Sample I's ROI is such a case — 110 source pixels enlarged to 224 — and
+`docs/release-check.mjs` asserts it takes that path rather than silently replicating pixels.
+So the device-independence claim holds for reductions, which is every ordinary photograph, and
+not for a wound so small in frame that its crop must be enlarged.
+
 ## Images previously shipped here and removed
 
 Three files — `mild_plantar_ulcer.jpg`, `severe_infected_ulcer.jpg`, `deep_heel_ulcer.jpg` —

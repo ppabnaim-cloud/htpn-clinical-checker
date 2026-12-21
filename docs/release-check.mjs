@@ -2114,14 +2114,74 @@ const main = async () => {
     return { sizePx: o.a.size_px, cleared: o.a.area_cm2 } })()`)
   check('the outline pixel count survives capture, so a later scale has something to work on',
         after.sizePx > 0, JSON.stringify(after))
-  await pgS.evaluate(`document.querySelector('[data-heal-cm="a"]').value = '9'`)
+  /* Typed, not assigned. An assignment to .value fires no input event, so this check used to
+     pass over the very defect it was meant to cover: pressing "Set scale" re-renders the slot,
+     and the re-render rebuilt the box from s.scale_cm -- which is written only once a scale
+     HAS been set. The number typed a moment earlier was discarded, the box fell back to 1,
+     and the tap that followed divided by 1 cm. Dr Naim's screenshot showed the box reading 1
+     with his own figure gone. Both the surviving value and the resulting px/cm are asserted,
+     because an area alone comes out plausible-looking at the wrong scale. */
+  await pgS.fill('[data-heal-cm="a"]', '9')
   await pgS.click('[data-heal-scale="a"]'); await pgS.waitForTimeout(250)
+  check('the typed length survives pressing Set scale',
+        await pgS.inputValue('[data-heal-cm="a"]') === '9')
   await tapS('a', 132, 140, 228, 140)
   const rescued = await pgS.evaluate(`(() => { const s = loadHealSlots().a
     return { px: s.px_per_cm && +s.px_per_cm.toFixed(2), area: s.area_cm2 && +s.area_cm2.toFixed(2),
              state: s.area_state } })()`)
   check('setting the scale afterwards really does produce an area, as the screen promises',
         rescued.px > 0 && rescued.area > 0 && rescued.state === 'measured', JSON.stringify(rescued))
+  /* 96 px across a 9 cm object. Read against 1 cm it would be 96 px/cm and the area ~80x small. */
+  check('the scale is computed against the length the clinician typed, not against 1 cm',
+        Math.abs(rescued.px - 96 / 9) < 0.2, JSON.stringify(rescued))
+
+  /* A slot refused as "sparse" cannot be rescued by a ruler, however good: its outline covers
+     fewer than 150 of the model's cells. Promising an area there sends the clinician round a
+     loop that never closes, and scaling that pixel count wrote a figure of a fraction of a
+     square centimetre into a slot whose state still said the outline was too small to measure. */
+  const sparseHint = await pgS.evaluate(`(() => { const o = loadHealSlots()
+    o.b.area_source = 'model'; o.b.area_state = 'sparse'; o.b.area_cm2 = null; o.b.px_per_cm = null
+    saveHealSlots(o); renderHealing()
+    const c = document.querySelector('[data-heal-measure="b"]').closest('.healtools')
+    return c.nextElementSibling.textContent.trim() })()`)
+  check('a slot the outline refused is pointed at the hand measurement, not at a scale',
+        /Measure length/.test(sparseHint) && !/set one to get an area/.test(sparseHint), sparseHint)
+  await pgS.fill('[data-heal-cm="b"]', '5')
+  await pgS.click('[data-heal-scale="b"]'); await pgS.waitForTimeout(250)
+  await tapS('b', 150, 300, 250, 300)
+  const sparseAfter = await pgS.evaluate(`(() => { const s = loadHealSlots().b
+    return { px: s.px_per_cm && +s.px_per_cm.toFixed(2), area: s.area_cm2, state: s.area_state } })()`)
+  check('a scale on a refused slot sets the scale and nothing else',
+        sparseAfter.px === 20 && sparseAfter.area === null && sparseAfter.state === 'sparse',
+        JSON.stringify(sparseAfter))
+
+  /* ── the file picker on the slot ──────────────────────────────────────────────────────────
+     The slot used to take a photograph only by way of the Analysis tab. Choosing a file here
+     runs the same pipeline -- fileToImage, which honours the EXIF orientation tag a phone
+     writes on a portrait shot -- and captures when the analysis lands, not before. */
+  await pgS.evaluate(`(() => { const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o)
+    healThumbs.a = healThumbs.b = null; healViews.a = healViews.b = null
+    healCm = { a: null, b: null }; renderHealing() })()`)
+  await pgS.waitForTimeout(300)
+  check('an empty slot offers a file picker, and does not call it an upload',
+        await pgS.evaluate(`(() => { const e = document.querySelector('[data-heal-file="a"]')
+          return !!e && /Choose a photograph/.test(e.textContent) })()`))
+  check('the picker is a real file input, so the photograph never leaves the device',
+        await pgS.evaluate(`(() => { const i = document.querySelector('[data-heal-input="a"]')
+          return !!i && i.type === 'file' && /image/.test(i.accept) })()`))
+  await pgS.setInputFiles('[data-heal-input="a"]', 'dfu/samples/heal_dfu_day0.jpg')
+  await pgS.waitForTimeout(14000)
+  const picked = await pgS.evaluate(`(() => { const s = loadHealSlots().a
+    if (!s) return { captured: false }
+    return { captured: true, image: s.image, size_px: s.size_px, state: s.area_state,
+             view: !!healViews.a, btn: document.querySelector('[data-heal-file="a"]').textContent.trim(),
+             tab: [...document.querySelectorAll('[id^=tab-]')].filter(e => !e.classList.contains('hidden')).map(e => e.id).join(',') } })()`)
+  check('choosing a file analyses it and captures it into the slot it was chosen on',
+        picked.captured && picked.size_px > 0 && picked.view === true, JSON.stringify(picked))
+  check('choosing a file leaves the clinician on the healing tab',
+        picked.tab === 'tab-healing', picked.tab)
+  check('a filled slot offers to replace its photograph',
+        /Choose a different photograph/.test(picked.btn || ''), picked.btn)
   check('no page error while measuring on the slot', sErrs.length === 0, sErrs.join(' | '))
   await ctxS.close()
 

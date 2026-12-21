@@ -417,6 +417,7 @@ ol.guide b{color:var(--navy)}
 .healtis{font-size:11px;color:var(--faint);font-family:var(--mono);margin-bottom:8px}
 .healempty{font-size:12.5px;color:var(--faint);margin:10px 0}
 .healshot{width:100%;height:120px;object-fit:cover;border-radius:8px;display:block;margin:0 0 8px;background:var(--slate-soft)}
+.healchoose{border-color:var(--teal);color:var(--teal);font-weight:600}
 .healcanvas{width:100%;height:auto;display:block;border-radius:6px;cursor:crosshair;touch-action:none}
 .healtools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
 .healtools .btn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
@@ -2691,12 +2692,18 @@ async function fileToImage(file, name){
      applies it; the <img> fallback is for browsers that lack the option. */
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    useImage(bmp, name); return;
+    /* Returned, not fired and forgotten. A caller that needs the figures - the healing slot
+       picker captures as soon as the analysis lands - has to be able to await it. Callers that
+       do not care ignore the promise exactly as before. */
+    return useImage(bmp, name);
   } catch (e) {
     const url = URL.createObjectURL(file); const img = new Image();
-    img.onload = () => { useImage(img, name); URL.revokeObjectURL(url); };
-    img.onerror = () => { URL.revokeObjectURL(url); toast('That file could not be read as an image'); };
-    img.src = url;
+    return new Promise((res, rej) => {
+      img.onload = () => { const r = useImage(img, name); URL.revokeObjectURL(url); res(r); };
+      img.onerror = () => { URL.revokeObjectURL(url); toast('That file could not be read as an image');
+                            rej(new Error('not an image')); };
+      img.src = url;
+    });
   }
 }
 $('camInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); fileToImage(e.target.files[0], 'camera capture'); } };
@@ -4921,7 +4928,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-21 \u00b7 v11.63';
+const BUILD = '2026-12-21 \u00b7 v11.64';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6692,6 +6699,13 @@ const healThumbs = { a: null, b: null };
    Memory only, like the thumbnail: nothing is written to the device, and a slot captured before
    the page was last closed loses its view and says so. ~800 KB a slot. */
 const healViews = { a: null, b: null };
+/* What the user typed into a slot's cm box, kept here rather than read back off the DOM at
+   the moment it is needed. Clicking "Set scale" re-renders the slot, and the re-render rebuilt
+   the input from s.scale_cm - which is only written once a scale has been SET. So the number
+   typed just before the click was discarded, the box fell back to 1, and every tap afterwards
+   divided by 1 cm: a 9 cm ruler read as 96 px/cm instead of 10.7, and the area came out ~80x
+   too small. Held in memory only, like healViews. */
+let healCm = { a: null, b: null };
 let healPick = null;   // { which, pts } while a scale is being set on a slot
 let healMeas = null;   // { which, stage, pts, lenPx } while a slot is being measured
 const HEAL_THUMB_PX = 160;
@@ -6705,6 +6719,27 @@ const HEAL_THUMB_PX = 160;
    The thumbnail therefore keeps the photograph's own aspect ratio, and the CSS crops it to the
    card. JPEG at 0.72: this never reaches storage or a network and only has to be recognisable
    at 120 px tall. */
+/* Choose a photograph on the slot, without the detour through the Analysis tab. It is not an
+   upload and must never be labelled as one: the file is read in this browser, analysed here and
+   never sent anywhere, which is the claim printed at the top of this screen.
+
+   fileToImage is reused rather than reimplemented because it honours the EXIF orientation tag
+   that phones write on portrait shots. A hand-rolled loader would feed the model a sideways
+   wound, silently, which is the bug that function exists to prevent. */
+async function pickHealPhoto(which, file){
+  if (!file) return;
+  if (!/^image\//.test(file.type || '')){ toast('That is not an image file'); return; }
+  if (!segModel){ toast('The models are still loading \u2014 try again in a moment'); return; }
+  bumpUse('upload');
+  toast('Analysing\u2026');
+  try {
+    await fileToImage(file, file.name);
+    captureHealSlot(which);
+    const s = loadHealSlots()[which];
+    toast(s && s.area_cm2 ? `Captured \u2014 ${s.area_cm2.toFixed(1)} cm\u00b2`
+                          : 'Captured \u2014 set its scale below to get an area');
+  } catch(e){ /* fileToImage has already said what went wrong */ }
+}
 function healViewOf(){
   try {
     const src = $('imgCanvas');
@@ -6751,16 +6786,22 @@ function healSlotTap(which, e){
     healPick.pts.push(pt); drawHealSlot(which);
     if (healPick.pts.length < 2) return;
     const d = Math.hypot(healPick.pts[0][0] - healPick.pts[1][0], healPick.pts[0][1] - healPick.pts[1][1]);
-    const cm = parseFloat((document.querySelector(`[data-heal-cm="${which}"]`) || {}).value) || 0;
+    const box = document.querySelector(`[data-heal-cm="${which}"]`);
+    const cm = parseFloat(box ? box.value : healCm[which]) || 0;
     if (d < 5 || !(cm > 0)){
       toast(d < 5 ? 'Those points are too close together' : 'Type the true length in centimetres first');
       healPick.pts = []; drawHealSlot(which); return;
     }
-    s.px_per_cm = d / cm; s.scale_cm = cm;
+    s.px_per_cm = d / cm; s.scale_cm = cm; healCm[which] = cm;
     /* A scale set now can still produce an area, because the outline's pixel count was kept
        when the photograph was captured. This is the whole point of storing it: a slot that
        said "no ruler scale" is no longer beyond help. */
-    if (s.area_source !== 'manual' && s.size_px){
+    /* Only where an area from the outline would mean anything. A slot refused as "sparse"
+       has an outline of fewer than 150 of the model's cells: scaling that pixel count wrote
+       a figure like 0.23 cm2 into the record while the state stayed "sparse", so the slot
+       carried an area it did not believe. Those slots take the hand measurement instead. */
+    if (s.area_source !== 'manual' && s.size_px
+        && (s.area_state === 'no_scale' || s.area_state === 'measured')){
       const k = VIEW / SEG;
       s.area_cm2 = s.size_px * k * k / (s.px_per_cm * s.px_per_cm);
       s.diam_cm = s.diam_px ? s.diam_px * k / s.px_per_cm : null;
@@ -6967,18 +7008,31 @@ function renderHealing(){
   const toolsHtml = (s, which) => {
     const picking = healPick && healPick.which === which;
     const meas = healMeas && healMeas.which === which;
+    /* Can a scale alone still produce an area on this slot? Only if the outline was kept and
+       was not refused for a reason a scale cannot mend. */
+    const modelArea = s.area_source === 'manual' || (!!s.size_px && s.area_state !== 'sparse'
+                      && s.area_state !== 'no_wound' && s.area_state !== 'untrained_arm');
     const hint = picking
         ? (healPick.pts.length ? 'Now tap the other end of it' : 'Tap one end of the known length')
       : meas
         ? (healMeas.stage === 2 ? 'Now tap across the widest point, at a right angle'
                                 : 'Tap the two ends of the greatest length')
+      /* A scale alone yields an area only where the outline is usable. On a slot whose
+         outline was refused - too small, no wound found, or an arm the model does not cover -
+         it never will, however good the ruler, so saying "set one to get an area" sends the
+         user round a loop that cannot close. The hand measurement is the only route there,
+         and the hint now says so. */
+      : !modelArea
+        ? (s.px_per_cm ? `scale set \u00b7 ${s.px_per_cm.toFixed(1)} px/cm \u2014 now use Measure length \u00d7 width`
+                       : 'set a scale, then use Measure length \u00d7 width')
       : s.px_per_cm ? `scale set \u00b7 ${s.px_per_cm.toFixed(1)} px/cm`
                     : 'no scale yet \u2014 set one to get an area';
     return `<div class="healtools">
       <button class="btn btn-sm${picking ? ' on' : ''}" data-heal-scale="${which}">${
         picking ? 'Cancel' : s.px_per_cm ? 'Reset scale' : 'Set scale'}</button>
       <input class="healcm" type="number" min="0.1" step="0.1" value="${
-        (s.scale_cm || 1)}" data-heal-cm="${which}" aria-label="true length in centimetres"> cm
+        (healCm[which] != null ? healCm[which] : (s.scale_cm || 1))
+        }" data-heal-cm="${which}" aria-label="true length in centimetres"> cm
       <button class="btn btn-sm${meas ? ' on' : ''}" data-heal-measure="${which}"${
         s.px_per_cm ? '' : ' disabled'}>${meas ? 'Cancel' : 'Measure length \u00d7 width'}</button>
     </div>
@@ -7015,8 +7069,14 @@ function renderHealing(){
              necrosis ${Math.round(s.tissue.necro*100)} %</div>` : ''}
         ${healViews[which] ? toolsHtml(s, which) : ''}`
       : `<div class="healempty">Nothing captured yet.</div>`}
-      <button class="btn btn-ghost btn-sm" data-heal-cap="${which}">
-        ${s ? 'Replace with the photograph now in Analysis' : 'Use the photograph now in Analysis'}</button>
+      <button class="btn btn-sm healchoose" data-heal-file="${which}">${
+        s ? 'Choose a different photograph' : 'Choose a photograph'}</button>
+      <input type="file" accept="image/*" hidden data-heal-input="${which}">
+      <!-- Kept as the secondary route: a photograph already analysed on the Analysis tab may
+           carry a hand-drawn box or a scale set there, and re-choosing the file would discard
+           that work. -->
+      <button class="btn btn-ghost btn-sm" data-heal-cap="${which}">${
+        s ? 'Replace from Analysis' : 'Use the one in Analysis'}</button>
     </div>`;
   };
   /* The demo offer sits BELOW the card, not inside it. Inside, its thumbnail read as a
@@ -7088,11 +7148,20 @@ function renderHealing(){
   }
 
 
-  const SEL = '[data-heal-cap],[data-heal-date],[data-heal-demo],[data-heal-scale],[data-heal-measure],[data-heal-view]';
+  const SEL = '[data-heal-cap],[data-heal-date],[data-heal-demo],[data-heal-scale],[data-heal-measure],[data-heal-view],[data-heal-file],[data-heal-input],[data-heal-cm]';
   $('healSlotA').querySelectorAll(SEL).forEach(wire);
   $('healSlotB').querySelectorAll(SEL).forEach(wire);
   ['a', 'b'].forEach(drawHealSlot);
   function wire(n){
+    if (n.dataset.healFile) n.onclick = () => {
+      const i = document.querySelector(`[data-heal-input="${n.dataset.healFile}"]`); if (i) i.click();
+    };
+    if (n.dataset.healInput) n.onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';            // so choosing the same file twice still fires
+      pickHealPhoto(n.dataset.healInput, f);
+    };
+    if (n.dataset.healCm) n.oninput = () => { healCm[n.dataset.healCm] = n.value; };
     if (n.dataset.healView) n.addEventListener('pointerdown', e => healSlotTap(n.dataset.healView, e));
     if (n.dataset.healScale) n.onclick = () => {
       const w = n.dataset.healScale;

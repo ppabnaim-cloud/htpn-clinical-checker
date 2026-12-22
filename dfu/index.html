@@ -1139,13 +1139,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <button class="sample" data-dis="dfu" data-src="samples/plantar_granulating_ulcers.jpg" data-name="Sample E"><img src="samples/plantar_granulating_ulcers.jpg" alt="Two granulating ulcers on the sole of the forefoot, with callused margins"><span>E · plantar, two granulating</span></button>
         <button class="sample" data-dis="dfu" data-src="samples/landscape_offcentre.jpg" data-name="Sample F (landscape)"><img src="samples/landscape_offcentre.jpg" alt="Sample C off-centre in a 4:3 landscape frame"><span>F · landscape, off-centre</span></button>
         <button class="sample" data-dis="dfu" data-src="samples/portrait_phone.jpg" data-name="Sample G (portrait)"><img src="samples/portrait_phone.jpg" alt="Sample B in a 9:16 portrait phone frame"><span>G · portrait, phone shape</span></button>
-        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day0.jpg" data-scale="527,280,911,280,9" data-name="Sample H (healing, first visit)"><img src="samples/heal_dfu_day0.jpg" alt="A long lower-leg ulcer with a sloughy bed, photographed beside a ruler"><span>H · healing, first visit <i>HTPN wound unit</i></span></button>
-        <button class="sample" data-dis="dfu" data-src="samples/heal_dfu_day21.jpg" data-scale="431,806,1255,787,17" data-name="Sample I (healing, 3 weeks on)"><img src="samples/heal_dfu_day21.jpg" alt="The same ulcer three weeks later, the bed now red and granulating"><span>I · the same wound, 3 weeks on <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_sloughy.jpg" data-name="PI 1 (slough and eschar)"><img src="samples/pi_sloughy.jpg" alt="A pressure injury whose depth is obscured by slough and eschar"><span>1 · depth obscured <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_granulating.jpg" data-name="PI 2 (granulating)"><img src="samples/pi_granulating.jpg" alt="A full-thickness pressure injury with a granulating bed"><span>2 · granulating bed <i>HTPN wound unit</i></span></button>
         <button class="sample" data-dis="pi" data-src="samples/pi_cavity.jpg" data-name="PI 3 (cavity)"><img src="samples/pi_cavity.jpg" alt="A deep pressure injury cavity with necrotic edging"><span>3 · deep cavity <i>HTPN wound unit</i></span></button>
-        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day0.jpg" data-scale="89,70,692,120,14" data-name="PI 4 (healing, first visit)"><img src="samples/heal_pi_day0.jpg" alt="Two sacral pressure injuries with dark eschar centres and a red rim, photographed beside a ruler"><span>4 · healing, first visit <i>HTPN wound unit</i></span></button>
-        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day42.jpg" data-scale="63,89,767,111,8" data-name="PI 5 (healing, 6 weeks on)"><img src="samples/heal_pi_day42.jpg" alt="The same two injuries six weeks later, the eschar gone and both beds granulating"><span>5 · the same wounds, 6 weeks on <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day0.jpg" data-name="PI 4 (healing, first visit)"><img src="samples/heal_pi_day0.jpg" alt="Two sacral pressure injuries with dark eschar centres and a red rim, photographed beside a ruler"><span>4 · healing, first visit <i>HTPN wound unit</i></span></button>
+        <button class="sample" data-dis="pi" data-src="samples/heal_pi_day42.jpg" data-name="PI 5 (healing, 6 weeks on)"><img src="samples/heal_pi_day42.jpg" alt="The same two injuries six weeks later, the eschar gone and both beds granulating"><span>5 · the same wounds, 6 weeks on <i>HTPN wound unit</i></span></button>
   </section>
 
   <!-- STEP 2: ANALYSE -->
@@ -4928,7 +4926,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-21 \u00b7 v11.64';
+const BUILD = '2026-12-22 \u00b7 v11.65';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6553,8 +6551,8 @@ const HEAL_NOISE_PCT = 20;
    arithmetic, so what appears here is what a reader would have got by hand, including the
    refusal - which is the point of the pair.
 
-   The scale is not invented and not hardcoded as a number. Each sample tile carries
-   data-scale="x1,y1,x2,y2,cm": two points on that photograph's own printed ruler, in the
+   The scale is not invented and not hardcoded as a px/cm number. Each entry in HEAL_DEMO
+   carries scale: "x1,y1,x2,y2,cm": two points on that photograph's own printed ruler, in the
    photograph's own pixels, and the distance between them in centimetres. They were read off
    the graduations and checked by drawing them back onto the image. Setting a scale by tapping
    two ruler ends is what the user does, so storing two points rather than a px/cm figure keeps
@@ -6570,12 +6568,36 @@ function demoScalePxPerCm(spec){
   return (fit && fit.scale) ? srcPxPerCm * fit.scale : null;
 }
 
-/* The two demo tiles for the arm in view, earlier first. One place, because the slot that
-   offers a photograph and the loader that runs it must never disagree about which one it is. */
-function healDemoTiles(){
-  return Array.from(document.querySelectorAll('.sample[data-scale]'))
-    .filter(b => b.dataset.dis === DISEASE);
-}
+/* The healing demo pair, per arm, earlier first. One place, because the slot that offers a
+   photograph and the loader that runs it must never disagree about which one it is.
+
+   It used to be read off two tiles in the Findings gallery, which made that gallery the demo's
+   data source: taking a tile out of the gallery would silently have taken the demo with it.
+   Dr Naim asked for H and I to come out of the sample row - they are the healing pair, and the
+   Healing tab already offers them itself - so the pair lives here now. Still one place; just no
+   longer a place that doubles as a picture of something else.
+
+   The pressure-injury pair is still shown in its own gallery, but the demo no longer reads it
+   from there either: both arms are described here, so the two cannot drift apart. */
+const HEAL_DEMO = {
+  dfu: [
+    { src: 'samples/heal_dfu_day0.jpg',  name: 'Sample H (healing, first visit)',
+      scale: '527,280,911,280,9',
+      alt: 'A long lower-leg ulcer with a sloughy bed, photographed beside a ruler' },
+    { src: 'samples/heal_dfu_day21.jpg', name: 'Sample I (healing, 3 weeks on)',
+      scale: '431,806,1255,787,17',
+      alt: 'The same ulcer three weeks later, the bed now red and granulating' }
+  ],
+  pi: [
+    { src: 'samples/heal_pi_day0.jpg',  name: 'PI 4 (healing, first visit)',
+      scale: '89,70,692,120,14',
+      alt: 'Two sacral pressure injuries with dark eschar centres and a red rim, photographed beside a ruler' },
+    { src: 'samples/heal_pi_day42.jpg', name: 'PI 5 (healing, 6 weeks on)',
+      scale: '63,89,767,111,8',
+      alt: 'The same two injuries six weeks later, the eschar gone and both beds granulating' }
+  ]
+};
+function healDemoTiles(){ return HEAL_DEMO[DISEASE] || []; }
 
 /* One slot's worth of the flow: analyse the photograph, set its scale from the ruler, capture
    it into that slot, date it. This is the whole of what a clinician does at one visit, and the
@@ -6585,16 +6607,16 @@ async function loadHealDemoSlot(which, say){
   const tiles = healDemoTiles();
   const i = which === 'b' ? 1 : 0, b = tiles[i];
   if (!b) throw new Error('no demo photograph for this slot');
-  if (say) say(`Analysing ${b.dataset.name}\u2026`);
+  if (say) say(`Analysing ${b.name}\u2026`);
   await new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => res(img);
-    img.onerror = () => rej(new Error('could not load ' + b.dataset.src));
-    img.src = b.dataset.src;
-  }).then(img => useImage(img, b.dataset.name));
+    img.onerror = () => rej(new Error('could not load ' + b.src));
+    img.src = b.src;
+  }).then(img => useImage(img, b.name));
   /* useImage returns the inference it started, and the line above awaits it, so lastSeg and
      lastTissue belong to THIS photograph before the scale is set and it is captured. */
-  const px = demoScalePxPerCm(b.dataset.scale);
+  const px = demoScalePxPerCm(b.scale);
   if (px){ pxPerCm = px; $('scaleBtn').textContent = 'Reset scale'; showWound(lastSeg); }
   captureHealSlot(which);
   /* captureHealSlot dates a capture today, which for both slots would make the interval zero
@@ -6623,7 +6645,7 @@ async function loadHealDemoOne(which){
     renderHealing();
     const other = which === 'a' ? 'b' : 'a';
     const left = !loadHealSlots()[other];
-    if (note) note.innerHTML = `<b>${b.dataset.name}</b> was analysed, given the scale printed on `
+    if (note) note.innerHTML = `<b>${b.name}</b> was analysed, given the scale printed on `
       + `its own ruler, and captured as the ${which === 'a' ? 'earlier' : 'later'} photograph. `
       + (left ? 'Load the other one to get a comparison.'
               : 'That is the whole flow, and it is what you would have got by hand.');
@@ -6662,7 +6684,7 @@ async function loadHealDemo(){
 /* The dates. The samples are named by their interval, so the pair is dated backwards from
    today rather than given fixed dates that would age. */
 function demoInterval(tiles){
-  const d = tiles.map(b => parseInt((b.dataset.src.match(/day(\d+)/) || [])[1], 10))
+  const d = tiles.map(b => parseInt((b.src.match(/day(\d+)/) || [])[1], 10))
                  .filter(isFinite);
   return (d.length === 2 && d[1] > d[0]) ? d[1] - d[0] : 21;
 }
@@ -6989,11 +7011,10 @@ function renderHealing(){
   const offerHtml = which => {
     const t = healDemoTiles()[which === 'b' ? 1 : 0];
     if (!t) return '';
-    const img = t.querySelector('img');
     return `<button class="healoffer" type="button" data-heal-demo="${which}">
-      <img src="${t.dataset.src}" alt="${img ? img.alt : ''}">
+      <img src="${t.src}" alt="${t.alt}">
       <span class="healofferlab">Demo \u00b7 not captured</span>
-      <span class="healoffercta">Tap to analyse <b>${t.dataset.name}</b>, set the scale from
+      <span class="healoffercta">Tap to analyse <b>${t.name}</b>, set the scale from
         its ruler, and capture it here.</span>
     </button>`;
   };

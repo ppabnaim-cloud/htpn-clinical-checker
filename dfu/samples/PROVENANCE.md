@@ -181,8 +181,8 @@ describe none of it numerically. That is the lesson the pair is here to teach.
 
 The Healing tab's **Load the demo pair** button sets each photograph's scale the way a
 clinician sets it, by two points on the printed ruler, rather than by a px/cm number
-nobody can check. Those two points are stored on the sample tile in `dfu/index.html` as
-`data-scale="x1,y1,x2,y2,cm"`, in the photograph's own pixels:
+nobody can check. Those two points are stored in the `HEAL_DEMO` table in `dfu/index.html`
+as `scale: "x1,y1,x2,y2,cm"`, in the photograph's own pixels:
 
 | file | points | graduations | cm | px/cm (source) |
 |---|---|---|---|---|
@@ -190,6 +190,14 @@ nobody can check. Those two points are stored on the sample tile in `dfu/index.h
 | `heal_dfu_day21.jpg` | (431,806) → (1255,787) | 1 → 18 | 17 | 48.48 |
 | `heal_pi_day0.jpg` | (89,70) → (692,120) | 1 cm tick → 15 cm tick | 14 | 43.22 |
 | `heal_pi_day42.jpg` | (63,89) → (767,111) | 5 → 13 | 8 | 88.04 |
+
+They used to be stored as `data-scale` attributes on the Findings gallery tiles, which made
+that gallery the demo's data source. At Dr Naim's request the two diabetic-foot tiles — H and
+I — were taken off the sample row in v11.65: they are the healing pair, and the Healing tab
+offers them itself, so showing them a second time among the single-image samples invited them
+to be used as something they are not. Had the scales stayed on the tiles, removing the tiles
+would have removed the demo. Both arms' pairs are therefore described in `HEAL_DEMO`, whether
+or not their tiles are shown. The pressure-injury pair is still listed in the PI gallery.
 
 **How they were read, and how they were checked.** A first attempt measured the tick pitch
 by autocorrelation and returned implausible figures (210 and 250 px/cm); it was abandoned.

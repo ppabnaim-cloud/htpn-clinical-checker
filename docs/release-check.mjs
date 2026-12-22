@@ -479,20 +479,32 @@ const main = async () => {
      reporting a ~98 % area reduction on a wound that did not shrink — a false "healed" on
      the one screen whose whole job is to say whether a wound is healing. Nothing else in
      this suite would notice, because every other healing check runs on synthetic slots. */
+  /* H and I came off the Findings sample row at Dr Naim's request: they are the healing pair,
+     and the Healing tab offers them itself. The files still ship, and the demo still runs on
+     them - so this now checks that they are gone from the row AND that losing the row did not
+     lose the pair, which is the way a removal like this goes wrong. */
   const healPair = await page.evaluate(`(() => {
     const q = src => !!document.querySelector('button.sample[data-src="samples/' + src + '"]')
-    const img = src => { const b = document.querySelector('button.sample[data-src="samples/' + src + '"]')
-                         const i = b && b.querySelector('img'); return !!i && i.naturalWidth > 0 }
-    return { bothListed: q('heal_dfu_day0.jpg') && q('heal_dfu_day21.jpg'),
-             bothLoaded: img('heal_dfu_day0.jpg') && img('heal_dfu_day21.jpg') }
+    const d = (typeof HEAL_DEMO === 'object' && HEAL_DEMO && HEAL_DEMO.dfu) || []
+    return { eitherListed: q('heal_dfu_day0.jpg') || q('heal_dfu_day21.jpg'),
+             pair: d.map(x => x.src), scales: d.map(x => x.scale) }
   })()`)
-  check('the healing pair is on the findings strip', healPair.bothListed)
-  check('both healing sample files actually load', healPair.bothLoaded)
+  check('the healing pair is no longer on the findings sample row', !healPair.eitherListed)
+  check('the healing demo still knows its pair, earlier first',
+        /heal_dfu_day0/.test(healPair.pair[0] || '') && /heal_dfu_day21/.test(healPair.pair[1] || ''),
+        JSON.stringify(healPair.pair))
+  const bothLoaded = await page.evaluate(`(async () => {
+    const ok = async src => { try { const i = new Image(); i.src = src; await i.decode()
+                                    return i.naturalWidth > 0 } catch(e){ return false } }
+    return (await ok('samples/heal_dfu_day0.jpg')) && (await ok('samples/heal_dfu_day21.jpg')) })()`)
+  check('both healing sample files actually load', bothLoaded)
 
+  /* Loaded by URL now rather than by clicking a tile, because the tile is gone. useImage() is
+     the same entry point the tile's own handler used, so the inference path is unchanged. */
   await page.evaluate('window.__rcPrev = (typeof lastPred === "undefined" ? null : lastPred)')
-  const laterBtn = await page.$('button.sample[data-src="samples/heal_dfu_day21.jpg"]')
-  if (laterBtn) {
-    await laterBtn.click()
+  await page.evaluate(`(async () => { const i = new Image(); i.src = 'samples/heal_dfu_day21.jpg'
+    await i.decode(); await useImage(i, 'Sample I (healing, 3 weeks on)') })()`)
+  {
     const settled = await page.waitForFunction(
       `typeof lastPred !== 'undefined' && lastPred && lastPred !== window.__rcPrev
        && typeof lastTissue !== 'undefined' && lastTissue !== null`,
@@ -506,9 +518,6 @@ const main = async () => {
     check('the later healing image finishes inference', settled)
     check('the later healing image yields no measurable area, so the comparison refuses it',
           st.refused, `found=${st.found} areaFrac=${(st.areaFrac*100).toFixed(2)}% sparse=${st.sparse}`)
-  } else {
-    check('the later healing image yields no measurable area, so the comparison refuses it',
-          false, 'sample I not on the strip')
   }
 
   /* ── necrosis: a chroma ceiling and a per-patient lightness datum ───────────────────────
@@ -545,10 +554,10 @@ const main = async () => {
   for (const f of ['heal_dfu_day0.jpg', 'plantar_granulating_ulcers.jpg',
                    'large_ankle_ulcer.jpg', 'landscape_offcentre.jpg',
                    'necrotic_forefoot_ulcer.jpg']) {
-    const btn = await page.$(`button.sample[data-src="samples/${f}"]`)
-    if (!btn) continue
+    /* By URL, because heal_dfu_day0.jpg no longer has a tile to click. */
     await page.evaluate('lastSeg = null')
-    await btn.click()
+    await page.evaluate(`(async () => { const i = new Image(); i.src = 'samples/${f}'
+      await i.decode(); await useImage(i, '${f}') })()`)
     await page.waitForFunction(`typeof lastTissue !== 'undefined' && lastTissue !== null && lastSeg !== null`,
                                null, { timeout: 120000 }).catch(() => {})
     /* The decision card is where this row is printed, and it is revealed by the pass that
@@ -787,10 +796,10 @@ const main = async () => {
       `!/Preparing/.test((document.getElementById('modelPill')||{}).textContent || '')`,
       null, { timeout: 120000 }).catch(() => {})
     await dp.evaluate(`(document.querySelector('[data-tab="findings"]')||{click(){}}).click()`)
-    const btn = await dp.$('button.sample[data-src="samples/heal_dfu_day0.jpg"]')
-    if (btn) {
+    {
       await dp.evaluate('lastSeg = null; lastTissue = null')
-      await btn.click()
+      await dp.evaluate(`(async () => { const i = new Image(); i.src = 'samples/heal_dfu_day0.jpg'
+        await i.decode(); await useImage(i, 'Sample H (healing, first visit)') })()`)
       await dp.waitForFunction(`lastSeg !== null && typeof lastTissue !== 'undefined' && lastTissue !== null`,
                                null, { timeout: 120000 }).catch(() => {})
       await dp.evaluate(`pxPerCm = 20; showWound(lastSeg)`)
@@ -1577,13 +1586,13 @@ const main = async () => {
          arithmetic works in the viewer's. That is a clean factor of 12.8 on this sample, and
          it prints 3.6 cm² for a wound the length of a shin without looking absurd to anyone
          who has not measured it. The area must land in a band read off the ruler. */
-  const demoTiles = await pg5.evaluate(`[...document.querySelectorAll('.sample[data-scale]')]
-    .map(b => ({ dis: b.dataset.dis, src: b.dataset.src, n: b.dataset.scale.split(',').map(Number) }))`)
+  const demoTiles = await pg5.evaluate(`Object.entries(HEAL_DEMO).flatMap(([dis, list]) =>
+    list.map(x => ({ dis, src: x.src, n: x.scale.split(',').map(Number) })))`)
   check('four healing samples carry a ruler scale, two per arm',
         demoTiles.length === 4
           && demoTiles.filter(t => t.dis === 'dfu').length === 2
           && demoTiles.filter(t => t.dis === 'pi').length === 2,
-        `${demoTiles.length} tiles`)
+        `${demoTiles.length} entries`)
   check('every stored ruler scale is five finite numbers with a positive length',
         demoTiles.every(t => t.n.length === 5 && t.n.every(Number.isFinite) && t.n[4] > 0),
         JSON.stringify(demoTiles.map(t => t.n)))

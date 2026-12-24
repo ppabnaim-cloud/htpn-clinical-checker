@@ -325,3 +325,9 @@ at full resolution, the closest match to each differed by 60 to 70 mean pixel le
 an identical image differs by under 6. Their true source is unknown, and so are their
 licence and their provenance. They were removed rather than re-captioned, and they
 should not be restored.
+
+## Use in the patient record example
+
+`dfu/patient/?demo` shows `heal_dfu_day0.jpg` and `heal_dfu_day21.jpg` as an example record. No
+further image was added. The dates shown are relative to today, and the dressing log, danger sign
+and plan are invented. The page carries the banner "Example only. Not a real record."

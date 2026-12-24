@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F3A">
+<meta name="robots" content="noindex">
+<title>My wound record</title>
+<script>/* Without the last slash every relative address below points at the wrong folder. */
+if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search);</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Wound record">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  THE PATIENT'S OWN RECORD. One phone, one patient, one record.
+
+  Three rules shape this page, and each is asserted in docs/patient-check.mjs:
+
+  1. It never tells the patient how the wound is doing. No grade, no antibiotic, no "healing".
+     A photograph cannot rule out a deep infection, and a reassuring app is how someone stays at
+     home with one. The patient sees what they recorded and when to go to hospital.
+  2. The danger signs are asked every single time, and any one of them says go today, whatever
+     the photograph looks like. No model runs on this page at all.
+  3. Everything stays on this phone. There is no server, so nobody is watching the photographs,
+     and the page says so rather than letting a patient believe someone is.
+
+  It is a separate page from the clinicians' app, so that a patient cannot reach a Wagner grade by
+  tapping the wrong tab, and so that the clinicians' app keeps its promise to store no image.
+-->
+<style>
+:root{--navy:#0B1F3A;--teal:#1CB8A0;--teal-dim:#0F8C7A;--amber:#B45309;--red:#B42318;--red-bg:#FEF1EF;
+  --text:#13263c;--muted:#4C637F;--cloud:#EEF3F8;--line:#d3deea;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:17px/1.5 'DM Sans',system-ui,-apple-system,sans-serif;background:var(--cloud);color:var(--text);
+  -webkit-font-smoothing:antialiased;padding-bottom:48px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+.bar{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:12px}
+h1{font:400 25px/1.15 'DM Serif Display',Georgia,serif;flex:1}
+.lang{display:flex;border:1px solid rgba(255,255,255,.4);border-radius:10px;overflow:hidden}
+.lang button{background:none;border:0;color:#fff;padding:9px 13px;min-width:44px;min-height:44px;font-weight:600}
+.lang button[aria-pressed=true]{background:#fff;color:var(--navy)}
+main{max-width:680px;margin:0 auto;padding:16px}
+.demo{background:#FFF4DC;color:#6B3F04;padding:9px 16px;text-align:center;font-size:15px;font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{font-size:19px;line-height:1.3;margin-bottom:8px}
+h3{font-size:16px;margin:16px 0 6px}
+p+p{margin-top:8px}
+.soft{color:var(--muted);font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:12px 18px;
+  border:1.5px solid var(--navy);border-radius:12px;background:#fff;color:var(--navy);font-weight:600;text-align:center}
+.btn.main{background:var(--teal-dim);border-color:var(--teal-dim);color:#fff;min-height:62px;font-size:18px}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.small{width:auto;min-height:44px;padding:8px 14px;font-size:15px;border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.stack{display:grid;gap:10px}
+.rowb{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+label.f{display:block;font-weight:600;margin-top:16px}
+label.f small{display:block;font-weight:400;color:var(--muted);font-size:15px}
+input[type=text],input[type=date],input[type=number],select,textarea{width:100%;min-height:50px;padding:11px 13px;margin-top:6px;
+  border:1.5px solid #9fb2c7;border-radius:10px;background:#fff}
+textarea{min-height:84px;resize:vertical}
+.danger{border-color:#eab0a8}
+.danger h2{color:var(--red)}
+.danger ul{padding-left:21px}
+.danger li{margin:3px 0}
+.alarm{background:var(--red);color:#fff;border-color:var(--red)}
+.alarm h2{font-size:24px}
+.alarm .btn{border-color:#fff;margin-top:14px}
+.checks{display:grid;gap:8px;margin-top:8px}
+.checks label{display:flex;align-items:center;gap:13px;min-height:52px;padding:9px 13px;border:1.5px solid var(--line);border-radius:10px;font-weight:500}
+.checks input{width:23px;height:23px;flex:none;accent-color:var(--red)}
+.checks label.none input{accent-color:var(--teal-dim)}
+.checks label:has(input:checked){border-color:var(--navy);background:var(--cloud)}
+.facts{display:grid;gap:9px}
+.facts div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding-bottom:9px}
+.facts div:last-child{border:0;padding:0}
+.facts b{text-align:right}
+.late{color:var(--red)}
+.tl{list-style:none;display:grid;gap:14px}
+.tl li{display:flex;gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.tl li:first-child{border:0;padding-top:0}
+.tl .pic{width:104px;height:104px;object-fit:cover;border-radius:10px;border:0;padding:0;flex:none;background:var(--cloud);overflow:hidden}
+.tl .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.tl .body{min-width:0;flex:1;overflow-wrap:anywhere}
+.tl .body b{display:block}
+.flag{color:var(--red);font-weight:600}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:10px 0;min-height:44px;font-size:15px}
+dialog{border:0;border-radius:16px;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);margin:auto;padding:20px;overflow:auto;color:var(--text)}
+dialog::backdrop{background:rgba(8,17,28,.72)}
+.prev{width:100%;max-height:300px;object-fit:contain;background:#0b1520;border-radius:10px;margin-top:10px;display:block}
+.big{width:100%;max-height:70dvh;object-fit:contain;display:block;background:#0b1520;border-radius:10px}
+#mCanvas{width:100%;display:block;border-radius:10px;touch-action:none;cursor:crosshair}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair img{width:100%;height:170px;object-fit:cover;border-radius:10px;display:block}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.chart{width:100%;height:auto;display:block;margin:8px 0 4px}
+.verdict{border-left:4px solid var(--amber);background:var(--cloud);padding:11px 14px;border-radius:0 10px 10px 0;margin:10px 0}
+.verdict b{display:block}
+details{margin-top:8px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+summary::before{content:'+';width:22px;font-size:20px;color:var(--teal-dim)}
+details[open]>summary::before{content:'\2212'}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:12px;
+  opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:9}
+#toast.on{opacity:1}
+@media print{header .lang,.noprint,#toast{display:none!important}body{background:#fff;font-size:11pt;padding:0}
+  header{background:none;color:#000;padding:0}section{border:0;border-bottom:1px solid #999;border-radius:0;padding:8px 0;break-inside:avoid}
+  main{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<header><div class="bar"><h1 data-t="title"></h1>
+  <div class="lang" role="group" aria-label="Language / Bahasa"><button data-lang="ms">BM</button><button data-lang="en">EN</button></div></div></header>
+<div class="demo hidden" id="demoBar"></div>
+
+<main>
+  <!-- ─────────── first use ─────────── -->
+  <div id="vStart" class="hidden">
+    <section>
+      <h2 data-t="startH"></h2><p data-t="startP"></p>
+      <h3 data-t="knowH"></h3>
+      <p data-t="know1"></p><p data-t="know2"></p><p data-t="know3"></p>
+    </section>
+    <section id="iosTip" class="hidden"><h2 data-t="iosH"></h2><p data-t="iosP"></p></section>
+    <section>
+      <h2 data-t="whereH"></h2>
+      <label class="f"><span data-t="side"></span><select id="sSide"></select></label>
+      <label class="f"><span data-t="site"></span><select id="sSite"></select></label>
+      <label class="f"><span data-t="code"></span><small data-t="codeS"></small><input type="text" id="sCode" autocomplete="off" maxlength="30"></label>
+      <div class="checks" style="margin-top:18px"><label class="none"><input type="checkbox" id="sOk"><span data-t="agree"></span></label></div>
+      <div class="rowb"><button class="btn main" id="sGo" disabled data-t="start"></button></div>
+      <button class="link" id="sRestore" data-t="restore"></button>
+    </section>
+    <p class="soft" data-t="proto" style="padding:0 4px"></p>
+  </div>
+
+  <!-- ─────────── the patient ─────────── -->
+  <div id="vHome" class="hidden">
+    <section class="alarm hidden" id="alarm"></section>
+    <section class="stack">
+      <button class="btn main" id="addPhoto" data-t="addPhoto"></button>
+      <button class="btn" id="addDress" data-t="addDress"></button>
+    </section>
+    <section class="danger"><h2 data-t="dangerH"></h2><ul id="dangerList"></ul></section>
+    <section id="planBox"></section>
+    <section>
+      <h2 data-t="visitH"></h2><p class="soft" data-t="visitP"></p>
+      <div class="rowb"><button class="btn" id="toClinic" data-t="toClinic"></button></div>
+    </section>
+    <section><h2 data-t="mine"></h2><ul class="tl" id="timeline"></ul><button class="btn small hidden" id="more" style="margin-top:14px"></button></section>
+    <section>
+      <h2 data-t="keepH"></h2><p class="soft" data-t="keepP"></p><p class="soft" id="lastCopy"></p>
+      <div class="rowb"><button class="btn small" id="backup" data-t="backup"></button>
+        <button class="btn small" id="addWound" data-t="addWound"></button></div>
+      <button class="link" id="wipe" data-t="wipe"></button>
+    </section>
+  </div>
+
+  <!-- ─────────── the clinic. English, because staff read it ─────────── -->
+  <div id="vClinic" class="hidden">
+    <div class="noprint" style="margin-bottom:12px"><button class="btn small" id="toHome">&larr; Back to patient view</button></div>
+    <div id="clinicBody"></div>
+    <section class="noprint"><h2>Plan for the patient</h2>
+      <p class="soft">The patient sees this on their first screen.</p>
+      <label class="f">Next visit<input type="date" id="pNext"></label>
+      <label class="f">Change the dressing every (days)<input type="number" id="pEvery" min="1" max="30" step="1" inputmode="numeric"></label>
+      <label class="f">Instructions<textarea id="pNote" maxlength="600"></textarea></label>
+      <label class="f">Patient code<small>Not a name or I.C. number.</small><input type="text" id="pCode" maxlength="30" autocomplete="off"></label>
+      <div class="rowb"><button class="btn main" id="pSave">Save plan</button></div>
+    </section>
+    <div class="noprint"><button class="btn" id="print">Print this summary</button></div>
+  </div>
+  <div id="vBroken" class="hidden"><section><h2 data-t="brokenH"></h2><p data-t="brokenP"></p></section></div>
+</main>
+
+<dialog id="dEntry" aria-labelledby="eTitle"><form method="dialog" id="eForm">
+  <h2 id="eTitle"></h2>
+  <p class="soft" id="eTip"></p>
+  <div class="rowb"><button type="button" class="btn" id="ePick"></button></div>
+  <input type="file" accept="image/*" id="eFile" hidden>
+  <img class="prev hidden" id="ePrev" alt="">
+  <label class="f"><span data-t="date"></span><input type="date" id="eDate" required></label>
+  <label class="f hidden" id="eWoundL"><span data-t="which"></span><select id="eWound"></select></label>
+  <div id="eDress"><label class="f"><span data-t="dType"></span><select id="eType"></select></label>
+    <label class="f"><span data-t="dBy"></span><select id="eBy"></select></label></div>
+  <label class="f" id="eAskL"><span data-t="ask"></span></label>
+  <div class="checks" id="eChecks" role="group" aria-labelledby="eAskL"></div>
+  <label class="f"><span data-t="note"></span><textarea id="eNote" maxlength="600"></textarea></label>
+  <p class="soft" id="eWhy" style="margin-top:12px" role="status"></p>
+  <div class="rowb"><button type="button" class="btn main" id="eSave" data-t="save"></button>
+    <button type="button" class="btn" id="eCancel" data-t="cancel"></button></div>
+</form></dialog>
+
+<dialog id="dView"><img class="big" id="vImg" alt=""><p id="vCap" style="margin-top:10px"></p>
+  <div class="rowb"><button class="btn small" id="vClose" data-t="close"></button><button class="btn small" id="vDel" data-t="del"></button></div></dialog>
+
+<dialog id="dWound"><h2 data-t="addWound"></h2><p class="soft" data-t="woundP"></p>
+  <label class="f"><span data-t="side"></span><select id="wSide"></select></label>
+  <label class="f"><span data-t="site"></span><select id="wSite"></select></label>
+  <div class="rowb"><button class="btn main" id="wSave" data-t="save"></button><button class="btn" id="wCancel" data-t="cancel"></button></div></dialog>
+
+<dialog id="dMeas"><h2>Measure this wound</h2><p id="mHint" role="status"></p>
+  <label class="f" id="mCmL">True length between the two ruler points (cm)<input type="number" id="mCm" min="0.5" step="0.5" value="5" inputmode="decimal"></label>
+  <canvas id="mCanvas" style="margin-top:12px"></canvas>
+  <div class="rowb"><button class="btn small" id="mUndo">Undo last point</button><button class="btn small" id="mCancel">Cancel</button>
+    <button class="btn main" id="mSave" disabled>Save measurement</button></div></dialog>
+<input type="file" accept=".json,application/json" id="restoreFile" hidden>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const DEMO = new URLSearchParams(location.search).has('demo');
+const VERSION = 'patient v1.0';
+
+/* ───────────────────────── words ───────────────────────── */
+const T = {
+ en: { title:'My wound record', startH:'Keep a record of your foot wound',
+  startP:'Take photos and write down each dressing change at home. Show the record to your doctor or nurse at every visit.',
+  knowH:'Before you start', know1:'Everything stays on this phone. Nobody at the hospital can see it until you show them.',
+  know2:'This app does not check your wound. Your doctor or nurse still needs to examine your foot.',
+  know3:'If you have a danger sign, go to hospital. Do not wait for your next visit.',
+  iosH:'iPhone: do this first', iosP:'Tap the Share button, then "Add to Home Screen". Open the app from that icon and start there. If you use it only in Safari, the phone may delete your record after a week.',
+  whereH:'Your wound', side:'Which foot?', site:'Where on the foot?', code:'Patient code (optional)', codeS:'Your clinic gives you this. Do not type your name or I.C. number.',
+  agree:'I understand that nobody is watching my photos, and that I must go to hospital if I have a danger sign.', start:'Start my record', restore:'I have a saved copy to restore',
+  proto:'Prototype for testing. Not yet approved for the care of real patients.',
+  addPhoto:'Add a wound photo', addDress:'Add a dressing change', dangerH:'Go to hospital today if you have:', danger999:'If you feel very unwell, call 999.',
+  mine:'My record', more:'Show everything', empty:'Nothing here yet. Start with a photo of your wound.', visitH:'At your visit', visitP:'Hand your phone to the doctor or nurse and tap this button.', toClinic:'Show my doctor or nurse',
+  keepH:'Keep it safe', keepP:'If you lose this phone, you lose this record. Save a copy regularly. The copy contains your photos, so keep it private.',
+  backup:'Save a copy', addWound:'Add another wound', wipe:'Delete my whole record', never:'No copy saved yet.', lastCopy:'Last copy saved: ',
+  photoT:'Wound photo', dressT:'Dressing change', photoTip:'Clean the wound first. Put a ruler beside it, level with the skin. Hold the phone straight above, in good light.',
+  dressTip:'A photo is optional.', pick:'Take or choose a photo', pick2:'Choose a different photo', date:'Date', which:'Which wound?',
+  dType:'What dressing was used?', dBy:'Who changed it?', ask:'Do you have any of these today?', none:'None of these', note:'Anything to tell your doctor? (optional)', save:'Save', cancel:'Cancel', close:'Close', del:'Delete this',
+  needPhoto:'Choose a photo first.', needAsk:'Answer the danger sign question to save.', needDate:'Check the date. It cannot be in the future.',
+  saved:'Saved. Show it at your next visit.', alarmH:'Go to hospital today', alarmP:'You reported: ', alarmP2:'Go even if the wound looks the same. If you feel very unwell, call 999.', seen:'I have been seen by a doctor or nurse',
+  seenQ:'Have you been examined by a doctor or nurse since you reported this?', nextV:'Next visit', dressDue:'Next dressing change', today:'today', was:'was due ', clinicSays:'From your clinic', planH:'My plan', noPlan:'Your clinic can add your next visit and dressing plan here.',
+  woundP:'Add each wound separately, so that they are never mixed up.', delQ:'Delete this from your record? It cannot be undone.', wipeQ:'Delete your whole record from this phone? It cannot be undone.', wipeQ2:'Are you sure? All photos and notes will be lost.',
+  badImg:'That photo could not be opened. Try another.', full:'This phone could not save it. Free some space and try again.', restoreQ:'Restore this copy? It replaces what is on this phone now.', restoreBad:'That is not a wound record copy.', restored:'Record restored.',
+  brokenH:'This browser cannot keep a record', brokenP:'Private browsing or blocked storage stops this app from saving. Open it in a normal window.', demo:'Example only. Not a real record.', by:'Changed by', openPhoto:'Open photo' },
+ ms: { title:'Rekod luka saya', startH:'Simpan rekod luka kaki anda',
+  startP:'Ambil gambar dan catat setiap kali balutan ditukar di rumah. Tunjukkan rekod ini kepada doktor atau jururawat pada setiap lawatan.',
+  knowH:'Sebelum bermula', know1:'Semuanya disimpan dalam telefon ini sahaja. Pihak hospital tidak dapat melihatnya sehingga anda menunjukkannya.',
+  know2:'Aplikasi ini tidak memeriksa luka anda. Doktor atau jururawat masih perlu memeriksa kaki anda.',
+  know3:'Jika ada tanda bahaya, pergi ke hospital. Jangan tunggu lawatan seterusnya.',
+  iosH:'iPhone: buat ini dahulu', iosP:'Tekan butang Kongsi (Share), kemudian "Add to Home Screen". Buka aplikasi daripada ikon itu dan mula di sana. Jika anda hanya guna Safari, telefon mungkin memadam rekod anda selepas seminggu.',
+  whereH:'Luka anda', side:'Kaki yang mana?', site:'Di bahagian mana?', code:'Kod pesakit (pilihan)', codeS:'Diberi oleh klinik anda. Jangan taip nama atau nombor kad pengenalan.',
+  agree:'Saya faham bahawa tiada sesiapa memantau gambar saya, dan saya mesti pergi ke hospital jika ada tanda bahaya.', start:'Mulakan rekod saya', restore:'Saya ada salinan untuk dipulihkan',
+  proto:'Prototaip untuk ujian. Belum diluluskan untuk rawatan pesakit sebenar.',
+  addPhoto:'Tambah gambar luka', addDress:'Tambah pertukaran balutan', dangerH:'Pergi ke hospital hari ini jika anda ada:', danger999:'Jika anda rasa sangat tidak sihat, hubungi 999.',
+  mine:'Rekod saya', more:'Tunjuk semua', empty:'Belum ada rekod. Mulakan dengan gambar luka anda.', visitH:'Semasa lawatan', visitP:'Berikan telefon anda kepada doktor atau jururawat dan tekan butang ini.', toClinic:'Tunjuk kepada doktor atau jururawat',
+  keepH:'Simpan dengan selamat', keepP:'Jika telefon ini hilang, rekod ini turut hilang. Simpan salinan dengan kerap. Salinan itu mengandungi gambar anda, jadi jaga kerahsiaannya.',
+  backup:'Simpan salinan', addWound:'Tambah luka lain', wipe:'Padam seluruh rekod saya', never:'Belum ada salinan disimpan.', lastCopy:'Salinan terakhir disimpan: ',
+  photoT:'Gambar luka', dressT:'Pertukaran balutan', photoTip:'Bersihkan luka dahulu. Letakkan pembaris di sebelahnya, separas dengan kulit. Pegang telefon tegak di atas luka, di tempat yang terang.',
+  dressTip:'Gambar adalah pilihan.', pick:'Ambil atau pilih gambar', pick2:'Pilih gambar lain', date:'Tarikh', which:'Luka yang mana?',
+  dType:'Balutan apa yang digunakan?', dBy:'Siapa yang menukarnya?', ask:'Adakah anda mengalami mana-mana tanda ini hari ini?', none:'Tiada satu pun', note:'Ada apa-apa untuk diberitahu kepada doktor? (pilihan)', save:'Simpan', cancel:'Batal', close:'Tutup', del:'Padam ini',
+  needPhoto:'Pilih gambar dahulu.', needAsk:'Jawab soalan tanda bahaya untuk menyimpan.', needDate:'Semak tarikh. Tarikh tidak boleh pada masa hadapan.',
+  saved:'Disimpan. Tunjukkan pada lawatan seterusnya.', alarmH:'Pergi ke hospital hari ini', alarmP:'Anda melaporkan: ', alarmP2:'Pergi walaupun luka kelihatan sama. Jika anda rasa sangat tidak sihat, hubungi 999.', seen:'Saya sudah diperiksa oleh doktor atau jururawat',
+  seenQ:'Adakah anda sudah diperiksa oleh doktor atau jururawat sejak melaporkan perkara ini?', nextV:'Lawatan seterusnya', dressDue:'Tukar balutan seterusnya', today:'hari ini', was:'sepatutnya ', clinicSays:'Daripada klinik anda', planH:'Pelan saya', noPlan:'Klinik anda boleh menambah tarikh lawatan dan pelan balutan di sini.',
+  woundP:'Tambah setiap luka secara berasingan supaya tidak bercampur.', delQ:'Padam ini daripada rekod anda? Tindakan ini tidak boleh dibatalkan.', wipeQ:'Padam seluruh rekod daripada telefon ini? Tindakan ini tidak boleh dibatalkan.', wipeQ2:'Adakah anda pasti? Semua gambar dan catatan akan hilang.',
+  badImg:'Gambar itu tidak dapat dibuka. Cuba gambar lain.', full:'Telefon ini tidak dapat menyimpannya. Kosongkan sedikit ruang dan cuba lagi.', restoreQ:'Pulihkan salinan ini? Ia akan menggantikan rekod dalam telefon ini.', restoreBad:'Itu bukan salinan rekod luka.', restored:'Rekod dipulihkan.',
+  brokenH:'Pelayar ini tidak dapat menyimpan rekod', brokenP:'Mod peribadi atau storan yang disekat menghalang aplikasi ini daripada menyimpan. Buka dalam tetingkap biasa.', demo:'Contoh sahaja. Bukan rekod sebenar.', by:'Ditukar oleh', openPhoto:'Buka gambar' }
+};
+/* Stored by key, shown in whichever language is on, so the clinic never reads a patient's
+   danger sign through a translation someone typed. */
+const DANGER = [
+ ['fever','Fever or shivering','Demam atau menggigil'],
+ ['spread','Redness spreading, or the foot hot and swollen','Kemerahan merebak, atau kaki panas dan bengkak'],
+ ['black','Black or blue skin','Kulit hitam atau kebiruan'],
+ ['pus','Bad smell or pus','Bau busuk atau nanah'],
+ ['pain','New pain, or pain getting worse','Sakit baharu, atau sakit semakin teruk'],
+ ['unwell','Feeling very unwell, drowsy or confused','Rasa sangat tidak sihat, mengantuk atau keliru']];
+const SIDE = [['left','Left','Kiri'],['right','Right','Kanan']];
+const SITE = [['toes','Toes','Jari kaki'],['ball','Ball of the foot','Tapak kaki bahagian depan'],['arch','Middle of the sole','Tengah tapak kaki'],
+ ['heel','Heel','Tumit'],['top','Top of the foot','Atas kaki'],['ankle','Ankle','Buku lali'],['leg','Lower leg','Betis atau kaki bawah'],['stump','Amputation stump','Bekas potongan'],['other','Other','Lain-lain']];
+const DRESS = [['gauze','Gauze','Kain kasa'],['foam','Foam','Balutan span (foam)'],['gel','Gel (hydrogel)','Gel (hidrogel)'],['silver','Silver','Balutan perak (silver)'],
+ ['honey','Honey','Madu'],['other','Other (write it below)','Lain-lain (catat di bawah)'],['unsure','Not sure','Tidak pasti']];
+const BY = [['self','Myself','Saya sendiri'],['family','Family or carer','Keluarga atau penjaga'],['clinic','Clinic or hospital','Klinik atau hospital'],['home','Home visit nurse','Jururawat lawatan rumah']];
+
+const LANG_KEY = 'wv_patient_lang';
+let lang = (() => { try { const l = localStorage.getItem(LANG_KEY); if (l === 'en' || l === 'ms') return l; } catch(e){}
+                    return /^(ms|id)/i.test(navigator.language || '') ? 'ms' : 'en'; })();
+const t = k => T[lang][k] ?? T.en[k] ?? k;
+const word = (list, key, l) => { const r = list.find(x => x[0] === key); return r ? r[(l || lang) === 'ms' ? 2 : 1] : ''; };
+const woundName = (w, l) => w ? `${word(SIDE, w.side, l)} · ${word(SITE, w.site, l)}` : '';
+let tt; const toast = m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 3200); };
+
+/* ───────────────────────── dates: the phone's own day, never UTC ───────────────────────── */
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => iso(new Date());
+const dayNo = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+const plus = (s, n) => new Date((dayNo(s) + n) * 864e5).toISOString().slice(0, 10);
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && !isNaN(dayNo(s)) && plus(s, 0) === s;
+const show = (s, l) => new Date(dayNo(s) * 864e5).toLocaleDateString((l || lang) === 'ms' ? 'ms-MY' : 'en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
+
+/* ───────────────────────── storage ─────────────────────────
+   IndexedDB, because localStorage holds about 5 MB and a season of photographs does not fit.
+   Photographs are kept as bytes. The example uses its own database, so opening it can never
+   touch a real record. */
+const DB_NAME = DEMO ? 'wv_patient_demo' : 'wv_patient';
+let db = null, rec = null, entries = [];
+const ask = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const openDb = () => new Promise((ok, no) => {
+  const r = indexedDB.open(DB_NAME, 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('meta'); r.result.createObjectStore('entries', { keyPath:'id' }); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error('blocked'));
+});
+const tx = fn => new Promise((ok, no) => {
+  const x = db.transaction(['meta', 'entries'], 'readwrite'); fn(x.objectStore('meta'), x.objectStore('entries'));
+  x.oncomplete = () => ok(); x.onerror = x.onabort = () => no(x.error);
+});
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const loadAll = async () => {
+  const x = db.transaction(['meta', 'entries']);
+  const m = ask(x.objectStore('meta').get('record')), e = ask(x.objectStore('entries').getAll());
+  rec = (await m) || null; entries = await e;
+};
+/* The new state is written first and adopted only once the phone confirms it. */
+const saveRec = async r => { await tx(m => m.put(r, 'record')); rec = r; };
+const saveEntry = async e => { await tx((m, s) => s.put(e)); entries = entries.filter(x => x.id !== e.id).concat(e); };
+const newest = () => entries.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.made - a.made);
+
+const urls = new Map();
+const urlOf = e => { if (!e.photo) return ''; if (!urls.has(e.id)) urls.set(e.id, URL.createObjectURL(new Blob([e.photo], { type:'image/jpeg' }))); return urls.get(e.id); };
+const dropUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); };
+
+/* Redrawn through a canvas on the way in. It keeps the phone's storage in check, applies the
+   rotation tag, and drops everything else the camera wrote, including where it was taken. */
+async function readPhoto(file){
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation:'from-image' }); }
+  catch(e){ const u = URL.createObjectURL(file); try { img = new Image(); img.src = u; await img.decode(); } finally { URL.revokeObjectURL(u); } }
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  if (!w || !h) throw new Error('empty');
+  const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+  if (!b) throw new Error('encode');
+  return b.arrayBuffer();
+}
+
+/* ───────────────────────── views ───────────────────────── */
+let view = 'start';
+function go(v){ view = v; ['Start','Home','Clinic','Broken'].forEach(x => $('v' + x).classList.toggle('hidden', x.toLowerCase() !== v)); render(); scrollTo(0, 0); }
+const opts = (el, list) => { const v = el.value; el.innerHTML = '<option value="">—</option>' + list.map(x => `<option value="${x[0]}">${esc(x[lang === 'ms' ? 2 : 1])}</option>`).join(''); el.value = v; };
+function render(){
+  document.documentElement.lang = view === 'clinic' ? 'en' : lang; document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  $('demoBar').classList.toggle('hidden', !DEMO); $('demoBar').textContent = t('demo');
+  [['sSide',SIDE],['sSite',SITE],['wSide',SIDE],['wSite',SITE],['eType',DRESS],['eBy',BY]].forEach(([i, l]) => opts($(i), l));
+  if (view === 'home') renderHome();
+  if (view === 'clinic') renderClinic();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem(LANG_KEY, lang); } catch(e){} render(); });
+
+const unseen = () => entries.filter(e => (e.danger || []).length && !e.seen);
+
+let showAll = false;
+$('more').onclick = () => { showAll = true; renderHome(); };
+function renderHome(){
+  /* Stays up until a person says they have been seen. A warning that disappears when the page
+     is reopened has told the patient the danger passed. */
+  const u = unseen(), signs = [...new Set(u.flatMap(e => e.danger))];
+  $('alarm').classList.toggle('hidden', !u.length);
+  $('alarm').innerHTML = u.length ? `<h2>${t('alarmH')}</h2><p>${t('alarmP')}${esc(signs.map(k => word(DANGER, k)).join('; '))}.</p><p>${t('alarmP2')}</p>
+    <button class="btn" id="seen">${t('seen')}</button>` : '';
+  if (u.length) $('seen').onclick = async () => {
+    if (!confirm(t('seenQ'))) return;
+    try { for (const e of unseen()) await saveEntry({ ...e, seen: today() }); } catch(err){ toast(t('full')); }
+    render();
+  };
+  $('dangerList').innerHTML = DANGER.map(x => `<li>${esc(word(DANGER, x[0]))}</li>`).join('') + `<li><b>${t('danger999')}</b></li>`;
+  const p = rec.plan || {}, rows = [];
+  if (p.next) rows.push(`<div><span>${t('nextV')}</span><b>${show(p.next)}</b></div>`);
+  if (p.every) rec.wounds.forEach(w => {
+    const d = entries.filter(e => e.type === 'dressing' && e.wound === w.id).map(e => e.date).sort().pop();
+    if (!d) return;
+    const due = plus(d, p.every), late = due < today();
+    rows.push(`<div><span>${t('dressDue')}${rec.wounds.length > 1 ? ` (${esc(woundName(w))})` : ''}</span><b class="${late ? 'late' : ''}">${late ? t('was') : ''}${due === today() ? t('today') : show(due)}</b></div>`);
+  });
+  $('planBox').innerHTML = `<h2>${t('planH')}</h2>` + (rows.length ? `<div class="facts">${rows.join('')}</div>` : '')
+    + (p.note ? `<h3>${t('clinicSays')}</h3><p style="white-space:pre-line">${esc(p.note)}</p>` : '') + (!rows.length && !p.note ? `<p class="soft">${t('noPlan')}</p>` : '');
+  const all = newest(), list = showAll ? all : all.slice(0, 6);
+  $('more').classList.toggle('hidden', list.length === all.length); $('more').textContent = `${t('more')} (${all.length})`;
+  $('timeline').innerHTML = list.length ? list.map(e => `<li>${e.photo ? `<button class="pic" data-open="${e.id}" aria-label="${t('openPhoto')}"><img src="${urlOf(e)}" alt="" loading="lazy"></button>` : ''}
+    <div class="body"><b>${show(e.date)}</b>${e.type === 'photo' ? t('photoT') : `${t('dressT')}: ${esc(word(DRESS, e.dress))}`}
+      ${rec.wounds.length > 1 ? `<div class="soft">${esc(woundName(rec.wounds.find(w => w.id === e.wound)))}</div>` : ''}
+      ${e.by ? `<div class="soft">${t('by')}: ${esc(word(BY, e.by))}</div>` : ''}
+      ${(e.danger || []).length ? `<div class="flag">${esc(e.danger.map(k => word(DANGER, k)).join('; '))}</div>` : ''}
+      ${e.note ? `<div>${esc(e.note)}</div>` : ''}
+      ${e.photo ? '' : `<button class="link" data-del="${e.id}">${t('del')}</button>`}</div></li>`).join('') : `<li><p class="soft">${t('empty')}</p></li>`;
+  $('timeline').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPhoto(b.dataset.open));
+  $('timeline').querySelectorAll('[data-del]').forEach(b => b.onclick = () => remove(b.dataset.del));
+  $('lastCopy').textContent = rec.copied ? t('lastCopy') + show(rec.copied) : t('never');
+}
+async function remove(id){
+  if (!confirm(t('delQ'))) return false;
+  await tx((m, s) => s.delete(id)); entries = entries.filter(e => e.id !== id);
+  if (urls.has(id)){ URL.revokeObjectURL(urls.get(id)); urls.delete(id); }
+  render(); return true;
+}
+let viewing = null;
+function openPhoto(id){ const e = entries.find(x => x.id === id); viewing = id; $('vImg').src = urlOf(e); $('vCap').textContent = show(e.date) + (e.note ? ' · ' + e.note : ''); $('dView').showModal(); }
+$('vClose').onclick = () => $('dView').close();
+$('vDel').onclick = async () => { if (await remove(viewing)) $('dView').close(); };
+
+/* ───────────────────────── adding a photograph or a dressing ───────────────────────── */
+let kind = 'photo', shot = null, shotUrl = '';
+function setShot(buf){ if (shotUrl) URL.revokeObjectURL(shotUrl); shot = buf; shotUrl = buf ? URL.createObjectURL(new Blob([buf], { type:'image/jpeg' })) : '';
+  $('ePrev').classList.toggle('hidden', !buf); if (buf) $('ePrev').src = shotUrl; $('ePick').textContent = t(buf ? 'pick2' : 'pick'); }
+function openEntry(k){
+  kind = k; $('eForm').reset(); setShot(null);
+  $('eTitle').textContent = t(k === 'photo' ? 'photoT' : 'dressT'); $('eTip').textContent = t(k === 'photo' ? 'photoTip' : 'dressTip');
+  $('eDress').classList.toggle('hidden', k === 'photo'); $('eDate').value = $('eDate').max = today();
+  $('eWound').innerHTML = (rec.wounds.length > 1 ? '<option value="">—</option>' : '') + rec.wounds.map(w => `<option value="${w.id}">${esc(woundName(w))}</option>`).join('');
+  $('eWoundL').classList.toggle('hidden', rec.wounds.length < 2);
+  $('eChecks').innerHTML = DANGER.map(x => `<label><input type="checkbox" value="${x[0]}"><span>${esc(word(DANGER, x[0]))}</span></label>`).join('')
+    + `<label class="none"><input type="checkbox" value="none"><span>${t('none')}</span></label>`;
+  /* "None" and a sign cannot both be true. The last tap wins. */
+  const boxes = [...$('eChecks').querySelectorAll('input')];
+  boxes.forEach(b => b.onchange = () => { if (b.checked) boxes.forEach(o => { if (o !== b && (b.value === 'none' || o.value === 'none')) o.checked = false; }); $('eWhy').textContent = ''; });
+  $('eWhy').textContent = ''; $('dEntry').showModal(); $('dEntry').scrollTop = 0;
+}
+$('addPhoto').onclick = () => openEntry('photo'); $('addDress').onclick = () => openEntry('dressing');
+$('ePick').onclick = () => $('eFile').click();
+$('eFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try { setShot(await readPhoto(f)); $('eWhy').textContent = ''; } catch(e){ $('eWhy').textContent = t('badImg'); } };
+$('eCancel').onclick = () => { setShot(null); $('dEntry').close(); };
+let saving = false;
+$('eSave').onclick = async () => {
+  if (saving) return;
+  const ticked = [...$('eChecks').querySelectorAll('input:checked')].map(b => b.value), d = $('eDate').value;
+  const why = kind === 'photo' && !shot ? 'needPhoto' : !isDay(d) || d > today() ? 'needDate' : !$('eWound').value ? 'which' : !ticked.length ? 'needAsk' : '';
+  if (why){ $('eWhy').textContent = t(why); return; }
+  const e = { id:newId(), made:Date.now(), type:kind, date:d, wound:$('eWound').value, danger:ticked.filter(x => x !== 'none'), note:$('eNote').value.trim() };
+  if (shot) e.photo = shot;
+  if (kind === 'dressing'){ e.dress = $('eType').value || 'unsure'; e.by = $('eBy').value; }
+  saving = true;
+  try { await saveEntry(e); } catch(err){ $('eWhy').textContent = t('full'); return; } finally { saving = false; }
+  setShot(null); $('dEntry').close(); render(); scrollTo(0, 0);
+  if (!e.danger.length) toast(t('saved'));
+};
+
+/* ───────────────────────── the clinic's view ─────────────────────────
+   For the visit, on the patient's phone, with the patient there. It is not locked and does not
+   pretend to be: the phone is the patient's. It draws conclusions only from sizes a clinician
+   measured, and none of them is ever good news stated as fact. */
+const NOISE = 20;      // the same placeholder the main app uses, pending a repeat-measurement study
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const sizeOf = m => { const k = dist(m.pts[0], m.pts[1]) / m.cm, l = dist(m.pts[2], m.pts[3]) / k, w = dist(m.pts[4], m.pts[5]) / k; return { l, w, a:l * w }; };
+function trendOf(list){
+  if (list.length < 2) return null;
+  const a = list[0], b = list[list.length - 1], days = dayNo(b.date) - dayNo(a.date);
+  if (days <= 0) return null;
+  const pct = (a.size.a - b.size.a) / a.size.a * 100;
+  const head = `${Math.abs(pct).toFixed(0)} % ${pct >= 0 ? 'smaller' : 'larger'} over ${days} days`;
+  if (pct <= -NOISE) return { head, say:'The wound is larger. Reassess today.' };
+  if (days >= 28 && pct < 50) return { head, say:'Less than half smaller after four weeks. Reassess perfusion, infection and offloading.' };
+  if (Math.abs(pct) < NOISE) return { head, say:'Within measurement error, so not a reliable change.' };
+  return { head, say:'Size only. It does not show depth, infection or perfusion.' };
+}
+function gapsOf(dates, every){
+  const d = [...new Set(dates)].sort(); if (!d.length) return null;
+  const seq = d.concat(today() > d[d.length - 1] ? [today()] : []); let longest = 0, late = 0;
+  for (let i = 1; i < seq.length; i++){ const g = dayNo(seq[i]) - dayNo(seq[i - 1]); longest = Math.max(longest, g); if (every && g > every) late++; }
+  return { n:dates.length, longest, late };
+}
+function chart(list){
+  const W = 340, H = 180, L = 22, R = 46, Tp = 36, B = 30, x0 = dayNo(list[0].date), x1 = dayNo(list[list.length - 1].date), top = Math.max(...list.map(e => e.size.a)) * 1.15;
+  const X = e => L + (x1 === x0 ? 0 : (dayNo(e.date) - x0) / (x1 - x0)) * (W - L - R), Y = v => Tp + (1 - v / top) * (H - Tp - B);
+  const f = v => v >= 10 ? v.toFixed(0) : v.toFixed(1), ends = [list[0], list[list.length - 1]];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wound area in square centimetres by date. The table below lists every value.">
+    <line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9fb2c7"/><text x="${L - 8}" y="${Y(0) + 5}" text-anchor="end" font-size="13" fill="#4C637F">0</text>
+    <text x="0" y="13" font-size="13" fill="#4C637F">Area, cm² (length × width)</text>
+    <polyline fill="none" stroke="#0F8C7A" stroke-width="2" stroke-linejoin="round" points="${list.map(e => X(e) + ',' + Y(e.size.a)).join(' ')}"/>
+    ${list.map(e => `<g><circle cx="${X(e)}" cy="${Y(e.size.a)}" r="14" fill="transparent"/><circle cx="${X(e)}" cy="${Y(e.size.a)}" r="5" fill="#0F8C7A" stroke="#fff" stroke-width="2"/><title>${show(e.date, 'en')}: ${e.size.a.toFixed(1)} cm²</title></g>`).join('')}
+    ${ends.map((e, i) => `<text x="${X(e) + (i ? 10 : 0)}" y="${Y(e.size.a) + (i ? 5 : -12)}" font-size="14" font-weight="600" fill="#13263c">${f(e.size.a)}</text>
+      <text x="${X(e)}" y="${H - 8}" text-anchor="${i ? 'end' : 'start'}" font-size="13" fill="#4C637F">${show(e.date, 'en')}</text>`).join('')}</svg>`;
+}
+function renderClinic(){
+  const p = rec.plan || {}, danger = newest().filter(e => (e.danger || []).length), oldest = newest().reverse();
+  $('clinicBody').innerHTML = `<section><h2>${rec.code ? 'Patient ' + esc(rec.code) : 'Patient record'}</h2>
+      <p class="soft">Entered by the patient or carer${entries.length ? `, ${show(oldest[0].date, 'en')} to ${show(oldest[oldest.length - 1].date, 'en')}` : ''}. Not verified. Examine the foot at every visit.</p></section>
+    <section class="${danger.length ? 'danger' : ''}"><h2>Danger signs reported</h2>${danger.length ? `<ul>${danger.map(e => `<li><b>${show(e.date, 'en')}</b>: ${esc(e.danger.map(k => word(DANGER, k, 'en')).join('; '))}. ${e.seen ? `Patient says seen by ${show(e.seen, 'en')}.` : '<b>Not marked as seen.</b>'}</li>`).join('')}</ul>`
+      : `<p>${entries.length ? 'None reported. This does not exclude infection or ischaemia.' : 'No entries yet.'}</p>`}</section>`
+  + rec.wounds.map(w => {
+      const mine = oldest.filter(e => e.wound === w.id), pics = mine.filter(e => e.photo), done = pics.filter(e => e.meas).map(e => ({ ...e, size:sizeOf(e.meas) }));
+      const tr = trendOf(done), g = gapsOf(mine.filter(e => e.type === 'dressing').map(e => e.date), p.every), notes = mine.filter(e => e.note || e.type === 'dressing').reverse();
+      return `<section data-wound="${w.id}"><h2>${esc(woundName(w, 'en'))}</h2>
+        ${pics.length ? `<div class="pair">${(pics.length > 1 ? [pics[0], pics[pics.length - 1]] : pics).map((e, i) => `<figure><img src="${urlOf(e)}" alt="Wound on ${show(e.date, 'en')}"><figcaption class="soft">${i ? 'Latest' : 'First'}: ${show(e.date, 'en')}</figcaption></figure>`).join('')}</div>` : '<p class="soft">No photographs yet.</p>'}
+        ${pics.length ? '<h3>Wound size</h3>' : ''}
+        ${tr ? `<div class="verdict"><b>${tr.head}</b>${tr.say}</div>${chart(done)}` : pics.length ? '<p class="soft">Measure two photographs from different days to see the change. You do the measuring; no AI outline is used.</p>' : ''}
+        ${pics.length ? `<table><thead><tr><th>Date</th><th>Length × width</th><th>Area</th><th class="noprint"></th></tr></thead><tbody>${pics.slice().reverse().map(e => { const s = e.meas && sizeOf(e.meas);
+          return `<tr><td>${show(e.date, 'en')}</td><td>${s ? `${s.l.toFixed(1)} × ${s.w.toFixed(1)} cm` : 'Not measured'}</td><td>${s ? s.a.toFixed(1) + ' cm²' : ''}</td><td class="noprint"><button class="btn small" data-meas="${e.id}">${s ? 'Redo' : 'Measure'}</button></td></tr>`; }).join('')}</tbody></table>` : ''}
+        <h3>Dressing changes</h3>
+        <p>${g ? `${g.n} recorded. Longest gap ${g.longest} day${g.longest === 1 ? '' : 's'}.${p.every ? ` ${g.late ? `<span class="flag">${g.late} gap${g.late === 1 ? '' : 's'} longer than the planned ${p.every} days.</span>` : `None longer than the planned ${p.every} days.`}` : ''}` : 'None recorded.'}</p>
+        ${notes.length ? `<details><summary>Dressings and notes (${notes.length})</summary><table><tbody>${notes.map(e => `<tr><td style="white-space:nowrap">${show(e.date, 'en')}</td><td>${e.type === 'dressing' ? esc([word(DRESS, e.dress, 'en'), word(BY, e.by, 'en')].filter(Boolean).join(', ')) : 'Photo'}${e.note ? '<br>' + esc(e.note) : ''}</td></tr>`).join('')}</tbody></table></details>` : ''}</section>`; }).join('');
+  $('clinicBody').querySelectorAll('[data-meas]').forEach(b => b.onclick = () => openMeasure(b.dataset.meas));
+  $('pNext').value = p.next || ''; $('pEvery').value = p.every || ''; $('pNote').value = p.note || ''; $('pCode').value = rec.code || '';
+}
+$('toClinic').onclick = () => go('clinic'); $('toHome').onclick = () => go('home');
+$('print').onclick = () => { $('clinicBody').querySelectorAll('details').forEach(d => { d.open = true; }); print(); };
+$('pSave').onclick = async () => {
+  const n = parseInt($('pEvery').value, 10);
+  if ($('pEvery').value && !(n >= 1 && n <= 30)) return toast('Dressing changes must be every 1 to 30 days');
+  try { await saveRec({ ...rec, code:$('pCode').value.trim(), plan:{ next:$('pNext').value, every:n || 0, note:$('pNote').value.trim() } }); }
+  catch(e){ return toast(t('full')); }
+  render(); toast('Plan saved');
+};
+
+/* Six taps: two on the ruler, two for the greatest length, two for the width across it. The
+   points are stored, not only the answer, so a measurement can be redrawn and disagreed with. */
+let mE = null, mPts = [], mImg = null;
+const M_SAY = ['Tap one end of a known length on the ruler.','Tap the other end, and enter the length below.','Tap one end of the greatest wound length.','Tap the other end of the length.',
+  'Tap one edge of the greatest width, at a right angle to the length.','Tap the opposite edge.'];
+async function openMeasure(id){
+  mE = entries.find(e => e.id === id); mPts = mE.meas ? mE.meas.pts.map(p => p.slice()) : []; $('mCm').value = mE.meas ? mE.meas.cm : 5;
+  mImg = new Image(); mImg.src = urlOf(mE); await mImg.decode(); $('mCanvas').width = mImg.naturalWidth; $('mCanvas').height = mImg.naturalHeight;
+  drawM(); $('dMeas').showModal();
+}
+const mMeas = () => ({ pts:mPts, cm:parseFloat($('mCm').value) });
+/* Points on top of each other divide by nearly nothing and print a wound the size of a room. */
+const mOk = () => mPts.length === 6 && mMeas().cm > 0 && [0, 2, 4].every(i => dist(mPts[i], mPts[i + 1]) > mImg.naturalWidth * .01);
+function drawM(){
+  const c = $('mCanvas'), g = c.getContext('2d'), u = c.width / 640; g.drawImage(mImg, 0, 0);
+  ['#F4A623','#1CB8A0','#7DD3FC'].forEach((col, i) => { const s = mPts.slice(i * 2, i * 2 + 2); g.strokeStyle = g.fillStyle = col; g.lineWidth = 3 * u;
+    if (s[1]){ g.beginPath(); g.moveTo(...s[0]); g.lineTo(...s[1]); g.stroke(); } s.forEach(q => { g.beginPath(); g.arc(q[0], q[1], 6 * u, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.stroke(); g.strokeStyle = col; g.lineWidth = 3 * u; }); });
+  const ok = mOk(), s = ok && sizeOf(mMeas()); $('mSave').disabled = !ok; $('mUndo').disabled = !mPts.length;
+  $('mHint').textContent = mPts.length < 6 ? `${mPts.length + 1} of 6. ${M_SAY[mPts.length]}` : ok ? `${s.l.toFixed(1)} × ${s.w.toFixed(1)} cm, area ${s.a.toFixed(1)} cm². Check the lines, then save.` : 'Two of the points are too close together, or the ruler length is missing.';
+}
+$('mCanvas').onpointerdown = e => { if (mPts.length > 5) return; const r = $('mCanvas').getBoundingClientRect();
+  mPts.push([(e.clientX - r.left) / r.width * $('mCanvas').width, (e.clientY - r.top) / r.height * $('mCanvas').height]); drawM(); };
+$('mCm').oninput = drawM; $('mUndo').onclick = () => { mPts.pop(); drawM(); }; $('mCancel').onclick = () => $('dMeas').close();
+$('mSave').onclick = async () => { try { await saveEntry({ ...mE, meas:mMeas() }); } catch(e){ return toast(t('full')); } $('dMeas').close(); const y = scrollY; render(); scrollTo(0, y); toast('Measurement saved'); };
+
+/* ───────────────────────── first use, more wounds, copies, delete ───────────────────────── */
+const sReady = () => { $('sGo').disabled = !($('sSide').value && $('sSite').value && $('sOk').checked); };
+['sSide','sSite','sOk'].forEach(i => { $(i).onchange = sReady; });
+$('sGo').onclick = async () => {
+  try { await saveRec({ code:$('sCode').value.trim(), began:today(), wounds:[{ id:newId(), side:$('sSide').value, site:$('sSite').value }], plan:{} }); } catch(e){ return toast(t('full')); }
+  /* Asks the phone not to clear this under storage pressure. It may refuse, hence the copy. */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+  go('home');
+};
+$('addWound').onclick = () => { $('wSide').value = $('wSite').value = ''; $('dWound').showModal(); }; $('wCancel').onclick = () => $('dWound').close();
+$('wSave').onclick = async () => { if (!$('wSide').value || !$('wSite').value) return toast(t('site'));
+  try { await saveRec({ ...rec, wounds:rec.wounds.concat({ id:newId(), side:$('wSide').value, site:$('wSite').value }) }); } catch(e){ return toast(t('full')); } $('dWound').close(); render(); };
+
+const b64 = buf => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([buf], { type:'image/jpeg' })); });
+async function makeCopy(){ const out = []; for (const e of entries) out.push(e.photo ? { ...e, photo:await b64(e.photo) } : e); return JSON.stringify({ format:'wound-record', version:1, record:rec, entries:out }); }
+$('backup').onclick = async () => {
+  const f = new File([await makeCopy()], `wound-record-${today()}.json`, { type:'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files:[f] }) && matchMedia('(pointer:coarse)').matches) await navigator.share({ files:[f] });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); }
+  } catch(e){ return; }                      // the share sheet was closed: no copy was made, so none is claimed
+  await saveRec({ ...rec, copied:today() }); render();
+};
+/* A copy is a file from outside, so only the fields this page knows are taken from it, each
+   checked. Anything else in the file is ignored. */
+async function parseCopy(text){
+  const d = JSON.parse(text), has = (l, k) => l.some(x => x[0] === k), str = (s, n) => typeof s === 'string' ? s.slice(0, n) : '', id = s => /^[a-z0-9]{6,40}$/.test(s);
+  if (d.format !== 'wound-record' || !d.record || !Array.isArray(d.record.wounds) || !Array.isArray(d.entries)) throw new Error('format');
+  const wounds = d.record.wounds.filter(w => id(w.id) && has(SIDE, w.side) && has(SITE, w.site)).map(w => ({ id:w.id, side:w.side, site:w.site }));
+  if (!wounds.length || wounds.length !== d.record.wounds.length) throw new Error('wounds');
+  const p = d.record.plan || {}, list = [];
+  for (const e of d.entries){
+    if (!id(e.id) || !isDay(e.date) || !['photo','dressing'].includes(e.type) || !wounds.some(w => w.id === e.wound) || !Array.isArray(e.danger)) throw new Error('entry');
+    const o = { id:e.id, made:+e.made || 0, type:e.type, date:e.date, wound:e.wound, danger:e.danger.filter(k => has(DANGER, k)), note:str(e.note, 600) };
+    if (isDay(e.seen)) o.seen = e.seen;
+    if (e.type === 'dressing'){ o.dress = has(DRESS, e.dress) ? e.dress : 'unsure'; o.by = has(BY, e.by) ? e.by : ''; }
+    if (e.photo !== undefined){ if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(e.photo)) throw new Error('photo'); o.photo = Uint8Array.from(atob(e.photo.split(',')[1]), c => c.charCodeAt(0)).buffer; }
+    if (o.type === 'photo' && !o.photo) throw new Error('photo');
+    const m = e.meas; if (m && m.cm > 0 && Array.isArray(m.pts) && m.pts.length === 6 && m.pts.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite))) o.meas = { cm:+m.cm, pts:m.pts };
+    list.push(o);
+  }
+  const n = parseInt(p.every, 10);
+  return { record:{ code:str(d.record.code, 30), began:isDay(d.record.began) ? d.record.began : today(), wounds, copied:isDay(d.record.copied) ? d.record.copied : '',
+    plan:{ next:isDay(p.next) ? p.next : '', every:n >= 1 && n <= 30 ? n : 0, note:str(p.note, 600) } }, entries:list };
+}
+$('sRestore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; let d;
+  try { d = await parseCopy(await f.text()); } catch(e){ return toast(t('restoreBad')); }
+  if (rec && !confirm(t('restoreQ'))) return;
+  try { await tx((m, s) => { s.clear(); m.put(d.record, 'record'); d.entries.forEach(e => s.put(e)); }); } catch(e){ return toast(t('full')); }
+  dropUrls(); await loadAll(); go('home'); toast(t('restored')); };
+$('wipe').onclick = async () => { if (!confirm(t('wipeQ')) || !confirm(t('wipeQ2'))) return; await tx((m, s) => { m.clear(); s.clear(); }); dropUrls(); rec = null; entries = [];
+  $('sOk').checked = false; $('sSide').value = $('sSite').value = $('sCode').value = ''; sReady(); go('start'); };
+
+/* The example: two de-identified photographs of one wound, three weeks apart, that already ship
+   with the main app. The dressing log is invented, and the banner says the record is an example. */
+async function loadExample(){
+  const w = 'examplewound', D = n => plus(today(), -n), get = async n => readPhoto(await (await fetch(`../samples/heal_dfu_${n}.jpg`)).blob()), list = [
+    { id:'examplea', made:1, type:'photo', date:D(21), wound:w, danger:[], note:'', photo:await get('day0'), meas:{ cm:9, pts:[[527,280],[911,280],[140,390],[1535,600],[920,350],[880,612]] } },
+    { id:'exampleb', made:2, type:'photo', date:D(0), wound:w, danger:[], note:'', photo:await get('day21'), meas:{ cm:17, pts:[[431,806],[1255,787],[5,480],[1560,640],[880,428],[855,690]] } } ];
+  [20, 18, 16, 14, 9, 7, 5, 3, 1].forEach((n, i) => list.push({ id:'exampled' + i, made:3 + i, type:'dressing', date:D(n), wound:w, danger:n === 9 ? ['pus'] : [], dress:n > 10 ? 'gauze' : 'foam', by:n === 7 ? 'clinic' : 'family', note:n === 9 ? 'Smell since yesterday' : '', ...(n === 9 ? { seen:D(7) } : {}) }));
+  const r = { code:'EXAMPLE', began:D(21), wounds:[{ id:w, side:'left', site:'leg' }], plan:{ next:plus(today(), 7), every:2, note:'Keep the foot dry.\nWear the offloading shoe whenever you walk.' } };
+  await tx((m, s) => { s.clear(); m.put(r, 'record'); list.forEach(e => s.put(e)); });
+}
+
+(async () => {
+  /* Safari on an iPhone, not opened from the Home Screen: the one case where the record can be
+     cleared for lack of use, and where moving later would leave it behind. */
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('iosTip').classList.toggle('hidden', !ios || navigator.standalone === true);
+  try { db = await openDb(); if (DEMO) await loadExample(); await loadAll(); } catch(e){ console.error(e); return go('broken'); }
+  go(rec ? 'home' : 'start');
+})();
+</script>
+</body>
+</html>

@@ -32,6 +32,7 @@ code{font-family:var(--mono);font-size:.9em}
 .refurg span{display:block;margin-top:3px}
 .refgate{border:1.5px solid var(--amber);border-radius:12px;padding:13px 15px;font-size:13.5px}
 .refgate p{margin:4px 0 10px}
+.refgate .row{display:flex;flex-wrap:wrap;gap:12px}
 .refheal{display:flex;gap:9px;align-items:flex-start;font-size:13px;margin:10px 0}
 .refheal.hidden{display:none}
 .refheal input{margin-top:4px;flex:none}
@@ -1473,6 +1474,19 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="step"><span class="n">3</span><h3>Grading and antibiotic</h3>
       <span class="hint">from your examination</span></div>
 
+    <!-- Asked before anything on this screen is shown. The grade and the antibiotic are read
+         from the previous answers, so they must not appear until it is known whose they are. -->
+    <div class="refgate hidden" id="refGate">
+      <b>Is this the same patient?</b>
+      <p>You opened a new photograph. The findings entered before it have been set aside, and are
+        not used until you choose.</p>
+      <div class="row">
+        <button class="btn btn-teal btn-sm" id="refSame">Same patient, keep findings</button>
+        <button class="btn btn-ghost btn-sm" id="refNew">New patient, start again</button>
+      </div>
+    </div>
+
+    <div id="gradeBody">
     <!-- The design argument of the whole app, stated where it happens rather than left for the
          reader to infer. Wagner, Texas and NPIAP are definitions, not predictions, and most of
          what defines them cannot be photographed: probing, pulses, systemic signs. So the model
@@ -1504,6 +1518,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <span class="lab" style="margin-top:16px">Your examination <em id="askLead">the app cannot answer these, and will not guess</em></span>
     <div class="findlist" id="askFind"></div>
+    </div>
   </section>
 
   <!-- The referral note. It lives under the examination because it is written from it: every
@@ -1514,16 +1529,6 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <p class="small" style="margin:0 0 10px">Written from what you answered above. Check it, change
       anything, then copy or print it. The patient&rsquo;s name and I.C. are left blank to complete by
       hand or in the hospital record. <b>Nothing in this note is saved or sent.</b></p>
-
-    <div class="refgate hidden" id="refGate">
-      <b>Is this the same patient?</b>
-      <p>A new photograph was opened, but the findings above were entered before it. Confirm whose
-        they are before a note is written.</p>
-      <div class="row">
-        <button class="btn btn-teal btn-sm" id="refSame">Same patient, keep findings</button>
-        <button class="btn btn-ghost btn-sm" id="refNew">New patient, clear findings</button>
-      </div>
-    </div>
 
     <div id="refBody">
       <div class="refurg" id="refUrg"></div>
@@ -4634,6 +4639,8 @@ function renderDecide(){
   $('decide').classList.toggle('hidden', !has);
   if ($('gradeCard')) $('gradeCard').classList.toggle('hidden', !has);
   if ($('gradeWait'))  $('gradeWait').classList.toggle('hidden', has);
+  $('refGate').classList.toggle('hidden', !referStale);
+  $('gradeBody').classList.toggle('hidden', referStale);
   if (!has) return;
   $('autoFind').innerHTML = autoFindings().map(r =>
     `<div class="find"><div class="k">${r.k}<em>${r.why}</em></div><div class="v ${r.cls||''}">${r.v}</div><div class="src">${r.src}</div></div>`).join('');
@@ -4794,14 +4801,23 @@ function renderDecide(){
 let referIn = {}, referStale = false, referEdited = false, referBuilt = '';
 const REF_FIELDS = { refTo:'to', refDur:'dur', refWhy:'why', refHx:'hx', refTx:'tx' };
 
-/* The Grading answers outlive the photograph they were given with, which is right for a second
-   view of one foot and dangerous for the next patient. For a letter that cannot be left to be
-   noticed, so opening another photograph marks them unconfirmed and no note is written until
-   someone says whose they are. */
+/* Whose findings are these? The answers used to outlive the photograph they were given with, so
+   the next patient's image opened already graded: Wagner 5, with nothing answered. Keeping them
+   is right for a second view of one foot and dangerous for the next patient, and only the person
+   holding the phone knows which it is.
+
+   So they are SET ASIDE, not hidden. Findings, Grading, the progress strip and the note all read
+   `answers`, and emptying it is the one change that makes every one of them right at once. The
+   default is therefore the safe one, and "same patient" puts the examination back. */
+let heldFindings = null;
 function referNewPhoto(){
-  const held = Object.keys(answers.dfu).length || Object.keys(abxGates).length
-            || Object.values(referIn).some(Boolean) || referEdited;
-  if (currentImg && held) referStale = true;
+  if (!currentImg || heldFindings) return;           // a second new photograph leaves the question standing
+  const any = [answers.dfu, answers.pi, abxGates].some(o => Object.keys(o).length)
+           || Object.values(referIn).some(Boolean) || referEdited;
+  if (!any) return;
+  heldFindings = { answers, abxGates };
+  answers = { dfu:{}, pi:{} }; abxGates = {};
+  referStale = true;
 }
 
 /* The one table that sets urgency. ANY of these present makes it same day; the absence of all
@@ -4921,11 +4937,9 @@ function referText(){
 
 function renderRefer(){
   const card = $('referCard'); if (!card) return;
-  card.classList.toggle('hidden', !currentImg || DISEASE !== 'dfu');
-  if (!currentImg || DISEASE !== 'dfu') return;
-  $('refGate').classList.toggle('hidden', !referStale);
-  $('refBody').classList.toggle('hidden', referStale);
-  if (referStale) return;
+  const off = !currentImg || DISEASE !== 'dfu' || referStale;
+  card.classList.toggle('hidden', off);
+  if (off) return;
   const a = answers.dfu;
   [['refSite', SITE_DFU, 'site'], ['refSide', SIDE_DFU, 'side']].forEach(([id, list, key]) => {
     const el = $(id);
@@ -4958,14 +4972,18 @@ Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referI
 $('refHeal').onchange = renderRefer;
 $('refText').oninput = () => { referEdited = true; };
 $('refRebuild').onclick = () => { referEdited = false; renderRefer(); };
-/* The same patient with a new photograph. An edited draft is kept, and announces that it no
-   longer matches; the healing result has to be chosen again. */
-$('refSame').onclick = () => { referStale = false; $('refHeal').checked = false; renderRefer(); };
-$('refNew').onclick = () => {
-  answers.dfu = {}; abxGates = {}; referReset(); referStale = false;
+const referSettle = () => {
+  heldFindings = null; referStale = false; $('refHeal').checked = false;
   renderDecide(); renderAssessJourney(); if (lastPred) renderClass();
-  toast('Previous findings cleared');
 };
+/* The same patient with a new photograph. The allergy and renal answers come back too, since
+   they belong to the patient. An edited note is kept, and announces that it no longer matches;
+   the healing result has to be chosen again. */
+$('refSame').onclick = () => {
+  if (heldFindings){ answers = heldFindings.answers; abxGates = heldFindings.abxGates; }
+  referSettle();
+};
+$('refNew').onclick = () => { referReset(); referSettle(); toast('Previous findings cleared'); };
 $('refCopy').onclick = async () => {
   const t = $('refText');
   try { await navigator.clipboard.writeText(t.value); toast('Referral note copied'); }
@@ -5203,7 +5221,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-24 \u00b7 v11.66';
+const BUILD = '2026-12-24 \u00b7 v11.67';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

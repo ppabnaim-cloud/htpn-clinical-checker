@@ -73,7 +73,7 @@ const GROUPS = [
   ['oneslot',    'filling one healing slot at a time'],
   ['byhand',     'measuring the wound by hand'],
   ['slotscale',  'setting a scale and measuring on the healing slot itself'],
-  ['refer',      'the referral note: urgency, gaps, whose findings, printing, privacy'],
+  ['refer',      'the referral note, and whose findings the Grading screen is showing'],
   ['resample',   'the pinned resampling: measured area, classification, tissue'],
   ['source',     'the comment-stripped source scan (advisory, never fails the run)'],
 ]
@@ -2281,27 +2281,52 @@ const main = async () => {
         !(await pgR.evaluate(`JSON.stringify({ ...localStorage, ...sessionStorage })`)).includes('HISTORY-MARKER'))
 
   /* The next patient. Without this the previous examination is printed under a new photograph. */
+  await pgR.evaluate(`answers.dfu.gangrene = 'extensive'; abxGates.allergy = 'severe'; renderDecide()`)
+  check('the first patient is graded Wagner 5, so there is something to carry over',
+        await pgR.evaluate(`ruleWagner(answers.dfu).label`) === 'Wagner 5')
   await loadR('plantar_granulating_ulcers.jpg', 'next photo')
-  check('a new photograph stops the note until someone says whose findings these are',
-        await pgR.isVisible('#refGate') && !(await pgR.isVisible('#refBody')))
+  check('a new photograph asks whose findings these are, and shows no note until answered',
+        await pgR.isVisible('#refGate') && !(await pgR.isVisible('#referCard')))
+  check('no grade or antibiotic is on screen while that is unanswered',
+        !(await pgR.isVisible('#gradeBody')))
+  /* Read off every screen, because Findings and the progress strip use the same answers. */
+  const leaked = await pgR.evaluate(`(() => {
+    const t = ['ruleOut', 'abxBox', 'jstrip', 'jnow', 'classBig', 'classDesc', 'decide']
+      .map(i => (document.getElementById(i) || {}).textContent || '').join(' ')
+    return { wagner5: /Wagner 5/.test(t), held: Object.keys(answers.dfu).length + Object.keys(abxGates).length } })()`)
+  check("the previous patient's grade is on no other screen either", !leaked.wagner5 && leaked.held === 0, JSON.stringify(leaked))
+  await loadR('large_ankle_ulcer.jpg', 'third photo')
+  check('opening a further photograph does not make the question go away', await pgR.isVisible('#refGate'))
   await pressR('refNew')
   const fresh = await note()
   check('"new patient" clears the examination, the history and the allergy',
         !/HISTORY-MARKER/.test(fresh) && /URGENCY: NOT SETTLED/.test(fresh)
           && await pgR.evaluate(`!Object.keys(answers.dfu).length && !Object.keys(abxGates).length`))
+  check('answering brings the Grading screen back, ungraded',
+        await pgR.isVisible('#gradeBody') && await pgR.evaluate(`ruleWagner(answers.dfu).label`) === null)
   await setR(clear)
+  await pgR.evaluate(`abxGates.allergy = 'mild'`)
   await loadR('heal_dfu_day0.jpg', 'Sample H (healing, first visit)')
   await pressR('refSame')
   const kept = await note()
   check('"same patient" keeps the examination', /URGENCY: WITHIN 1 WORKING DAY/.test(kept))
+  check('"same patient" keeps the allergy too', /Penicillin allergy: Non-severe/.test(kept))
   check('a demo photograph is marked as not a patient', /NOT A PATIENT/.test(kept) && !/NOT A PATIENT/.test(fresh))
   await pgR.evaluate(`pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg); renderDecide()`)
   check('a scaled photograph puts its size on the note, and says how it was measured',
         /Size: 38\.0 cm2.*outline traced by the app/.test(await note()), (await note()).match(/Size:.*/)[0])
   check('no page error while writing the note', rErrs.length === 0, rErrs.join(' | '))
   await pgR.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
-  await pgR.waitForTimeout(800)
+  await pgR.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
+                            null, { timeout: 120000 })
+  await loadR('pi_cavity.jpg', 'pi one')
+  check('the first photograph of a session asks nothing',
+        await pgR.isVisible('#gradeBody') && !(await pgR.isVisible('#refGate')))
   check('the pressure-injury arm does not offer a diabetic foot note', !(await pgR.isVisible('#referCard')))
+  await pgR.evaluate(`answers.pi = { deepest: 'deep' }; renderDecide()`)
+  await loadR('pi_sloughy.jpg', 'pi two')
+  check('a pressure injury stage does not carry over to the next photograph',
+        await pgR.isVisible('#refGate') && await pgR.evaluate(`ruleNpiap(answers.pi).label`) === null)
   await ctxR.close()
 
   } // end: refer

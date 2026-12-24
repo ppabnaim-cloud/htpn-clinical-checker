@@ -23,6 +23,27 @@ button{font-family:inherit;cursor:pointer}
 input,select,textarea{font-family:inherit;font-size:15px}
 code{font-family:var(--mono);font-size:.9em}
 
+/* ── referral note ── */
+.refgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+@media (max-width:430px){.refgrid{grid-template-columns:1fr}}
+.refurg{border-left:4px solid var(--amber);background:var(--cloud);border-radius:0 10px 10px 0;padding:10px 13px;font-size:13px;line-height:1.5}
+.refurg.crit{border-left-color:var(--rose)}
+.refurg b{display:block;font-size:15px;color:var(--navy)}
+.refurg span{display:block;margin-top:3px}
+.refgate{border:1.5px solid var(--amber);border-radius:12px;padding:13px 15px;font-size:13.5px}
+.refgate p{margin:4px 0 10px}
+.refheal{display:flex;gap:9px;align-items:flex-start;font-size:13px;margin:10px 0}
+.refheal.hidden{display:none}
+.refheal input{margin-top:4px;flex:none}
+.field #refText{min-height:430px;font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.refstale{font-size:13px;margin:0 0 10px;padding:9px 12px;border-left:3px solid var(--amber);background:var(--cloud)}
+#refSheet{display:none}
+@media print{
+  body.refprint>*:not(#refSheet){display:none!important}
+  body.refprint{background:#fff}
+  body.refprint #refSheet{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;font:10.5pt/1.45 var(--sans)}
+}
+
 /* ── disclaimer gate ── */
 #gate{position:fixed;inset:0;z-index:9999;background:rgba(8,17,28,.96);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #gate.hidden{display:none}
@@ -1484,6 +1505,61 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <span class="lab" style="margin-top:16px">Your examination <em id="askLead">the app cannot answer these, and will not guess</em></span>
     <div class="findlist" id="askFind"></div>
   </section>
+
+  <!-- The referral note. It lives under the examination because it is written from it: every
+       clinical line below is an answer given above, and nothing here is a model's opinion. -->
+  <section class="card hidden only-dfu" id="referCard">
+    <div class="step"><span class="n">4</span><h3>Referral note</h3>
+      <span class="hint">from your examination</span></div>
+    <p class="small" style="margin:0 0 10px">Written from what you answered above. Check it, change
+      anything, then copy or print it. The patient&rsquo;s name and I.C. are left blank to complete by
+      hand or in the hospital record. <b>Nothing in this note is saved or sent.</b></p>
+
+    <div class="refgate hidden" id="refGate">
+      <b>Is this the same patient?</b>
+      <p>A new photograph was opened, but the findings above were entered before it. Confirm whose
+        they are before a note is written.</p>
+      <div class="row">
+        <button class="btn btn-teal btn-sm" id="refSame">Same patient, keep findings</button>
+        <button class="btn btn-ghost btn-sm" id="refNew">New patient, clear findings</button>
+      </div>
+    </div>
+
+    <div id="refBody">
+      <div class="refurg" id="refUrg"></div>
+      <div class="refgrid">
+        <div class="field"><label for="refTo">Refer to</label>
+          <input id="refTo" list="refToList" autocomplete="off" placeholder="Choose or type">
+          <datalist id="refToList"><option value="Orthopaedic / foot surgery"></option>
+            <option value="Emergency department"></option><option value="Vascular surgery"></option>
+            <option value="Wound care team"></option><option value="Family Medicine Specialist"></option></datalist></div>
+        <div class="field"><label for="refSite">Site</label><select id="refSite"></select></div>
+        <div class="field"><label for="refSide">Side</label><select id="refSide"></select></div>
+        <div class="field"><label for="refDur">How long present</label>
+          <input id="refDur" autocomplete="off" placeholder="e.g. 3 weeks"></div>
+      </div>
+      <div class="field"><label for="refWhy">Reason for referral</label>
+        <input id="refWhy" autocomplete="off" placeholder="What you are asking for"></div>
+      <div class="field"><label for="refHx">Relevant history</label>
+        <textarea id="refHx" placeholder="Diabetes duration, HbA1c, renal disease, previous ulcer or amputation"></textarea></div>
+      <div class="field"><label for="refTx">Treatment so far</label>
+        <textarea id="refTx" placeholder="Dressings, debridement, antibiotic and date started, offloading"></textarea></div>
+      <label class="refheal hidden" id="refHealRow"><input type="checkbox" id="refHeal">
+        <span id="refHealTxt"></span></label>
+
+      <div class="field"><label for="refText">The note <em class="opt">you can edit this</em></label>
+        <textarea id="refText" spellcheck="false"></textarea></div>
+      <div class="refstale hidden" id="refStale">The findings have changed since you edited this note.
+        <button class="btn btn-ghost btn-sm" id="refRebuild">Rebuild and discard my edits</button></div>
+      <div class="row">
+        <button class="btn btn-teal btn-sm" id="refCopy">Copy note</button>
+        <button class="btn btn-ghost btn-sm" id="refPrint">Print or save as PDF</button>
+      </div>
+      <p class="small" style="margin:10px 0 0;color:var(--faint)"><b>Decision support.</b> The urgency
+        is a suggestion from your findings, never from the photograph. Your judgement and the local
+        referral pathway take precedence.</p>
+    </div>
+  </section>
   <section class="card" id="gradeWait">
     <p class="small" style="margin:0">Take or upload a photograph under <b>Findings</b> first.
       The grading is built from your examination of that patient.</p>
@@ -2175,6 +2251,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
      The build stamp moved into the header pill — see #modelPill — because a tester who hits
      something odd on a ward still has to be able to say which build they were on. -->
 <div class="toast" id="toast"></div>
+<pre id="refSheet" aria-hidden="true"></pre>
 
 <script>
 /* ═══════════════════════════ constants ═══════════════════════════ */
@@ -2639,6 +2716,7 @@ loadModel().catch(e => {
 
 /* ═══════════════════════════ image intake ═══════════════════════════ */
 function useImage(img, name){
+  referNewPhoto();                                   // before currentImg moves on: whose findings are these?
   currentImg = img; currentName = name; lastPred = null; camManual = false; savedThisImage = false;
   pubSigns = {}; cmpSev = null; featPred = {};
   $('imgName').textContent = name;
@@ -3736,7 +3814,7 @@ function bindGates(el){
   el.querySelectorAll('[data-g]').forEach(sel => sel.onchange = () => {
     abxGates[sel.dataset.g] = sel.value || undefined;
     if (!sel.value) delete abxGates[sel.dataset.g];
-    renderAbx();
+    renderAbx(); renderRefer();                      // allergy and renal function are on the note
   });
 }
 
@@ -4699,7 +4777,206 @@ function renderDecide(){
         : `<div class="why" style="opacity:.7">Every finding this definition requires has been answered.</div>`}
     </div>`;
   }).join('');
+  renderRefer();
 }
+
+/* ═══════════════════════════ the referral note ═══════════════════════════
+   What it may say is limited on purpose. Every clinical line is an answer the clinician gave.
+   The photograph contributes a size and a tissue estimate, each labelled as such, and the
+   infection and depth models contribute nothing: a receiving team reading "suspected infection"
+   on a letterhead would take it for the referrer's finding.
+
+   An unanswered question is printed as "not recorded", never left out. A letter that omits
+   perfusion reads as though perfusion was fine.
+
+   Nothing here is stored. The draft may hold a patient's history, so it lives in the page and
+   goes when the page does, and the name and I.C. are blanks rather than fields.            */
+let referIn = {}, referStale = false, referEdited = false, referBuilt = '';
+const REF_FIELDS = { refTo:'to', refDur:'dur', refWhy:'why', refHx:'hx', refTx:'tx' };
+
+/* The Grading answers outlive the photograph they were given with, which is right for a second
+   view of one foot and dangerous for the next patient. For a letter that cannot be left to be
+   noticed, so opening another photograph marks them unconfirmed and no note is written until
+   someone says whose they are. */
+function referNewPhoto(){
+  const held = Object.keys(answers.dfu).length || Object.keys(abxGates).length
+            || Object.values(referIn).some(Boolean) || referEdited;
+  if (currentImg && held) referStale = true;
+}
+
+/* The one table that sets urgency. ANY of these present makes it same day; the absence of all
+   of them only counts once every one has been asked. The photograph is not consulted, so it can
+   neither raise a false alarm nor, which is the dangerous direction, reassure. */
+const REFER_RED = [
+  ['systemic',  v => v === 'yes',                    'systemic signs of sepsis'],
+  ['gangrene',  v => v === 'local' || v === 'extensive', 'gangrene'],
+  ['ischaemia', v => v === 'yes',                    'ulcer in an ischaemic limb'],
+  ['abscess',   v => v === 'yes',                    'abscess, purulent collection or osteomyelitis'],
+  ['ptb',       v => v === 'pos',                    'probe-to-bone positive'],
+  ['depth',     v => v === 'bone' || v === 'joint',  'ulcer reaching bone or joint'],
+  ['erythema',  v => v === 'gt2',                    'erythema or cellulitis beyond 2 cm']
+];
+const REFER_NAME = { ulcer:'break in the skin', depth:'depth on probing', ptb:'probe-to-bone',
+  abscess:'abscess or osteomyelitis', infection:'clinical infection', ischaemia:'perfusion',
+  gangrene:'gangrene', erythema:'extent of erythema', systemic:'systemic signs' };
+/* "Not assessed" and "Not done" are answers to the question and not to the clinical point. */
+const referKnown = (a, id) => a[id] !== undefined && a[id] !== 'unk' && a[id] !== 'nd';
+
+function referUrgency(a){
+  const red = REFER_RED.filter(([id, hit]) => hit(a[id])).map(x => x[2]);
+  const open = Object.keys(REFER_NAME).filter(id => !referKnown(a, id)
+    /* With no break in the skin there is nothing to probe. */
+    && !(a.ulcer === 'no' && (id === 'depth' || id === 'ptb'))).map(id => REFER_NAME[id]);
+  if (red.length) return { level:'same', label:'SAME DAY', why:'Because of: ' + red.join('; ') + '.', open };
+  if (open.length) return { level:'open', label:'NOT SETTLED: treat as urgent until checked',
+    why:'Same-day signs have not been excluded. Not recorded: ' + open.join(', ') + '.', open };
+  if (a.ulcer === 'no') return { level:'path', label:'BY LOCAL PATHWAY',
+    why:'No open ulcer and no same-day sign recorded. An at-risk or healed foot still needs foot protection.', open };
+  return { level:'day', label:'WITHIN 1 WORKING DAY',
+    why:(a.infection === 'yes' ? 'Infected foot ulcer' : 'Open foot ulcer') + ', with every same-day sign checked and absent.', open };
+}
+
+const referIsDemo = n => HEAL_DEMO.dfu.concat(HEAL_DEMO.pi).some(d => d.name === n)
+  || Array.from(document.querySelectorAll('.sample')).some(b => b.dataset.name === n);
+
+/* Size as the Healing tab would accept it, so the two screens cannot disagree about whether
+   this photograph was measurable. A hand measurement wins. */
+function referSize(){
+  if (manualMeas && manualMeas.areaCm2)
+    return `${manualMeas.lenCm.toFixed(1)} x ${manualMeas.widCm.toFixed(1)} cm (length x width, measured by hand on the photograph)`;
+  if (!pxPerCm) return 'not measured (no scale set on the photograph)';
+  if (!lastSeg || !lastSeg.found || !segCovers() || (lastTissue && lastTissue.sparse))
+    return 'not measured (the app could not outline the wound reliably)';
+  const k = VIEW / SEG;
+  return `${(lastSeg.sizePx * k * k / (pxPerCm * pxPerCm)).toFixed(1)} cm2, longest ${(lastSeg.diamPx * k / pxPerCm).toFixed(1)} cm (outline traced by the app on the photograph)`;
+}
+
+function referHealing(){
+  const o = loadHealSlots(), a = o.a || null, b = o.b || null;
+  if (!a || !b) return '';
+  /* A demo comparison must not be offered beside a real patient's photograph. */
+  if ((referIsDemo(a.image) || referIsDemo(b.image)) && !referIsDemo(currentName)) return '';
+  const r = healCompare(a, b);
+  if (!r.ok) return '';
+  return `${r.a.toFixed(1)} to ${r.b.toFixed(1)} cm2 over ${r.days} day${r.days === 1 ? '' : 's'}, `
+       + `${Math.abs(r.par).toFixed(0)} % ${r.par >= 0 ? 'smaller' : 'larger'}`
+       + (r.noise ? ' (within measurement error, so not a reliable change)' : '');
+}
+
+function referText(){
+  const a = answers.dfu, u = referUrgency(a), L = [];
+  const ans = id => {
+    const f = ASK.dfu.find(x => x.id === id), o = f.opts.find(([v]) => v === a[id]);
+    return o ? o[1] : 'NOT RECORDED';
+  };
+  const gate = k => { const o = ABX_GATE_FIELDS.find(f => f[0] === k)[3].find(([v]) => v === abxGates[k]); return o ? o[1] : 'NOT RECORDED'; };
+  const said = k => (referIn[k] || '').trim() || 'NOT RECORDED';
+  /* A rule may return a grade before every finding it reads is in. On screen that updates as
+     the answers arrive; on paper it is final, so it has to say it is provisional. */
+  const settled = r => {
+    /* ruleInfection names what it needs by the question's own wording; a letter wants the noun. */
+    const noun = x => { const f = ASK.dfu.find(q => q.q.replace(/\?$/, '') === x); return f ? REFER_NAME[f.id] : x; };
+    const n = [...new Set(r.need)].filter(Boolean).map(noun).join(', ');
+    return r.label ? r.label + (n ? ` (PROVISIONAL, not recorded: ${n})` : '') : `not determined (needs ${n})`;
+  };
+  /* "Not infected" beside an abscess is a contradiction for the referrer to resolve, not a
+     line reading "Uninfected" for the receiving team to rely on. */
+  const clash = a.infection === 'no' && [a.abscess === 'yes' && 'abscess or osteomyelitis', a.ptb === 'pos' && 'positive probe-to-bone',
+                                         a.erythema === 'gt2' && 'erythema beyond 2 cm'].filter(Boolean);
+  const inf = clash && clash.length ? `CONFLICTING FINDINGS, please check: "not infected" recorded with ${clash.join(' and ')}`
+                                    : settled(ruleInfection(a));
+  /* The ward's own date, not UTC: before 8 a.m. in Malaysia the UTC date is still yesterday. */
+  const date = new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+  if (referIsDemo(currentName)) L.push('*** DEMONSTRATION IMAGE: NOT A PATIENT ***', '');
+  L.push('REFERRAL NOTE: DIABETIC FOOT', 'Date: ' + date, '',
+    'To: ' + ((referIn.to || '').trim() || '______________________________'),
+    'Patient: ______________________________', 'I.C. / RN: ____________________________', '',
+    'URGENCY: ' + u.label, u.why, '',
+    'REASON FOR REFERRAL', said('why'), '',
+    'WOUND',
+    'Site: ' + (a.site || 'NOT RECORDED') + ' | Side: ' + (a.side || 'NOT RECORDED'),
+    'Present for: ' + said('dur'),
+    'Size: ' + referSize());
+  if (lastTissue && !lastTissue.sparse && lastTissue.frac){
+    const pc = x => Math.round(x * 100) + ' %', t = lastTissue.frac;
+    L.push(`Wound bed: granulation ${pc(t.gran)}, slough ${pc(t.slough)}, necrosis ${pc(t.necro)} (app estimate from colour, not validated)`);
+  }
+  if ($('refHeal').checked && referHealing()) L.push('Healing: ' + referHealing());
+  L.push('', 'EXAMINATION',
+    'Break in the skin: ' + ans('ulcer'), 'Depth on probing: ' + ans('depth'), 'Probe-to-bone: ' + ans('ptb'),
+    'Abscess, purulent collection or osteomyelitis: ' + ans('abscess'),
+    'Clinical infection: ' + ans('infection'), 'Erythema or cellulitis: ' + ans('erythema'),
+    'Systemic signs of sepsis: ' + ans('systemic'), 'Perfusion: ' + ans('ischaemia'), 'Gangrene: ' + ans('gangrene'),
+    '', 'CLASSIFICATION (from the findings above)',
+    'Wagner: ' + settled(ruleWagner(a)).replace(/^Wagner /, ''),
+    'University of Texas: ' + settled(ruleTexas(a)).replace(/^Texas /, ''),
+    'Infection: ' + inf,
+    '', 'BACKGROUND', 'History: ' + said('hx'), 'Treatment so far: ' + said('tx'),
+    'Penicillin allergy: ' + gate('allergy'), 'Renal function: ' + gate('egfr'),
+    '', 'REFERRED BY', 'Name and designation: ______________________________',
+    'Facility and contact: ______________________________', 'Signature: ____________________',
+    '', `Prepared with Wound Vision ${BUILD.split(' ').pop()} from the referring clinician's findings. Decision support, not a diagnosis.`);
+  return L.join('\n');
+}
+
+function renderRefer(){
+  const card = $('referCard'); if (!card) return;
+  card.classList.toggle('hidden', !currentImg || DISEASE !== 'dfu');
+  if (!currentImg || DISEASE !== 'dfu') return;
+  $('refGate').classList.toggle('hidden', !referStale);
+  $('refBody').classList.toggle('hidden', referStale);
+  if (referStale) return;
+  const a = answers.dfu;
+  [['refSite', SITE_DFU, 'site'], ['refSide', SIDE_DFU, 'side']].forEach(([id, list, key]) => {
+    const el = $(id);
+    if (!el.options.length) el.innerHTML = ['<option value="">\u2014 not recorded</option>']
+      .concat(list.map(x => `<option>${x}</option>`)).join('');
+    el.value = a[key] || '';
+  });
+  Object.entries(REF_FIELDS).forEach(([id, k]) => { if ($(id).value !== (referIn[k] || '')) $(id).value = referIn[k] || ''; });
+  const u = referUrgency(a), el = $('refUrg');
+  el.className = 'refurg' + (u.level === 'same' ? ' crit' : '');
+  el.innerHTML = `<b>${u.label}</b><span>${u.why}</span>`
+    + (u.level === 'same' && u.open.length ? `<span>Still not recorded: ${u.open.join(', ')}.</span>` : '');
+  const h = referHealing();
+  $('refHealRow').classList.toggle('hidden', !h);
+  if (!h) $('refHeal').checked = false;
+  $('refHealTxt').textContent = h ? `Include the Healing tab result: ${h}. Tick only if it is this same wound.` : '';
+  const text = referText();
+  /* An edited note is the clinician's. It is never overwritten; the change is announced instead. */
+  if (!referEdited){ $('refText').value = text; referBuilt = text; }
+  $('refStale').classList.toggle('hidden', !referEdited || text === referBuilt);
+}
+
+function referReset(){
+  referIn = {}; referEdited = false; referBuilt = ''; $('refHeal').checked = false;
+}
+Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referIn[k] = $(id).value; renderRefer(); }; });
+[['refSite', 'site'], ['refSide', 'side']].forEach(([id, k]) => { $(id).onchange = () => {
+  if ($(id).value) answers.dfu[k] = $(id).value; else delete answers.dfu[k];
+  renderRefer(); }; });
+$('refHeal').onchange = renderRefer;
+$('refText').oninput = () => { referEdited = true; };
+$('refRebuild').onclick = () => { referEdited = false; renderRefer(); };
+/* The same patient with a new photograph. An edited draft is kept, and announces that it no
+   longer matches; the healing result has to be chosen again. */
+$('refSame').onclick = () => { referStale = false; $('refHeal').checked = false; renderRefer(); };
+$('refNew').onclick = () => {
+  answers.dfu = {}; abxGates = {}; referReset(); referStale = false;
+  renderDecide(); renderAssessJourney(); if (lastPred) renderClass();
+  toast('Previous findings cleared');
+};
+$('refCopy').onclick = async () => {
+  const t = $('refText');
+  try { await navigator.clipboard.writeText(t.value); toast('Referral note copied'); }
+  catch(e){ t.focus(); t.select(); toast('Copy blocked by the browser \u2014 the note is selected, copy it from there'); }
+};
+$('refPrint').onclick = () => {
+  $('refSheet').textContent = $('refText').value;
+  document.body.classList.add('refprint');
+  window.print();
+};
+window.addEventListener('afterprint', () => { document.body.classList.remove('refprint'); $('refSheet').textContent = ''; });
 
 /* ═══════════════════════════ wound type: DFU or pressure injury ═══════════════════════════
    One app, one selector. Segmentation, measurement and the tissue map are wound-type agnostic —
@@ -4926,7 +5203,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-22 \u00b7 v11.65';
+const BUILD = '2026-12-24 \u00b7 v11.66';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

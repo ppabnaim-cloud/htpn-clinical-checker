@@ -73,6 +73,7 @@ const GROUPS = [
   ['oneslot',    'filling one healing slot at a time'],
   ['byhand',     'measuring the wound by hand'],
   ['slotscale',  'setting a scale and measuring on the healing slot itself'],
+  ['refer',      'the referral note: urgency, gaps, whose findings, printing, privacy'],
   ['resample',   'the pinned resampling: measured area, classification, tissue'],
   ['source',     'the comment-stripped source scan (advisory, never fails the run)'],
 ]
@@ -2195,6 +2196,115 @@ const main = async () => {
   await ctxS.close()
 
   } // end: slotscale
+
+  if (want('refer')) {
+  /* ── D10. the referral note ─────────────────────────────────────────────────────────────
+     A letter leaves the app and is read by someone who cannot ask it anything, so the failures
+     that matter are quiet ones: a gap that reads as a normal finding, an urgency that reassures,
+     and one patient's findings under another patient's photograph. */
+  const ctxR = await browser.newContext({ viewport: { width: 900, height: 1500 } })
+  const pgR = await ctxR.newPage()
+  const rErrs = []
+  pgR.on('pageerror', e => rErrs.push(String(e).slice(0, 140)))
+  await pgR.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pgR.waitForTimeout(1500)
+  try {
+    if (await pgR.isVisible('#ack1')) { await pgR.check('#ack1'); await pgR.check('#ack2') }
+    if (await pgR.isVisible('#enter')) {
+      await pgR.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pgR.click('#enter')
+    }
+  } catch {}
+  await pgR.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
+                            null, { timeout: 120000 })
+  const loadR = (file, name) => pgR.evaluate(`(async () => { const i = new Image(); i.src = 'samples/${file}'
+    await i.decode(); await useImage(i, '${name}'); openTab('grading') })()`)
+  const setR = o => pgR.evaluate(`answers.dfu = ${JSON.stringify(o)}; renderDecide()`)
+  /* Pressed in the page rather than by pointer: when a button is wrongly hidden, the check after
+     it should say so. A pointer click would time out and end the run with nothing reported. */
+  const pressR = id => pgR.evaluate(`document.getElementById('${id}').click()`)
+  const note = () => pgR.inputValue('#refText')
+  const level = o => pgR.evaluate(`referUrgency(${JSON.stringify(o)}).level`)
+  await loadR('sloughy_heel_ulcer.jpg', 'ward photo')
+
+  const blank = await note()
+  check('an unanswered examination prints its gaps, all nine of them',
+        (blank.split('EXAMINATION')[1].split('CLASSIFICATION')[0].match(/NOT RECORDED/g) || []).length === 9)
+  check('no urgency is offered as settled before the examination',
+        /URGENCY: NOT SETTLED/.test(blank))
+  check('the name and I.C. are blanks, not fields',
+        /Patient: _{10}/.test(blank) && /I\.C\. \/ RN: _{10}/.test(blank))
+  check('the note carries no model opinion on infection or depth',
+        !/pattern|suspected|probab|likely/i.test(blank), blank.slice(0, 80))
+
+  /* A complete examination with nothing wrong, then each danger sign added to it alone. */
+  const clear = { ulcer: 'yes', depth: 'superficial', ptb: 'neg', abscess: 'no', infection: 'no',
+                  ischaemia: 'no', gangrene: 'none', erythema: 'none', systemic: 'no' }
+  check('a complete clear examination is still seen within one working day', await level(clear) === 'day')
+  for (const [k, v] of [['systemic', 'yes'], ['gangrene', 'local'], ['gangrene', 'extensive'], ['ischaemia', 'yes'],
+                        ['abscess', 'yes'], ['ptb', 'pos'], ['depth', 'bone'], ['depth', 'joint'], ['erythema', 'gt2']])
+    check(`${k}=${v} alone makes it same day`, await level({ ...clear, [k]: v }) === 'same')
+  for (const [k, v] of [['ischaemia', 'unk'], ['ptb', 'nd'], ['systemic', undefined], ['gangrene', undefined]])
+    check(`${k} left ${v || 'unanswered'} keeps the urgency unsettled`, await level({ ...clear, [k]: v }) === 'open')
+  check('a danger sign outranks everything still unanswered', await level({ systemic: 'yes' }) === 'same')
+
+  await setR({ ulcer: 'yes', infection: 'yes' })
+  check('a grade reached before every finding is in is printed as provisional',
+        /Infection: Mild infection.*PROVISIONAL, not recorded:.*systemic signs/.test(await note()))
+  await setR({ ...clear, abscess: 'yes' })
+  const clash = await note()
+  check('"not infected" beside an abscess is flagged, not printed as uninfected',
+        /CONFLICTING FINDINGS/.test(clash) && !/Infection: Uninfected/.test(clash))
+
+  /* Edits belong to the clinician. */
+  await setR(clear)
+  await pgR.fill('#refHx', 'HISTORY-MARKER')
+  check('what is typed reaches the note', /History: HISTORY-MARKER/.test(await note()))
+  await pgR.fill('#refText', 'MY OWN WORDING')
+  await setR({ ...clear, systemic: 'yes' })
+  check('an edited note is not overwritten, and says it is out of date',
+        await note() === 'MY OWN WORDING' && await pgR.isVisible('#refStale'))
+  check('the urgency above an edited note still updates', /SAME DAY/.test(await pgR.innerText('#refUrg')))
+  await pressR('refRebuild')
+  check('rebuilding brings the note back to the findings', /URGENCY: SAME DAY/.test(await note()))
+
+  await pgR.evaluate(`window.print = () => { window.__sheet = document.getElementById('refSheet').textContent }`)
+  await pgR.click('#refPrint')
+  await pgR.emulateMedia({ media: 'print' })
+  const printed = await pgR.evaluate(`({ same: window.__sheet === document.getElementById('refText').value,
+    only: [...document.body.children].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id).join(',') })`)
+  check('printing prints the note and nothing else on the page', printed.same && printed.only === 'refSheet', JSON.stringify(printed))
+  await pgR.emulateMedia({ media: 'screen' })
+  await pgR.evaluate(`window.dispatchEvent(new Event('afterprint'))`)
+  check('the page comes back after printing', await pgR.isVisible('#referCard'))
+  check('nothing typed into the note is written to the device',
+        !(await pgR.evaluate(`JSON.stringify({ ...localStorage, ...sessionStorage })`)).includes('HISTORY-MARKER'))
+
+  /* The next patient. Without this the previous examination is printed under a new photograph. */
+  await loadR('plantar_granulating_ulcers.jpg', 'next photo')
+  check('a new photograph stops the note until someone says whose findings these are',
+        await pgR.isVisible('#refGate') && !(await pgR.isVisible('#refBody')))
+  await pressR('refNew')
+  const fresh = await note()
+  check('"new patient" clears the examination, the history and the allergy',
+        !/HISTORY-MARKER/.test(fresh) && /URGENCY: NOT SETTLED/.test(fresh)
+          && await pgR.evaluate(`!Object.keys(answers.dfu).length && !Object.keys(abxGates).length`))
+  await setR(clear)
+  await loadR('heal_dfu_day0.jpg', 'Sample H (healing, first visit)')
+  await pressR('refSame')
+  const kept = await note()
+  check('"same patient" keeps the examination', /URGENCY: WITHIN 1 WORKING DAY/.test(kept))
+  check('a demo photograph is marked as not a patient', /NOT A PATIENT/.test(kept) && !/NOT A PATIENT/.test(fresh))
+  await pgR.evaluate(`pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg); renderDecide()`)
+  check('a scaled photograph puts its size on the note, and says how it was measured',
+        /Size: 38\.0 cm2.*outline traced by the app/.test(await note()), (await note()).match(/Size:.*/)[0])
+  check('no page error while writing the note', rErrs.length === 0, rErrs.join(' | '))
+  await pgR.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
+  await pgR.waitForTimeout(800)
+  check('the pressure-injury arm does not offer a diabetic foot note', !(await pgR.isVisible('#referCard')))
+  await ctxR.close()
+
+  } // end: refer
 
   /* ── D6. the measured area must not depend on which browser opened the page ──────────────
 

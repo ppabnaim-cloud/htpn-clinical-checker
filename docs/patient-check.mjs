@@ -43,7 +43,7 @@ async function patient(){
   check('it says it is a prototype', /Not yet approved/.test(await text(p, '#vStart')))
   check('it cannot be started without accepting that nobody is watching', await p.isDisabled('#sGo'))
   await start(p)
-  check('danger signs and 999 are on the first screen, before any entry', /Fever/.test(await text(p, '#dangerList')) && /999/.test(await text(p, '#dangerList')))
+  check('danger signs and 999 are on the first screen, before any entry', /Fever/.test(await text(p, '#dangerList')) && /999/.test(await text(p, '#nowList')))
 
   /* The list is one a clinician signs, so a sign cannot drop out of it unnoticed. */
   const LIST = ['fever', 'spread', 'black', 'cold', 'pus', 'pain', 'unwell']
@@ -134,19 +134,24 @@ async function words(){
     for (const l of ['en', 'ms']) for (const d of DANGER) { lang = l; entries = [{ id:'zzzzzz', made:1, type:'photo', date:today(), wound:rec.wounds[0].id, danger:[d[0]], note:'' }]; renderHome()
       const a = document.getElementById('alarm'); if (a.classList.contains('hidden') || !a.textContent.includes(d[l === 'ms' ? 2 : 1])) bad.push(l + ' ' + d[0]) }
     entries = keep; lang = 'ms'; render(); return bad })()`)
-  /* The cold foot says "now", alone or with other signs, and nothing else does. */
+  /* A cold foot, and drowsy or confused, say "now", alone or with other signs. Nothing else does. */
   const urgent = await p.evaluate(`(() => { const keep = entries, out = {}, box = document.getElementById('alarm')
     const say = (l, danger) => { lang = l; entries = [{ id:'zzzzzz', made:1, type:'photo', date:today(), wound:rec.wounds[0].id, danger, note:'' }]; renderHome(); return box.innerText }
     out.en = say('en', ['cold']); out.ms = say('ms', ['cold']); out.mixed = say('en', ['fever', 'cold'])
-    out.others = DANGER.filter(d => d[0] !== 'cold').map(d => say('en', [d[0]])).filter(x => !/^Go to hospital today/.test(x) || /emergency/.test(x)).length
+    out.drowsy = say('en', ['unwell']); out.drowsyMs = say('ms', ['unwell']); out.both = say('en', ['unwell', 'fever', 'cold'])
+    out.others = DANGER.filter(d => !['cold', 'unwell'].includes(d[0])).map(d => say('en', [d[0]])).filter(x => !/^Go to hospital today/.test(x) || /emergency/.test(x)).length
     say('en', ['cold']); out.clinic = (renderClinic(), document.getElementById('clinicBody').textContent)
     out.home = [document.getElementById('nowList').textContent, document.getElementById('dangerList').textContent]
     entries = keep; lang = 'ms'; render(); return out })()`)
   check('a cold foot says go to the emergency department now, in English', /^Go to the emergency department now/.test(urgent.en) && /Do not wait/.test(urgent.en) && /999/.test(urgent.en) && !/today/.test(urgent.en), urgent.en)
   check('and in Malay', /^Pergi ke jabatan kecemasan sekarang/.test(urgent.ms) && /Jangan tunggu/.test(urgent.ms) && !/hari ini/.test(urgent.ms), urgent.ms)
   check('it outranks another sign reported with it, and both are named', /^Go to the emergency department now/.test(urgent.mixed) && /Fever/.test(urgent.mixed) && /suddenly cold/.test(urgent.mixed), urgent.mixed)
+  check('drowsy or confused says now too, for its own reason', /^Go to the emergency department now/.test(urgent.drowsy) && /blood sugar/.test(urgent.drowsy) && /Do not go alone/.test(urgent.drowsy) && /999/.test(urgent.drowsy) && !/enough blood|today/.test(urgent.drowsy), urgent.drowsy)
+  check('and in Malay, for the same reason', /^Pergi ke jabatan kecemasan sekarang/.test(urgent.drowsyMs) && /gula dalam darah/.test(urgent.drowsyMs) && !/cukup darah|hari ini/.test(urgent.drowsyMs), urgent.drowsyMs)
+  check('a cold foot does not borrow that reason', !/blood sugar/.test(urgent.en))
+  check('with both, both reasons are given', /enough blood/.test(urgent.both) && /blood sugar/.test(urgent.both) && /Fever/.test(urgent.both), urgent.both)
   check('no other sign is raised to "now"', urgent.others === 0)
-  check('the first screen lists it under "now", and not under "today"', /suddenly cold/.test(urgent.home[0]) && !/suddenly cold/.test(urgent.home[1]))
+  check('the first screen lists both under "now", and not under "today"', ['suddenly cold', 'drowsy'].every(w => urgent.home[0].includes(w) && !urgent.home[1].includes(w)))
   check('the clinic sees that the patient was told to go now', /Told to go to emergency now/.test(urgent.clinic))
   check('any one sign, on its own, raises a warning that names it', quiet.length === 0, quiet.join(', '))
   const left = await p.evaluate(`Object.keys(T.en).filter(k => !T.ms[k] || (T.ms[k] === T.en[k]))`)

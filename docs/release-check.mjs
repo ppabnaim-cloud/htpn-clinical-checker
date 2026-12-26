@@ -2566,6 +2566,18 @@ const main = async () => {
   const told = await pgQ.innerText('#patientCard')
   check('staff are told what to tell the patient, and that it is a prototype',
         /Nobody at the hospital is watching/.test(told) && /go to hospital/.test(told) && /Home Screen/.test(told) && /Not yet approved/.test(told))
+  await pgQ.evaluate(`openTab('home')`)
+  const home = await pgQ.evaluate(`(() => { const s = document.getElementById('homeQr'), u = s.querySelector('use'), b = u.getBBox()
+    return { ref: u.getAttribute('href'), own: s.querySelectorAll('path').length, box: s.getAttribute('viewBox') === document.getElementById('ptQr').getAttribute('viewBox'),
+             drawn: b.width, w: s.getBoundingClientRect().width, isPath: document.querySelector('#ptQr path').id } })()`)
+  check('Home shows the same code, drawn from the one on Grading', await pgQ.isVisible('#homeQr')
+        && home.ref === '#ptQrArt' && home.isPath === 'ptQrArt' && home.own === 0 && home.box && home.drawn === 33 && home.w >= 200, JSON.stringify(home))
+  const homeTold = await pgQ.innerText('#homePatient')
+  check('and carries the safety points itself', /nobody at the hospital is watching/.test(homeTold) && /go to hospital/.test(homeTold)
+        && /carer the danger signs/.test(homeTold) && /Not yet approved/.test(homeTold))
+  check('Home still fits a phone, with the showcase first', await pgQ.evaluate(`document.documentElement.scrollWidth <= innerWidth
+        && document.getElementById('band').getBoundingClientRect().top < document.getElementById('homePatient').getBoundingClientRect().top`))
+  await pgQ.evaluate(`openTab('grading')`)
   check('staff are reminded to show the carer the danger signs, and why',
         await pgQ.isVisible('#ptCarer') && /carer the danger signs/.test(told) && /drowsy or confused/.test(told))
   /* The reminder says where the signs are, so that has to stay true of the patient's page. */
@@ -2581,7 +2593,9 @@ const main = async () => {
   await pgQ.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
   await pgQ.waitForTimeout(800)
   await pgQ.evaluate(`openTab('grading')`)
-  check('the pressure-injury arm does not offer a foot wound record', !(await pgQ.isVisible('#patientCard')))
+  const piGrading = await pgQ.isVisible('#patientCard')
+  await pgQ.evaluate(`openTab('home')`)
+  check('the pressure-injury arm does not offer a foot wound record', !piGrading && !(await pgQ.isVisible('#homePatient')))
   await ctxQ.close()
   } // end: patientqr
 

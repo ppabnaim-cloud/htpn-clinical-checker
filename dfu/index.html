@@ -35,6 +35,7 @@ code{font-family:var(--mono);font-size:.9em}
 .ptqr svg{width:240px;max-width:100%;height:auto;flex:none;border:1px solid #d3deea;border-radius:10px;margin:0 auto}
 .ptqr>div{flex:1 1 260px;min-width:0}
 .ptqr p{margin:0 0 8px}.ptqr ul{margin:0 0 10px;padding-left:20px}.ptqr li{margin:3px 0}
+.ptqr .ptcarer{border-left:4px solid #B45309;background:#FFF8EA;padding:9px 12px;border-radius:0 8px 8px 0;margin:0 0 10px}
 .ptqr a{color:var(--teal-dim,#0F8C7A);overflow-wrap:anywhere}
 .ptproto{margin:12px 0 0;padding-top:10px;border-top:1px solid #d3deea}
 .refgate p{margin:4px 0 10px}
@@ -1594,6 +1595,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
           <li>With any danger sign, go to hospital. Do not wait for the visit.</li>
           <li>On an iPhone, add it to the Home Screen before starting.</li>
         </ul>
+        <p class="ptcarer" id="ptCarer"><b>Show the carer the danger signs too.</b> A drowsy or confused
+          patient may not notice them, or be able to use the app. They are on the first screen once
+          the record is started.</p>
         <p class="small"><a id="ptLink" href="https://htpn-clinical-checker.vercel.app/dfu/patient/" target="_blank" rel="noopener">htpn-clinical-checker.vercel.app/dfu/patient/</a></p>
       </div>
     </div>
@@ -5252,7 +5256,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-26 \u00b7 v11.68';
+const BUILD = '2026-12-26 \u00b7 v11.69';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

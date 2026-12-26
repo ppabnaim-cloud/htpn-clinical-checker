@@ -2566,6 +2566,17 @@ const main = async () => {
   const told = await pgQ.innerText('#patientCard')
   check('staff are told what to tell the patient, and that it is a prototype',
         /Nobody at the hospital is watching/.test(told) && /go to hospital/.test(told) && /Home Screen/.test(told) && /Not yet approved/.test(told))
+  check('staff are reminded to show the carer the danger signs, and why',
+        await pgQ.isVisible('#ptCarer') && /carer the danger signs/.test(told) && /drowsy or confused/.test(told))
+  /* The reminder says where the signs are, so that has to stay true of the patient's page. */
+  const pgP = await ctxQ.newPage()
+  await pgP.goto(page, { waitUntil: 'domcontentloaded' })
+  await pgP.selectOption('#sSide', 'left'); await pgP.selectOption('#sSite', 'heel')
+  await pgP.check('#sOk'); await pgP.click('#sGo')
+  await pgP.waitForSelector('#vHome:not(.hidden)', { timeout: 15000 })
+  check('and they are on the first screen of the record, as it says',
+        await pgP.isVisible('#nowList') && await pgP.isVisible('#dangerList'))
+  await pgP.close()
   check('the card fits a phone', await pgQ.evaluate(`document.documentElement.scrollWidth <= innerWidth`))
   await pgQ.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
   await pgQ.waitForTimeout(800)

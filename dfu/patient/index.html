@@ -220,7 +220,7 @@ details[open]>summary::before{content:'\2212'}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const DEMO = new URLSearchParams(location.search).has('demo');
-const VERSION = 'patient v1.2';
+const VERSION = 'patient v1.3';
 
 /* ───────────────────────── words ───────────────────────── */
 const T = {
@@ -275,7 +275,7 @@ const DANGER = [
  ['fever','Fever or shivering','Demam atau menggigil'],
  ['spread','Redness spreading, or the foot hot and swollen','Kemerahan merebak, atau kaki panas dan bengkak'],
  ['black','Black or blue skin','Kulit hitam atau kebiruan'],
- ['cold','Foot colder than the other foot','Kaki lebih sejuk daripada kaki sebelah lagi'],
+ ['cold','Foot suddenly cold, or colder than the other foot','Kaki tiba-tiba sejuk, atau lebih sejuk daripada kaki sebelah lagi'],
  ['pus','Bad smell or pus','Bau busuk atau nanah'],
  ['pain','New pain, or pain getting worse','Sakit baharu, atau sakit semakin teruk'],
  ['unwell','Feeling very unwell, drowsy or confused','Rasa sangat tidak sihat, mengantuk atau keliru']];

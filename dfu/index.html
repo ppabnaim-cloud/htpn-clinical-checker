@@ -31,6 +31,12 @@ code{font-family:var(--mono);font-size:.9em}
 .refurg b{display:block;font-size:15px;color:var(--navy)}
 .refurg span{display:block;margin-top:3px}
 .refgate{border:1.5px solid var(--amber);border-radius:12px;padding:13px 15px;font-size:13.5px}
+.ptqr{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.ptqr svg{width:240px;max-width:100%;height:auto;flex:none;border:1px solid #d3deea;border-radius:10px;margin:0 auto}
+.ptqr>div{flex:1 1 260px;min-width:0}
+.ptqr p{margin:0 0 8px}.ptqr ul{margin:0 0 10px;padding-left:20px}.ptqr li{margin:3px 0}
+.ptqr a{color:var(--teal-dim,#0F8C7A);overflow-wrap:anywhere}
+.ptproto{margin:12px 0 0;padding-top:10px;border-top:1px solid #d3deea}
 .refgate p{margin:4px 0 10px}
 .refgate .row{display:flex;flex-wrap:wrap;gap:12px}
 .refheal{display:flex;gap:9px;align-items:flex-start;font-size:13px;margin:10px 0}
@@ -1568,6 +1574,31 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <section class="card" id="gradeWait">
     <p class="small" style="margin:0">Take or upload a photograph under <b>Findings</b> first.
       The grading is built from your examination of that patient.</p>
+  </section>
+
+  <!-- Last on this tab because it is the last thing in a visit. It does not wait for a photograph:
+       a patient can be started on a record whether or not one was taken here. The code is drawn in
+       the page, so no library and no outside service is involved, and it holds only the public
+       address: nothing about the patient, and nothing that links them to this device. -->
+  <section class="card only-dfu" id="patientCard">
+    <div class="step"><span class="n">&#9679;</span><h3>Patient&rsquo;s own wound record</h3>
+      <span class="hint">for between visits</span></div>
+    <div class="ptqr">
+      <svg id="ptQr" viewBox="0 0 41 41" role="img" aria-label="QR code that opens the patient wound record" shape-rendering="crispEdges"><rect width="41" height="41" fill="#fff"/><path fill="#000" d="M4 4h7v1h-7zM13 4h2v1h-2zM17 4h11v1h-11zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h6v1h-6zM22 5h1v1h-1zM27 5h2v1h-2zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h2v1h-2zM16 6h2v1h-2zM19 6h3v1h-3zM24 6h1v1h-1zM27 6h1v1h-1zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM14 7h8v1h-8zM26 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM15 8h2v1h-2zM18 8h1v1h-1zM21 8h2v1h-2zM24 8h1v1h-1zM26 8h3v1h-3zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM16 9h1v1h-1zM19 9h2v1h-2zM22 9h3v1h-3zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM14 11h1v1h-1zM19 11h4v1h-4zM24 11h2v1h-2zM27 11h2v1h-2zM4 12h1v1h-1zM7 12h1v1h-1zM9 12h2v1h-2zM12 12h2v1h-2zM15 12h1v1h-1zM17 12h2v1h-2zM25 12h1v1h-1zM27 12h3v1h-3zM31 12h1v1h-1zM4 13h1v1h-1zM6 13h1v1h-1zM16 13h3v1h-3zM20 13h2v1h-2zM24 13h2v1h-2zM29 13h3v1h-3zM35 13h2v1h-2zM4 14h2v1h-2zM7 14h1v1h-1zM10 14h1v1h-1zM13 14h3v1h-3zM17 14h2v1h-2zM20 14h1v1h-1zM22 14h2v1h-2zM28 14h5v1h-5zM34 14h1v1h-1zM36 14h1v1h-1zM4 15h4v1h-4zM11 15h3v1h-3zM16 15h2v1h-2zM19 15h2v1h-2zM23 15h3v1h-3zM27 15h4v1h-4zM32 15h2v1h-2zM35 15h1v1h-1zM6 16h2v1h-2zM9 16h2v1h-2zM12 16h1v1h-1zM14 16h3v1h-3zM18 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM29 16h3v1h-3zM33 16h1v1h-1zM36 16h1v1h-1zM4 17h2v1h-2zM8 17h1v1h-1zM11 17h1v1h-1zM16 17h1v1h-1zM18 17h2v1h-2zM21 17h1v1h-1zM23 17h2v1h-2zM26 17h1v1h-1zM28 17h3v1h-3zM32 17h2v1h-2zM35 17h2v1h-2zM10 18h2v1h-2zM13 18h1v1h-1zM17 18h1v1h-1zM19 18h2v1h-2zM22 18h1v1h-1zM27 18h6v1h-6zM35 18h1v1h-1zM4 19h3v1h-3zM8 19h1v1h-1zM11 19h1v1h-1zM15 19h1v1h-1zM17 19h2v1h-2zM20 19h3v1h-3zM24 19h2v1h-2zM28 19h1v1h-1zM30 19h2v1h-2zM35 19h1v1h-1zM7 20h5v1h-5zM13 20h2v1h-2zM17 20h1v1h-1zM19 20h1v1h-1zM21 20h1v1h-1zM24 20h3v1h-3zM28 20h1v1h-1zM30 20h1v1h-1zM32 20h1v1h-1zM35 20h1v1h-1zM5 21h1v1h-1zM7 21h3v1h-3zM13 21h1v1h-1zM15 21h1v1h-1zM17 21h2v1h-2zM20 21h2v1h-2zM25 21h1v1h-1zM27 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM5 22h6v1h-6zM15 22h3v1h-3zM21 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM34 22h3v1h-3zM7 23h1v1h-1zM9 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM23 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM31 23h1v1h-1zM35 23h1v1h-1zM7 24h5v1h-5zM14 24h2v1h-2zM17 24h3v1h-3zM21 24h1v1h-1zM25 24h1v1h-1zM27 24h2v1h-2zM35 24h1v1h-1zM5 25h2v1h-2zM8 25h2v1h-2zM12 25h3v1h-3zM16 25h1v1h-1zM19 25h1v1h-1zM24 25h1v1h-1zM26 25h1v1h-1zM28 25h3v1h-3zM35 25h2v1h-2zM4 26h2v1h-2zM9 26h2v1h-2zM12 26h1v1h-1zM15 26h2v1h-2zM18 26h1v1h-1zM20 26h1v1h-1zM22 26h2v1h-2zM28 26h2v1h-2zM32 26h3v1h-3zM36 26h1v1h-1zM5 27h2v1h-2zM8 27h1v1h-1zM12 27h2v1h-2zM16 27h2v1h-2zM19 27h1v1h-1zM23 27h1v1h-1zM25 27h2v1h-2zM28 27h3v1h-3zM32 27h2v1h-2zM36 27h1v1h-1zM4 28h1v1h-1zM7 28h1v1h-1zM10 28h1v1h-1zM15 28h1v1h-1zM20 28h2v1h-2zM24 28h2v1h-2zM28 28h5v1h-5zM35 28h2v1h-2zM12 29h4v1h-4zM17 29h2v1h-2zM21 29h1v1h-1zM23 29h4v1h-4zM28 29h1v1h-1zM32 29h2v1h-2zM36 29h1v1h-1zM4 30h7v1h-7zM14 30h1v1h-1zM17 30h2v1h-2zM21 30h2v1h-2zM24 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h4v1h-4zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h2v1h-2zM18 31h1v1h-1zM21 31h3v1h-3zM25 31h1v1h-1zM28 31h1v1h-1zM32 31h1v1h-1zM35 31h2v1h-2zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM13 32h1v1h-1zM16 32h1v1h-1zM18 32h1v1h-1zM22 32h1v1h-1zM24 32h3v1h-3zM28 32h6v1h-6zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM14 33h2v1h-2zM18 33h3v1h-3zM22 33h1v1h-1zM30 33h1v1h-1zM32 33h3v1h-3zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM13 34h1v1h-1zM15 34h1v1h-1zM19 34h2v1h-2zM25 34h1v1h-1zM27 34h3v1h-3zM32 34h1v1h-1zM34 34h1v1h-1zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM16 35h2v1h-2zM21 35h2v1h-2zM25 35h6v1h-6zM33 35h1v1h-1zM4 36h7v1h-7zM12 36h3v1h-3zM19 36h2v1h-2zM23 36h1v1h-1zM25 36h1v1h-1zM28 36h3v1h-3zM32 36h2v1h-2zM35 36h1v1h-1z"/></svg>
+      <div>
+        <p>Ask the patient or carer to scan this with <b>their own phone</b>. They record wound photos
+          and dressing changes at home, and show you at the next visit.</p>
+        <p><b>Tell them:</b></p>
+        <ul>
+          <li>Nobody at the hospital is watching the photos.</li>
+          <li>With any danger sign, go to hospital. Do not wait for the visit.</li>
+          <li>On an iPhone, add it to the Home Screen before starting.</li>
+        </ul>
+        <p class="small"><a id="ptLink" href="https://htpn-clinical-checker.vercel.app/dfu/patient/" target="_blank" rel="noopener">htpn-clinical-checker.vercel.app/dfu/patient/</a></p>
+      </div>
+    </div>
+    <p class="small ptproto"><b>Prototype.</b> For demonstration and testing. Not yet approved for the
+      care of real patients.</p>
   </section>
 </div>
 
@@ -5221,7 +5252,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-24 \u00b7 v11.67';
+const BUILD = '2026-12-26 \u00b7 v11.68';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

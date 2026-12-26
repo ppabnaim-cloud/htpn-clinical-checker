@@ -74,6 +74,7 @@ const GROUPS = [
   ['byhand',     'measuring the wound by hand'],
   ['slotscale',  'setting a scale and measuring on the healing slot itself'],
   ['refer',      'the referral note, and whose findings the Grading screen is showing'],
+  ['patientqr',  'the QR code that starts a patient on their own record'],
   ['resample',   'the pinned resampling: measured area, classification, tissue'],
   ['source',     'the comment-stripped source scan (advisory, never fails the run)'],
 ]
@@ -2510,6 +2511,69 @@ const main = async () => {
   } // end: resample
 
   // ── E. the weaker source scan, for states the browser never reached ─────────────────────
+  if (want('patientqr')) {
+  /* ── D11. the patient's QR code ─────────────────────────────────────────────────────────
+     A wrong code looks exactly like a right one, and the person who finds out is a patient at
+     home. So the drawing is read back module by module rather than compared with a copy. */
+  const ctxQ = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const pgQ = await ctxQ.newPage()
+  await pgQ.goto(`${APP}?arm=dfu`, { waitUntil: 'domcontentloaded' })
+  await pgQ.waitForTimeout(1200)
+  try {
+    if (await pgQ.isVisible('#ack1')) { await pgQ.check('#ack1'); await pgQ.check('#ack2') }
+    if (await pgQ.isVisible('#enter')) {
+      await pgQ.waitForSelector('#enter:not([disabled])', { timeout: 15000 })
+      await pgQ.click('#enter')
+    }
+  } catch {}
+  await pgQ.evaluate(`openTab('grading')`)
+  check('the patient record card is on the Grading tab before any photograph', await pgQ.isVisible('#patientCard'))
+  const qr = await pgQ.evaluate(`(() => {
+    const svg = document.getElementById('ptQr'), path = svg.querySelector('path'), root = svg.createSVGPoint()
+    const side = svg.viewBox.baseVal.width, n = side - 8, m = []
+    for (let y = 0; y < n; y++) { m.push([]); for (let x = 0; x < n; x++) {
+      root.x = x + 4.5; root.y = y + 4.5; m[y].push(path.isPointInFill(root) ? 1 : 0) } }
+    const b = path.getBBox(), r = svg.getBoundingClientRect(), l = document.getElementById('ptLink')
+    return { m, quiet: b.x >= 4 && b.y >= 4 && b.x + b.width <= side - 4 && b.y + b.height <= side - 4,
+             w: r.width, href: l.href, shown: l.textContent } })()`)
+  /* Version 4, level M: 33 modules, two blocks of 32 data codewords, interleaved. */
+  const readQr = m => {
+    const n = m.length; if (n !== 33) return `size ${n}`
+    const f = [0,1,2,3,4,5,7,8].map(i => m[8][i]).concat([7,5,4,3,2,1,0].map(i => m[i][8]))
+    const mask = parseInt(f.slice(2, 5).join(''), 2) ^ 0b101
+    const flip = [(y,x)=>(y+x)%2, (y)=>y%2, (y,x)=>x%3, (y,x)=>(y+x)%3, (y,x)=>((y>>1)+Math.floor(x/3))%2,
+                  (y,x)=>(y*x)%2+(y*x)%3, (y,x)=>((y*x)%2+(y*x)%3)%2, (y,x)=>((y+x)%2+(y*x)%3)%2][mask]
+    const fixed = (y, x) => (y < 9 && x < 9) || (y < 9 && x >= n - 8) || (y >= n - 8 && x < 9) || y === 6 || x === 6
+                         || (Math.abs(y - 26) < 3 && Math.abs(x - 26) < 3)
+    const bits = []
+    for (let c = n - 1, up = true; c > 0; c -= 2, up = !up) { if (c === 6) c--
+      for (let i = 0; i < n; i++) { const y = up ? n - 1 - i : i
+        for (const x of [c, c - 1]) if (!fixed(y, x)) bits.push(m[y][x] ^ (flip(y, x) === 0 ? 1 : 0)) } }
+    const cw = []; for (let i = 0; i < 64; i++) cw.push(parseInt(bits.slice(i * 8, i * 8 + 8).join(''), 2))
+    const flat = [0, 1].flatMap(k => cw.filter((_, i) => i % 2 === k)).map(v => v.toString(2).padStart(8, '0')).join('')
+    if (flat.slice(0, 4) !== '0100') return 'not byte mode'
+    const len = parseInt(flat.slice(4, 12), 2)
+    return Array.from({ length: len }, (_, i) => String.fromCharCode(parseInt(flat.slice(12 + i * 8, 20 + i * 8), 2))).join('')
+  }
+  const says = readQr(qr.m)
+  check('the code reads as the patient record, and nothing else',
+        says === 'https://htpn-clinical-checker.vercel.app/dfu/patient/', says)
+  check('the link beside it is the same address', qr.href === says && says.endsWith(qr.shown.trim()), qr.shown)
+  check('it has the white margin a camera needs, and is big enough to scan off a phone', qr.quiet && qr.w >= 200, `${qr.w}`)
+  const page = APP.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'patient/'
+  const there = await fetch(page)
+  check('the page it opens is there', there.ok && /My wound record/.test(await there.text()), `${page} ${there.status}`)
+  const told = await pgQ.innerText('#patientCard')
+  check('staff are told what to tell the patient, and that it is a prototype',
+        /Nobody at the hospital is watching/.test(told) && /go to hospital/.test(told) && /Home Screen/.test(told) && /Not yet approved/.test(told))
+  check('the card fits a phone', await pgQ.evaluate(`document.documentElement.scrollWidth <= innerWidth`))
+  await pgQ.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
+  await pgQ.waitForTimeout(800)
+  await pgQ.evaluate(`openTab('grading')`)
+  check('the pressure-injury arm does not offer a foot wound record', !(await pgQ.isVisible('#patientCard')))
+  await ctxQ.close()
+  } // end: patientqr
+
   if (want('source')) {
   const served = await (await fetch(APP)).text()
   const stripped = served

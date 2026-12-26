@@ -134,7 +134,21 @@ async function words(){
     for (const l of ['en', 'ms']) for (const d of DANGER) { lang = l; entries = [{ id:'zzzzzz', made:1, type:'photo', date:today(), wound:rec.wounds[0].id, danger:[d[0]], note:'' }]; renderHome()
       const a = document.getElementById('alarm'); if (a.classList.contains('hidden') || !a.textContent.includes(d[l === 'ms' ? 2 : 1])) bad.push(l + ' ' + d[0]) }
     entries = keep; lang = 'ms'; render(); return bad })()`)
-  check('any one sign, on its own, says go to hospital today', quiet.length === 0, quiet.join(', '))
+  /* The cold foot says "now", alone or with other signs, and nothing else does. */
+  const urgent = await p.evaluate(`(() => { const keep = entries, out = {}, box = document.getElementById('alarm')
+    const say = (l, danger) => { lang = l; entries = [{ id:'zzzzzz', made:1, type:'photo', date:today(), wound:rec.wounds[0].id, danger, note:'' }]; renderHome(); return box.innerText }
+    out.en = say('en', ['cold']); out.ms = say('ms', ['cold']); out.mixed = say('en', ['fever', 'cold'])
+    out.others = DANGER.filter(d => d[0] !== 'cold').map(d => say('en', [d[0]])).filter(x => !/^Go to hospital today/.test(x) || /emergency/.test(x)).length
+    say('en', ['cold']); out.clinic = (renderClinic(), document.getElementById('clinicBody').textContent)
+    out.home = [document.getElementById('nowList').textContent, document.getElementById('dangerList').textContent]
+    entries = keep; lang = 'ms'; render(); return out })()`)
+  check('a cold foot says go to the emergency department now, in English', /^Go to the emergency department now/.test(urgent.en) && /Do not wait/.test(urgent.en) && /999/.test(urgent.en) && !/today/.test(urgent.en), urgent.en)
+  check('and in Malay', /^Pergi ke jabatan kecemasan sekarang/.test(urgent.ms) && /Jangan tunggu/.test(urgent.ms) && !/hari ini/.test(urgent.ms), urgent.ms)
+  check('it outranks another sign reported with it, and both are named', /^Go to the emergency department now/.test(urgent.mixed) && /Fever/.test(urgent.mixed) && /suddenly cold/.test(urgent.mixed), urgent.mixed)
+  check('no other sign is raised to "now"', urgent.others === 0)
+  check('the first screen lists it under "now", and not under "today"', /suddenly cold/.test(urgent.home[0]) && !/suddenly cold/.test(urgent.home[1]))
+  check('the clinic sees that the patient was told to go now', /Told to go to emergency now/.test(urgent.clinic))
+  check('any one sign, on its own, raises a warning that names it', quiet.length === 0, quiet.join(', '))
   const left = await p.evaluate(`Object.keys(T.en).filter(k => !T.ms[k] || (T.ms[k] === T.en[k]))`)
   check('every sentence has its own Malay version', left.length === 0, left.join(' '))
   await p.click('#toClinic'); check('the clinic view is in English whatever the patient reads', /Fever or shivering/.test(await text(p, '#clinicBody')))

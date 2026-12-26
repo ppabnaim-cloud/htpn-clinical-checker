@@ -149,7 +149,7 @@ details[open]>summary::before{content:'\2212'}
       <button class="btn main" id="addPhoto" data-t="addPhoto"></button>
       <button class="btn" id="addDress" data-t="addDress"></button>
     </section>
-    <section class="danger"><h2 data-t="dangerH"></h2><ul id="dangerList"></ul></section>
+    <section class="danger"><h2 data-t="nowListH"></h2><ul id="nowList"></ul><h2 data-t="dangerH" style="margin-top:14px"></h2><ul id="dangerList"></ul></section>
     <section id="planBox"></section>
     <section>
       <h2 data-t="visitH"></h2><p class="soft" data-t="visitP"></p>
@@ -220,7 +220,7 @@ details[open]>summary::before{content:'\2212'}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const DEMO = new URLSearchParams(location.search).has('demo');
-const VERSION = 'patient v1.3';
+const VERSION = 'patient v1.4';
 
 /* ───────────────────────── words ───────────────────────── */
 const T = {
@@ -241,7 +241,7 @@ const T = {
   dressTip:'A photo is optional.', pick:'Take or choose a photo', pick2:'Choose a different photo', date:'Date', which:'Which wound?',
   dType:'What dressing was used?', dBy:'Who changed it?', ask:'Do you have any of these today?', none:'None of these', note:'Anything to tell your doctor? (optional)', save:'Save', cancel:'Cancel', close:'Close', del:'Delete this',
   needPhoto:'Choose a photo first.', needAsk:'Answer the danger sign question to save.', needDate:'Check the date. It cannot be in the future.',
-  saved:'Saved. Show it at your next visit.', alarmH:'Go to hospital today', alarmP:'You reported: ', alarmP2:'Go even if the wound looks the same. If you feel very unwell, call 999.', seen:'I have been seen by a doctor or nurse',
+  saved:'Saved. Show it at your next visit.', nowListH:'Go to the emergency department now if you have:', nowH:'Go to the emergency department now', nowP:'Do not wait. Your foot may not be getting enough blood. If you cannot get there quickly, call 999.', alarmH:'Go to hospital today', alarmP:'You reported: ', alarmP2:'Go even if the wound looks the same. If you feel very unwell, call 999.', seen:'I have been seen by a doctor or nurse',
   seenQ:'Have you been examined by a doctor or nurse since you reported this?', nextV:'Next visit', dressDue:'Next dressing change', today:'today', was:'was due ', clinicSays:'From your clinic', planH:'My plan', noPlan:'Your clinic can add your next visit and dressing plan here.',
   woundP:'Add each wound separately, so that they are never mixed up.', delQ:'Delete this from your record? It cannot be undone.', wipeQ:'Delete your whole record from this phone? It cannot be undone.', wipeQ2:'Are you sure? All photos and notes will be lost.',
   badImg:'That photo could not be opened. Try another.', full:'This phone could not save it. Free some space and try again.', restoreQ:'Restore this copy? It replaces what is on this phone now.', restoreBad:'That is not a wound record copy.', restored:'Record restored.',
@@ -263,7 +263,7 @@ const T = {
   dressTip:'Gambar adalah pilihan.', pick:'Ambil atau pilih gambar', pick2:'Pilih gambar lain', date:'Tarikh', which:'Luka yang mana?',
   dType:'Balutan apa yang digunakan?', dBy:'Siapa yang menukarnya?', ask:'Adakah anda mengalami mana-mana tanda ini hari ini?', none:'Tiada satu pun', note:'Ada apa-apa untuk diberitahu kepada doktor? (pilihan)', save:'Simpan', cancel:'Batal', close:'Tutup', del:'Padam ini',
   needPhoto:'Pilih gambar dahulu.', needAsk:'Jawab soalan tanda bahaya untuk menyimpan.', needDate:'Semak tarikh. Tarikh tidak boleh pada masa hadapan.',
-  saved:'Disimpan. Tunjukkan pada lawatan seterusnya.', alarmH:'Pergi ke hospital hari ini', alarmP:'Anda melaporkan: ', alarmP2:'Pergi walaupun luka kelihatan sama. Jika anda rasa sangat tidak sihat, hubungi 999.', seen:'Saya sudah diperiksa oleh doktor atau jururawat',
+  saved:'Disimpan. Tunjukkan pada lawatan seterusnya.', nowListH:'Pergi ke jabatan kecemasan sekarang jika anda ada:', nowH:'Pergi ke jabatan kecemasan sekarang', nowP:'Jangan tunggu. Kaki anda mungkin tidak mendapat cukup darah. Jika anda tidak dapat sampai dengan cepat, hubungi 999.', alarmH:'Pergi ke hospital hari ini', alarmP:'Anda melaporkan: ', alarmP2:'Pergi walaupun luka kelihatan sama. Jika anda rasa sangat tidak sihat, hubungi 999.', seen:'Saya sudah diperiksa oleh doktor atau jururawat',
   seenQ:'Adakah anda sudah diperiksa oleh doktor atau jururawat sejak melaporkan perkara ini?', nextV:'Lawatan seterusnya', dressDue:'Tukar balutan seterusnya', today:'hari ini', was:'sepatutnya ', clinicSays:'Daripada klinik anda', planH:'Pelan saya', noPlan:'Klinik anda boleh menambah tarikh lawatan dan pelan balutan di sini.',
   woundP:'Tambah setiap luka secara berasingan supaya tidak bercampur.', delQ:'Padam ini daripada rekod anda? Tindakan ini tidak boleh dibatalkan.', wipeQ:'Padam seluruh rekod daripada telefon ini? Tindakan ini tidak boleh dibatalkan.', wipeQ2:'Adakah anda pasti? Semua gambar dan catatan akan hilang.',
   badImg:'Gambar itu tidak dapat dibuka. Cuba gambar lain.', full:'Telefon ini tidak dapat menyimpannya. Kosongkan sedikit ruang dan cuba lagi.', restoreQ:'Pulihkan salinan ini? Ia akan menggantikan rekod dalam telefon ini.', restoreBad:'Itu bukan salinan rekod luka.', restored:'Rekod dipulihkan.',
@@ -279,6 +279,10 @@ const DANGER = [
  ['pus','Bad smell or pus','Bau busuk atau nanah'],
  ['pain','New pain, or pain getting worse','Sakit baharu, atau sakit semakin teruk'],
  ['unwell','Feeling very unwell, drowsy or confused','Rasa sangat tidak sihat, mengantuk atau keliru']];
+/* A foot that turns cold can be lost in hours, so "today" is too slow for it. Any of these
+   outranks every other sign reported with it, on every screen. */
+const NOW = ['cold'];
+const isNow = k => NOW.includes(k);
 const SIDE = [['left','Left','Kiri'],['right','Right','Kanan']];
 const SITE = [['toes','Toes','Jari kaki'],['ball','Ball of the foot','Tapak kaki bahagian depan'],['arch','Middle of the sole','Tengah tapak kaki'],
  ['heel','Heel','Tumit'],['top','Top of the foot','Atas kaki'],['ankle','Ankle','Buku lali'],['leg','Lower leg','Betis atau kaki bawah'],['stump','Amputation stump','Bekas potongan'],['other','Other','Lain-lain']];
@@ -371,16 +375,17 @@ $('more').onclick = () => { showAll = true; renderHome(); };
 function renderHome(){
   /* Stays up until a person says they have been seen. A warning that disappears when the page
      is reopened has told the patient the danger passed. */
-  const u = unseen(), signs = [...new Set(u.flatMap(e => e.danger))];
+  const u = unseen(), signs = [...new Set(u.flatMap(e => e.danger))].sort((a, b) => isNow(b) - isNow(a)), now = signs.some(isNow);
   $('alarm').classList.toggle('hidden', !u.length);
-  $('alarm').innerHTML = u.length ? `<h2>${t('alarmH')}</h2><p>${t('alarmP')}${esc(signs.map(k => word(DANGER, k)).join('; '))}.</p><p>${t('alarmP2')}</p>
+  $('alarm').innerHTML = u.length ? `<h2>${t(now ? 'nowH' : 'alarmH')}</h2><p>${t('alarmP')}${esc(signs.map(k => word(DANGER, k)).join('; '))}.</p><p>${t(now ? 'nowP' : 'alarmP2')}</p>
     <button class="btn" id="seen">${t('seen')}</button>` : '';
   if (u.length) $('seen').onclick = async () => {
     if (!confirm(t('seenQ'))) return;
     try { for (const e of unseen()) await saveEntry({ ...e, seen: today() }); } catch(err){ toast(t('full')); }
     render();
   };
-  $('dangerList').innerHTML = DANGER.map(x => `<li>${esc(word(DANGER, x[0]))}</li>`).join('') + `<li><b>${t('danger999')}</b></li>`;
+  $('nowList').innerHTML = NOW.map(k => `<li>${esc(word(DANGER, k))}</li>`).join('');
+  $('dangerList').innerHTML = DANGER.filter(x => !isNow(x[0])).map(x => `<li>${esc(word(DANGER, x[0]))}</li>`).join('') + `<li><b>${t('danger999')}</b></li>`;
   const p = rec.plan || {}, rows = [];
   if (p.next) rows.push(`<div><span>${t('nextV')}</span><b>${show(p.next)}</b></div>`);
   if (p.every) rec.wounds.forEach(w => {
@@ -492,7 +497,7 @@ function renderClinic(){
   const p = rec.plan || {}, danger = newest().filter(e => (e.danger || []).length), oldest = newest().reverse();
   $('clinicBody').innerHTML = `<section><h2>${rec.code ? 'Patient ' + esc(rec.code) : 'Patient record'}</h2>
       <p class="soft">Entered by the patient or carer${entries.length ? `, ${show(oldest[0].date, 'en')} to ${show(oldest[oldest.length - 1].date, 'en')}` : ''}. Not verified. Examine the foot at every visit.</p></section>
-    <section class="${danger.length ? 'danger' : ''}"><h2>Danger signs reported</h2>${danger.length ? `<ul>${danger.map(e => `<li><b>${show(e.date, 'en')}</b>: ${esc(e.danger.map(k => word(DANGER, k, 'en')).join('; '))}. ${e.seen ? `Patient says seen by ${show(e.seen, 'en')}.` : '<b>Not marked as seen.</b>'}</li>`).join('')}</ul>`
+    <section class="${danger.length ? 'danger' : ''}"><h2>Danger signs reported</h2>${danger.length ? `<ul>${danger.map(e => `<li><b>${show(e.date, 'en')}</b>: ${esc(e.danger.map(k => word(DANGER, k, 'en')).join('; '))}. ${e.danger.some(isNow) ? '<b>Told to go to emergency now.</b> ' : ''}${e.seen ? `Patient says seen by ${show(e.seen, 'en')}.` : '<b>Not marked as seen.</b>'}</li>`).join('')}</ul>`
       : `<p>${entries.length ? 'None reported. This does not exclude infection or ischaemia.' : 'No entries yet.'}</p>`}</section>`
   + rec.wounds.map(w => {
       const mine = oldest.filter(e => e.wound === w.id), pics = mine.filter(e => e.photo), done = pics.filter(e => e.meas).map(e => ({ ...e, size:sizeOf(e.meas) }));

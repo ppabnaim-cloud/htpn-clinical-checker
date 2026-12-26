@@ -45,11 +45,15 @@ async function patient(){
   await start(p)
   check('danger signs and 999 are on the first screen, before any entry', /Fever/.test(await text(p, '#dangerList')) && /999/.test(await text(p, '#dangerList')))
 
+  /* The list is one a clinician signs, so a sign cannot drop out of it unnoticed. */
+  const LIST = ['fever', 'spread', 'black', 'cold', 'pus', 'pain', 'unwell']
+  check('the danger signs are exactly the agreed list', await p.evaluate(`DANGER.map(d => d[0]).join()`) === LIST.join())
   await add(p, 'photo', { signs:[] }); check('a photo entry needs a photo', /Choose a photo/.test(await text(p, '#eWhy')))
   await p.setInputFiles('#eFile', P0); await p.waitForSelector('#ePrev:not(.hidden)'); await p.click('#eSave')
   check('nothing is saved until the danger signs are answered', /danger sign/.test(await text(p, '#eWhy')) && await p.evaluate(`entries.length`) === 0)
   await p.check('#eChecks input[value=fever]'); await p.check('#eChecks input[value=none]')
   check('"none" and a danger sign cannot both be ticked', !(await p.isChecked('#eChecks input[value=fever]')))
+  check('every one of them is asked at an entry', (await p.locator('#eChecks input').evaluateAll(a => a.map(i => i.value).join())) === LIST.join() + ',none')
   await p.fill('#eDate', day(-3)); await p.click('#eSave')
   check('a future date is refused', /future/.test(await text(p, '#eWhy')))
   await p.fill('#eDate', day(21)); await p.click('#eSave'); await closed(p)
@@ -125,6 +129,12 @@ async function words(){
   check('a Malay phone opens in Malay', /Rekod luka saya/.test(await text(p, 'header')))
   await start(p); await add(p, 'photo', { file:P0, signs:['fever'] }); await closed(p)
   check('the warning is in Malay', /Pergi ke hospital hari ini/.test(await text(p, '#alarm')) && /Demam/.test(await text(p, '#alarm')))
+  /* Each sign alone must raise the warning, in both languages. */
+  const quiet = await p.evaluate(`(() => { const keep = entries, bad = []
+    for (const l of ['en', 'ms']) for (const d of DANGER) { lang = l; entries = [{ id:'zzzzzz', made:1, type:'photo', date:today(), wound:rec.wounds[0].id, danger:[d[0]], note:'' }]; renderHome()
+      const a = document.getElementById('alarm'); if (a.classList.contains('hidden') || !a.textContent.includes(d[l === 'ms' ? 2 : 1])) bad.push(l + ' ' + d[0]) }
+    entries = keep; lang = 'ms'; render(); return bad })()`)
+  check('any one sign, on its own, says go to hospital today', quiet.length === 0, quiet.join(', '))
   const left = await p.evaluate(`Object.keys(T.en).filter(k => !T.ms[k] || (T.ms[k] === T.en[k]))`)
   check('every sentence has its own Malay version', left.length === 0, left.join(' '))
   await p.click('#toClinic'); check('the clinic view is in English whatever the patient reads', /Fever or shivering/.test(await text(p, '#clinicBody')))

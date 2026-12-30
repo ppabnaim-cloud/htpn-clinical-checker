@@ -53,6 +53,31 @@ code{font-family:var(--mono);font-size:.9em}
   body.refprint #refSheet{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;font:10.5pt/1.45 var(--sans)}
 }
 
+/* ── the case in hand: what happened, what is saved, what to do next ── */
+.casebar{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 14px 8px;margin-bottom:12px;font-size:14px}
+.casebar .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 14px}
+.casebar .lk,.wmsg .lk{background:none;border:0;color:#0B6E5F;font-weight:600;font-size:14px;text-decoration:underline;min-height:44px;padding:0 2px}
+.casebar .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}
+.casebar .pick label{font-size:12.5px;color:var(--muted)}
+.casebar .pick select{width:100%;margin-top:3px;min-height:44px;font:inherit;font-size:14px;color:var(--text);background:#fff;border:1.5px solid #9fb3c8;border-radius:9px;padding:6px 8px}
+.casebar .wbtns{grid-template-columns:1fr 1fr;margin:8px 0 6px}.casebar .wbtns .btn{font-size:14px;padding:8px}
+.casebar .warn{color:#8a3a00;margin:2px 0 6px}
+.wmsg{background:#F3F7FB;border:1.5px solid #cfdce9;border-radius:12px;padding:15px;margin-bottom:12px}
+.wmsg h4{font-size:18px;line-height:1.3;color:var(--navy);margin:0 0 10px}
+.wmsg dt{font-size:12.5px;font-weight:700;color:#48607c}
+.wmsg dd{font-size:15px;line-height:1.45;margin:0 0 8px}
+.wmsg p{margin:0 0 10px}.wmsg ol{margin:0 0 12px;padding-left:20px}
+.wbtns{display:grid;gap:8px;margin-top:12px}
+.wbtns .btn{min-height:48px;padding:9px 12px}
+.wbtns .btn.go{background:#0B6E5F;color:#fff}
+.wbtns .btn-ghost{background:#fff;border-color:#9fb3c8}
+@media (min-width:560px){.wbtns.two{grid-template-columns:1fr 1fr}.wbtns.two .lk{grid-column:1/-1}}
+.chk{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.chk span{font-size:13px;color:var(--muted);display:block}.chk b{overflow-wrap:anywhere}
+.chk>div:last-child{display:flex;gap:8px}.chk .btn{min-height:44px;padding:8px 13px;font-size:14px}
+@media (max-width:430px){.chk{grid-template-columns:1fr}.chk>div:last-child .btn{flex:1}}
+#offPill{border-color:var(--amber);color:#ffd48a;min-height:32px}
+
 /* ── disclaimer gate ── */
 #gate{position:fixed;inset:0;z-index:9999;background:rgba(8,17,28,.96);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #gate.hidden{display:none}
@@ -1068,6 +1093,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
          and that is the first thing to check when someone reports the app is sluggish — but it
          is jargon, and a clinician reading it learns nothing they can act on. So a tester gets
          the build and nothing else once the models are up, and the study team gets the lot. -->
+    <button class="pill hidden" id="offPill" title="No internet. Tap to see what still works">Offline</button>
     <span class="pill" id="modelPill">Preparing…</span>
     <button class="pill lockpill hidden" id="detailBtn" title="Show or hide the technical detail: Grad-CAM, the overlay readouts, timings">Technical detail: off</button>
     <button class="pill lockpill hidden" id="lockBtn" title="Return to the tester's view">Study team · lock</button>
@@ -1495,6 +1521,14 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 </div>
 
 <div id="tab-grading" class="hidden">
+  <!-- The case in hand (foot arm only). Each message answers the same three questions: what
+       happened, what is saved, what to do next. Built by renderCase(). -->
+  <div class="wmsg only-dfu hidden" id="offNote" role="status"></div>
+  <div class="casebar only-dfu hidden" id="caseBar"></div>
+  <section class="card only-dfu hidden" id="casePanel"></section>
+  <input type="file" accept="image/*" capture="environment" id="caseCam" hidden>
+  <input type="file" accept="image/*" id="caseFile" hidden>
+
   <section class="card hidden" id="gradeCard">
     <div class="step"><span class="n">3</span><h3>Grading and antibiotic</h3>
       <span class="hint">from your examination</span></div>
@@ -1553,7 +1587,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <span class="hint">from your examination</span></div>
     <p class="small" style="margin:0 0 10px">Written from what you answered above. Check it, change
       anything, then copy or print it. The patient&rsquo;s name and I.C. are left blank to complete by
-      hand or in the hospital record. <b>Nothing in this note is saved or sent.</b></p>
+      hand or in the hospital record. <b>What you type in this note is not
+      saved or sent.</b> Your Grading answers, the foot and the site stay on this device until you finish
+      the case, or for up to 12 hours.</p>
 
     <div id="refBody">
       <div class="refurg" id="refUrg"></div>
@@ -1590,8 +1626,10 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         referral pathway take precedence.</p>
     </div>
   </section>
+  <section class="card only-dfu hidden" id="caseEnd"></section>
   <section class="card" id="gradeWait">
-    <p class="small" style="margin:0">Take or upload a photograph under <b>Findings</b> first.
+    <div class="wmsg only-dfu" id="emptyMsg" style="margin:0"></div>
+    <p class="small only-pi" style="margin:0">Take or upload a photograph under <b>Findings</b> first.
       The grading is built from your examination of that patient.</p>
   </section>
 
@@ -1639,6 +1677,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <tr><td>Your ticks and labels</td><td class="y">Kept</td><td>Stored in this browser. Choose the same images again and every tick comes back on the right one.</td></tr>
         <tr><td>Trained models</td><td class="y">Kept</td><td>Saved in this browser under step D.</td></tr>
         <tr><td>The case log</td><td class="y">Kept</td><td>Written from your grading in <b>step B</b> \u2014 one row per image per grader. There is no separate form.</td></tr>
+        <tr class="only-dfu"><td>An unfinished case on Grading</td><td class="n2">12 hours</td><td>The answers only, so that a flat battery does not lose them. No photograph, no name and nothing typed in the referral note. Cleared when you finish the case, or when the app is next open after 12 hours without a change.</td></tr>
         <tr><td>The image files</td><td class="n2">Not kept</td><td>A browser cannot hold on to files you picked. Choose the same folder again each session &mdash; your labels reattach to them automatically.</td></tr>
       </table>
       <p class="small" style="margin:8px 0 0">Nothing is uploaded anywhere. That is why nothing can be restored from a server, and why the <b>Export</b> buttons are the only way your work leaves this device. Export the labels CSV and the case log at the end of each sitting.</p>
@@ -2487,8 +2526,9 @@ function openTab(name){
   if (name === 'healing' && typeof renderHealing === 'function') renderHealing();
   /* The grading pane reads the same answers as the findings pane, so it is rebuilt on arrival
      rather than left showing whatever was true when the photograph was first analysed. */
-  if (name === 'grading' && typeof renderDecide === 'function' && typeof currentImg !== 'undefined' && currentImg)
-    renderDecide();
+  if (name === 'grading' && typeof renderDecide === 'function' && typeof currentImg !== 'undefined'){
+    renderDecide(); renderOffline(true);
+  }
   window.scrollTo({top:0});
 }
 
@@ -2774,7 +2814,7 @@ loadModel().catch(e => {
 
 /* ═══════════════════════════ image intake ═══════════════════════════ */
 function useImage(img, name){
-  referNewPhoto();                                   // before currentImg moves on: whose findings are these?
+  const ofCase = referNewPhoto();                    // before currentImg moves on: whose findings are these?
   currentImg = img; currentName = name; lastPred = null; camManual = false; savedThisImage = false;
   pubSigns = {}; cmpSev = null; featPred = {};
   $('imgName').textContent = name;
@@ -2808,7 +2848,7 @@ function useImage(img, name){
   /* And so does a hand measurement. Carrying it over would put one wound's axes on
      another wound's photograph, with nothing on screen to say which it came from. */
   manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
-  abxGates = {};                                     // allergy and renal function belong to the patient
+  if (!ofCase) abxGates = {};                        // allergy and renal function belong to the patient
   setCam(segModel ? 1 : 0);
   $('analyse').classList.remove('hidden');
   renderAssessJourney();
@@ -2817,7 +2857,7 @@ function useImage(img, name){
   /* The promise is returned, not awaited: every existing caller ignores it and behaves as
      before, while the Healing tab's demo loader can wait for one photograph to finish before
      it starts the next. */
-  if (backbone) return runInference();
+  if (backbone) return runInference().finally(() => { if (!currentImg) hidePhoto(); });   // closed while it was being read
   $('statusText').textContent = 'Loading models…';
 }
 async function fileToImage(file, name){
@@ -3872,7 +3912,7 @@ function bindGates(el){
   el.querySelectorAll('[data-g]').forEach(sel => sel.onchange = () => {
     abxGates[sel.dataset.g] = sel.value || undefined;
     if (!sel.value) delete abxGates[sel.dataset.g];
-    renderAbx(); renderRefer();                      // allergy and renal function are on the note
+    renderAbx(); renderRefer(); renderCase();        // allergy and renal function are on the note
   });
 }
 
@@ -4689,13 +4729,16 @@ const gradeTabKey = () => {
 function renderDecide(){
   /* The grading pane is built by the same pass, so it is shown or held back here too. */
   const has = !!currentImg;
+  /* On the foot arm the questions can be answered with no photograph, because the grade never
+     came from one. A case question on screen holds the whole tab back until it is answered. */
+  const hold = caseHold(), open = has || (noPhoto && DISEASE === 'dfu');
   $('decide').classList.toggle('hidden', !has);
-  if ($('gradeCard')) $('gradeCard').classList.toggle('hidden', !has);
-  if ($('gradeWait'))  $('gradeWait').classList.toggle('hidden', has);
+  if ($('gradeCard')) $('gradeCard').classList.toggle('hidden', !open || !!hold);
+  if ($('gradeWait'))  $('gradeWait').classList.toggle('hidden', open || !!hold);
   $('refGate').classList.toggle('hidden', !referStale);
   $('gradeBody').classList.toggle('hidden', referStale);
-  if (!has) return;
-  $('autoFind').innerHTML = autoFindings().map(r =>
+  if (!open || hold){ renderRefer(); renderCase(); return; }
+  if (has) $('autoFind').innerHTML = autoFindings().map(r =>
     `<div class="find"><div class="k">${r.k}<em>${r.why}</em></div><div class="v ${r.cls||''}">${r.v}</div><div class="src">${r.src}</div></div>`).join('');
 
   const a = answers[DISEASE];
@@ -4814,8 +4857,7 @@ function renderDecide(){
      names the single next answer, so the ask is always the smallest true one. */
   const st = $('resultState'), lead = $('askLead');
   if (st){
-    if (!currentImg) st.textContent = '';
-    else if (!tabNeed.length) st.textContent = 'complete';
+    if (!tabNeed.length) st.textContent = 'complete';
     else if (tabNeed.length === 1) st.textContent = 'one answer away \u2014 ' + tabNeed[0];
     else st.textContent = tabNeed.length + ' answers outstanding';
   }
@@ -4837,7 +4879,7 @@ function renderDecide(){
         : `<div class="why" style="opacity:.7">Every finding this definition requires has been answered.</div>`}
     </div>`;
   }).join('');
-  renderRefer();
+  renderRefer(); renderCase();
 }
 
 /* ═══════════════════════════ the referral note ═══════════════════════════
@@ -4849,8 +4891,9 @@ function renderDecide(){
    An unanswered question is printed as "not recorded", never left out. A letter that omits
    perfusion reads as though perfusion was fine.
 
-   Nothing here is stored. The draft may hold a patient's history, so it lives in the page and
-   goes when the page does, and the name and I.C. are blanks rather than fields.            */
+   Nothing typed here is stored. The draft may hold a patient's history, so it lives in the page
+   and goes when the page does, and the name and I.C. are blanks rather than fields. The two
+   lists, foot and site, are examination answers and are kept with the case.                */
 let referIn = {}, referStale = false, referEdited = false, referBuilt = '';
 const REF_FIELDS = { refTo:'to', refDur:'dur', refWhy:'why', refHx:'hx', refTx:'tx' };
 
@@ -4864,10 +4907,13 @@ const REF_FIELDS = { refTo:'to', refDur:'dur', refWhy:'why', refHx:'hx', refTx:'
    default is therefore the safe one, and "same patient" puts the examination back. */
 let heldFindings = null;
 function referNewPhoto(){
-  if (!currentImg || heldFindings) return;           // a second new photograph leaves the question standing
+  /* Taken with the case's own button, so whose it is has already been said. */
+  if (photoForCase){ photoForCase = false; return true; }
+  if (heldFindings || (!currentImg && !noPhoto)) return;   // a second new photograph leaves the question standing
   const any = [answers.dfu, answers.pi, abxGates].some(o => Object.keys(o).length)
-           || Object.values(referIn).some(Boolean) || referEdited;
-  if (!any) return;
+           || Object.values(referIn).some(Boolean) || referEdited || (kase && caseMoving().length);
+  wrongOpen = false; pickOpen = false;
+  if (!any){ kase = null; return; }
   heldFindings = { answers, abxGates };
   answers = { dfu:{}, pi:{} }; abxGates = {};
   referStale = true;
@@ -4913,6 +4959,7 @@ const referIsDemo = n => HEAL_DEMO.dfu.concat(HEAL_DEMO.pi).some(d => d.name ===
 function referSize(){
   if (manualMeas && manualMeas.areaCm2)
     return `${manualMeas.lenCm.toFixed(1)} x ${manualMeas.widCm.toFixed(1)} cm (length x width, measured by hand on the photograph)`;
+  if (!currentImg) return 'not measured (no photograph taken)';
   if (!pxPerCm) return 'not measured (no scale set on the photograph)';
   if (!lastSeg || !lastSeg.found || !segCovers() || (lastTissue && lastTissue.sparse))
     return 'not measured (the app could not outline the wound reliably)';
@@ -4990,7 +5037,8 @@ function referText(){
 
 function renderRefer(){
   const card = $('referCard'); if (!card) return;
-  const off = !currentImg || DISEASE !== 'dfu' || referStale;
+  caseSave();                                        // every answer passes through here
+  const off = !(currentImg || noPhoto) || DISEASE !== 'dfu' || referStale || !!caseHold();
   card.classList.toggle('hidden', off);
   if (off) return;
   const a = answers.dfu;
@@ -5021,7 +5069,7 @@ function referReset(){
 Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referIn[k] = $(id).value; renderRefer(); }; });
 [['refSite', 'site'], ['refSide', 'side']].forEach(([id, k]) => { $(id).onchange = () => {
   if ($(id).value) answers.dfu[k] = $(id).value; else delete answers.dfu[k];
-  renderRefer(); }; });
+  renderRefer(); renderCase(); }; });
 $('refHeal').onchange = renderRefer;
 $('refText').oninput = () => { referEdited = true; };
 $('refRebuild').onclick = () => { referEdited = false; renderRefer(); };
@@ -5036,7 +5084,7 @@ $('refSame').onclick = () => {
   if (heldFindings){ answers = heldFindings.answers; abxGates = heldFindings.abxGates; }
   referSettle();
 };
-$('refNew').onclick = () => { referReset(); referSettle(); toast('Previous findings cleared'); };
+$('refNew').onclick = () => { caseDrop(); referReset(); referSettle(); toast('Previous findings cleared'); };
 $('refCopy').onclick = async () => {
   const t = $('refText');
   try { await navigator.clipboard.writeText(t.value); toast('Referral note copied'); }
@@ -5048,6 +5096,309 @@ $('refPrint').onclick = () => {
   window.print();
 };
 window.addEventListener('afterprint', () => { document.body.classList.remove('refprint'); $('refSheet').textContent = ''; });
+
+/* ═══════════════════════════ the case in hand ═══════════════════════════
+   A reload used to lose the whole examination. So the answers, and only the answers, are kept
+   on this device until the case is finished or has gone 12 hours without a change.
+
+   What is kept: the Grading answers, the allergy and renal answers, foot and site, and the time.
+   What is not: the photograph, what was marked under Findings (it describes that photograph),
+   and anything typed in the referral note. No name or I.C. is asked for, so none can be kept.
+
+   Ward devices are shared, so a kept case is never simply reopened. The app says which case it
+   has and shows no answer until someone says it is their patient.
+
+   Foot arm only. The pressure injury arm behaves exactly as it did.                         */
+const CASE_KEY = 'wv_cases_v1', CASE_TTL = 12 * 3600e3;
+let kase = null;            // { code, started, touched, check:[], base:{a,g}, last }
+let resumeAsk = false;      // kept cases were found at start-up and nobody has claimed one
+let wrongOpen = false, pickOpen = false, noPhoto = false, photoForCase = false, clearAsk = '';
+let photoCheck = false, noteCheck = false, caseKept = true, offShow = false;
+
+const caseSpec = () => ASK.dfu.filter(f => (f.req || []).length);
+const caseN = a => caseSpec().filter(f => a[f.id] !== undefined).length;
+const CASE_DEVICE = /iPhone|Android.*Mobile/.test(navigator.userAgent) ? 'phone'
+                  : /iPad|Android/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'tablet' : 'computer';
+const count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/* What comes back from storage is checked against the questions as they are now. An option that
+   has since been renamed or removed is dropped, never shown as an answer nobody gave. */
+function caseClean(a, g){
+  const oa = {}, og = {};
+  caseSpec().forEach(f => { if (a && f.opts.some(([v]) => v === a[f.id])) oa[f.id] = a[f.id]; });
+  if (a && SITE_DFU.includes(a.site)) oa.site = a.site;
+  if (a && SIDE_DFU.includes(a.side)) oa.side = a.side;
+  ABX_GATE_FIELDS.forEach(([k,,, opts]) => { if (g && opts.some(([v]) => v === g[k])) og[k] = g[k]; });
+  return { a: oa, g: og };
+}
+const caseWrite = l => { try { if (l.length) localStorage.setItem(CASE_KEY, JSON.stringify(l)); else localStorage.removeItem(CASE_KEY);
+                               caseKept = true; } catch(e){ caseKept = false; } };
+function caseList(){
+  let raw = []; try { raw = JSON.parse(localStorage.getItem(CASE_KEY) || '[]'); } catch(e){}
+  if (!Array.isArray(raw)) raw = [];
+  const live = raw.filter(c => c && /^[A-Z]\d[A-Z]\d$/.test(c.code) && Math.abs(Date.now() - c.touched) < CASE_TTL);
+  if (live.length !== raw.length) caseWrite(live);
+  return live.map(c => {
+    const { a, g } = caseClean(c.a, c.g);
+    const check = (Array.isArray(c.check) ? c.check : []).filter(x => x && (x.k === 'a' ? caseClean({ [x.id]: x.v }).a : caseClean({}, { [x.id]: x.v }).g)[x.id]);
+    return { code: c.code, started: +c.started || c.touched, touched: c.touched, demo: !!c.demo, a, g, check };
+  }).filter(c => caseN(c.a) || Object.keys(c.a).length || Object.keys(c.g).length || c.check.length)
+    .sort((x, y) => y.touched - x.touched);
+}
+const caseOthers = () => caseList().filter(c => !kase || c.code !== kase.code);
+/* Letter, digit, letter, digit: short enough to say aloud, cannot spell a word, and leaves out
+   the pairs people misread (O and 0, I and 1, S and 5, B and 8, Z and 2). */
+function caseCode(){
+  const L = 'ACDEFGHJKLMNPRTUVWXY', D = '34679', any = s => s[Math.floor(Math.random() * s.length)];
+  const used = caseList().map(c => c.code); let c;
+  do { c = any(L) + any(D) + any(L) + any(D); } while (used.includes(c));
+  return c;
+}
+const caseNew = () => ({ code: caseCode(), started: Date.now(), touched: Date.now(), check: [], base: { a:{}, g:{} }, last: '' });
+
+function caseHold(){
+  if (DISEASE !== 'dfu' || referStale) return '';
+  if (resumeAsk || pickOpen) return 'pick';
+  if (wrongOpen) return 'wrong';
+  return kase && (kase.check.length || photoCheck || noteCheck) ? 'check' : '';
+}
+
+function caseSave(){
+  if (DISEASE !== 'dfu' || referStale || resumeAsk || !(currentImg || noPhoto)) return;
+  if (!kase) kase = caseNew();
+  const body = JSON.stringify([answers.dfu, abxGates, kase.check]);
+  if (body === (kase.last || '[{},{},[]]')) return;   // a redraw is not a change, and must not restart the 12 hours
+  kase.last = body; kase.touched = Date.now();
+  const rest = caseList().filter(c => c.code !== kase.code);
+  const bare = body === '[{},{},[]]';
+  caseWrite(bare ? rest : rest.concat({ code: kase.code, started: kase.started, touched: kase.touched,
+    demo: !!currentImg && referIsDemo(currentName), a: answers.dfu, g: abxGates, check: kase.check }));
+}
+function caseDrop(code){
+  const c = code || (kase && kase.code);
+  if (c) caseWrite(caseList().filter(x => x.code !== c));
+  if (!code || (kase && kase.code === code)){ kase = null; photoCheck = noteCheck = wrongOpen = pickOpen = false; }
+}
+
+/* Everything a photograph put on screen, taken off again. */
+function hidePhoto(){
+  ['analyse','results','woundPanel','decide','status'].forEach(id => $(id).classList.add('hidden'));
+  ['imgCanvas','camCanvas','segCanvas','tissueCanvas','scaleCanvas'].forEach(id => $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height));
+  lastPred = null; lastSeg = null; lastBox = null; lastTissue = null; pxPerCm = null; manualMeas = null; manualBox = null;
+  if (lastActs){ lastActs.dispose(); lastActs = null; }
+  pubSigns = {}; pubInfected = false; featPred = {};
+  $('imgName').textContent = ''; $('pubResult').innerHTML = '';
+}
+function closePhoto(){
+  const busy = currentImg && backbone && !lastPred;
+  currentImg = null; currentName = ''; photoCheck = false;
+  if (!busy) hidePhoto(); else $('analyse').classList.add('hidden');   // useImage finishes the job when the reading ends
+}
+const caseRedraw = () => { renderDecide(); renderAssessJourney(); if (lastPred) renderClass(); };
+
+const caseGone = () => { if ((resumeAsk || pickOpen) && !caseOthers().length) resumeAsk = pickOpen = false; };
+function caseOpen(code){
+  const c = caseList().find(x => x.code === code);
+  if (!c){ caseGone(); return caseRedraw(); }        // it reached 12 hours while the question was on screen
+  if (!resumeAsk){ closePhoto(); referReset(); }     // moving between cases: this photograph and note stay behind
+  answers.dfu = { ...c.a }; abxGates = { ...c.g };
+  kase = { code: c.code, started: c.started, touched: c.touched, check: c.check, base: { a:{ ...c.a }, g:{ ...c.g } },
+           last: JSON.stringify([c.a, c.g, c.check]) };
+  resumeAsk = pickOpen = wrongOpen = false; noPhoto = !currentImg; noteCheck = false;
+  caseRedraw(); window.scrollTo({ top: 0 });
+}
+function caseFresh(){                                // the next patient; kept cases stay kept
+  if (!resumeAsk){ closePhoto(); referReset(); }
+  answers.dfu = {}; abxGates = {}; kase = null; noPhoto = false;
+  resumeAsk = pickOpen = wrongOpen = noteCheck = false;
+  caseRedraw(); window.scrollTo({ top: 0 });
+}
+function caseFinish(){
+  caseDrop(); closePhoto(); referReset(); answers.dfu = {}; abxGates = {}; noPhoto = false; clearAsk = '';
+  caseRedraw(); window.scrollTo({ top: 0 }); toast('Case finished and cleared from this ' + CASE_DEVICE);
+}
+
+/* What was added to this case since it was opened, which is what belongs to someone else if it
+   was the wrong case to open. */
+function caseMoving(){
+  const d = (k, now, was) => Object.keys(now).filter(id => now[id] !== undefined && now[id] !== was[id]).map(id => ({ k, id, v: now[id] }));
+  return d('a', answers.dfu, kase.base.a).concat(d('g', abxGates, kase.base.g), kase.check);
+}
+/* The answers are lifted out and offered back one at a time. Until each is confirmed it is not
+   in `answers`, so no grade, regimen or note can read it. The old case returns to how it was. */
+function caseWrong(){
+  const move = caseMoving(), old = kase, b = old.base;
+  const typed = Object.values(referIn).some(Boolean) || referEdited;
+  const kept = caseList().filter(c => c.code !== old.code);
+  if (Object.keys(b.a).length || Object.keys(b.g).length)
+    kept.push({ code: old.code, started: old.started, touched: old.touched, a: b.a, g: b.g, check: [] });
+  caseWrite(kept);
+  answers.dfu = {}; abxGates = {}; kase = caseNew(); kase.check = move;
+  photoCheck = !!currentImg; noteCheck = typed; noPhoto = true; wrongOpen = false;
+  caseRedraw(); window.scrollTo({ top: 0 });
+}
+
+const caseWhen = t => {
+  const d = new Date(t), day = x => new Date(x).toDateString();
+  const hm = d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+  return (day(t) === day(Date.now()) ? 'today' : day(t) === day(Date.now() - 864e5) ? 'yesterday' : d.toLocaleDateString('en-GB')) + ' at ' + hm;
+};
+const caseWhere = a => [a.side, a.site].filter(Boolean).join(' ').toLowerCase();
+const caseLabel = c => `${c.code}${caseWhere(c.a) ? ', ' + caseWhere(c.a) : ''}${c.demo ? ' (demo image)' : ''}`;
+function caseSay(x){                                 // an answer in the words of its own question
+  if (x.k === 'g'){ const f = ABX_GATE_FIELDS.find(o => o[0] === x.id); return [f[1], f[3].find(([v]) => v === x.v)[1]]; }
+  if (x.id === 'site' || x.id === 'side') return [x.id === 'site' ? 'Site' : 'Which foot', x.v];
+  const f = ASK.dfu.find(o => o.id === x.id); return [f.q, f.opts.find(([v]) => v === x.v)[1]];
+}
+const caseMsg = (title, happened, saved, next, buttons, cls) =>
+  `<div class="wmsg" style="margin:0"><h4>${title}</h4><dl><dt>What happened</dt><dd>${happened}</dd>
+   <dt>What is saved</dt><dd>${saved}</dd><dt>What to do next</dt><dd>${next}</dd></dl><div class="wbtns ${cls || ''}">${buttons}</div></div>`;
+const caseBtn = (act, label, kind, arg) => `<button class="${kind === 'lk' ? 'lk' : 'btn ' + (kind || 'btn-ghost')}" data-c="${act}"${arg ? ` data-v="${arg}"` : ''}>${label}</button>`;
+const CASE_HEAD = '<div class="step"><span class="n">3</span><h3>Grading and antibiotic</h3></div>';
+
+function casePickHtml(){
+  const l = caseOthers();
+  if (!l.length) return '';
+  const one = l.length === 1, c = l[0];
+  const clear = x => clearAsk === x.code
+    ? caseBtn('clear', `Yes, clear ${x.code} for good`, 'btn-ghost danger', x.code)
+    : caseBtn('clearask', `Clear ${one ? 'this case' : x.code} from this ${CASE_DEVICE}`, 'lk', x.code);
+  const n = x => x.check.length ? `${count(caseN(x.a), 'answer')} and ${x.check.length} still to check` : `${caseN(x.a)} of ${caseSpec().length} answers`;
+  const lost = 'The photo, anything marked under Findings and anything typed in the referral note were not kept, to protect the patient.';
+  const stay = kase ? caseBtn('stay', `Stay in ${kase.code}`) : caseBtn('fresh', 'Different patient');
+  const join = resumeAsk && currentImg ? ' The photo you just opened will join the case you choose.' : '';
+  return caseMsg(resumeAsk ? 'Your work is still here' : one ? 'Unfinished case' : 'Unfinished cases',
+    one ? `Case <b>${caseLabel(c)}</b> was not finished. It was last changed ${caseWhen(c.touched)}.`
+        : `${l.length} cases on this ${CASE_DEVICE} were not finished.`,
+    (one ? n(c) + '. ' : '') + lost,
+    `Check that this is your patient. The answers stay hidden until you do.${join}`,
+    (one ? caseBtn('open', `Carry on with ${c.code}`, 'go', c.code) + stay
+         : l.map(x => caseBtn('open', `${caseLabel(x)}<br><small>${n(x)}, last changed ${caseWhen(x.touched)}</small>`, 'btn-ghost', x.code)).join('') + stay)
+    + l.map(clear).join(''), one ? 'two' : '');
+}
+function caseWrongHtml(){
+  const m = caseMoving().length, back = Object.keys(kase.base.a).length + Object.keys(kase.base.g).length;
+  const any = m || currentImg || Object.values(referIn).some(Boolean) || referEdited;
+  return caseMsg('Is this the wrong patient?',
+    `You are in case <b>${caseLabel({ code: kase.code, a: answers.dfu })}</b>, started ${caseWhen(kase.started)}. You have added ${m ? count(m, 'answer') : 'no answers'} to it since you opened it.`,
+    'Nothing changes until you choose.',
+    `If it is wrong, ${any ? 'what you added moves to a new case for you to check' : 'a new case is started'}, and ${kase.code} ${back ? 'goes back to how it was' : 'is closed'}.`,
+    caseBtn('wrongyes', 'Wrong patient, new case', 'go') + caseBtn('wrongno', 'This is the right patient'), 'two');
+}
+function caseCheckHtml(){
+  const row = (q, v, yes, no, arg) => `<div class="chk"><div><span>${q}</span><b>${v}</b></div><div>${caseBtn(yes, 'Correct', 'btn-ghost', arg)}${caseBtn(no, 'Remove', 'btn-ghost', arg)}</div></div>`;
+  const rows = (photoCheck ? row('Photo', 'The photo now open under Findings', 'photoyes', 'photono') : '')
+    + kase.check.map((x, i) => row(...caseSay(x), 'chkyes', 'chkno', String(i))).join('')
+    + (noteCheck ? row('Referral note', 'What you typed in the note', 'noteyes', 'noteno') : '');
+  return `<div class="wmsg" style="margin:0"><h4>Check these for the new case</h4>
+    <p>These came from the case you opened by mistake. Is each one right for <b>this</b> patient?
+    None is used until you say so.</p>${rows}</div>`;
+}
+
+function renderCase(){
+  const dfu = DISEASE === 'dfu', hold = caseHold(), show = (id, on) => $(id).classList.toggle('hidden', !on);
+  if (!dfu){ ['caseBar','casePanel','caseEnd','offNote'].forEach(id => show(id, false)); return; }
+  show('casePanel', !!hold);
+  $('casePanel').innerHTML = hold ? CASE_HEAD + (hold === 'pick' ? casePickHtml() : hold === 'wrong' ? caseWrongHtml() : caseCheckHtml()) : '';
+  const live = !!kase && !referStale && (currentImg || noPhoto) && hold !== 'pick';
+  const others = caseOthers().length, more = others ? caseBtn('pick', count(others, 'unfinished case'), 'lk') : '';
+  show('caseBar', live);
+  if (live){
+    const a = answers.dfu, sel = (id, lab, list, v) => `<label>${lab}<select data-cs="${id}"><option value="">\u2014 not recorded</option>${list.map(x => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
+    $('caseBar').innerHTML = `<div class="top"><span>Case <b>${kase.code}</b> \u00b7 ${caseWhere(a) || 'started ' + caseWhen(kase.started).replace('today at ', '')}</span>`
+      + (hold ? '' : `<span>${more ? more + ' &nbsp; ' : ''}${caseBtn('wrong', 'Wrong patient?', 'lk')}</span>`) + '</div>'
+      + (!hold && !(a.site && a.side) ? `<div class="pick">${sel('side', 'Which foot?', SIDE_DFU, a.side)}${sel('site', 'Where on the foot?', SITE_DFU, a.site)}</div>` : '')
+      + (caseKept ? '' : `<p class="warn"><b>Not saved.</b> This browser does not let the app keep your answers. Finish before you close the page.</p>`)
+      + (!hold && !currentImg ? `<div class="wbtns two">${caseBtn('cam', 'Take photo')}${caseBtn('gal', 'Choose from gallery')}</div>` : '');
+  }
+  show('caseEnd', live && !hold);
+  if (live && !hold) $('caseEnd').innerHTML = clearAsk === kase.code
+    ? `<p style="margin:0 0 4px"><b>Clear case ${kase.code} for good?</b> The answers, the photo and the referral note on screen all go. Copy or print the note first.</p>
+       <div class="wbtns two">${caseBtn('finish', 'Yes, finish and clear', 'go')}${caseBtn('keep', 'Keep it')}</div>`
+    : `<p class="small" style="margin:0 0 10px">${caseKept ? `Your answers are saved on this ${CASE_DEVICE} until you finish, or for up to 12 hours. The photo is not saved.` : 'Your answers are not saved.'}</p>
+       ${caseBtn('finishask', 'Finish this case')}`;
+  $('emptyMsg').innerHTML = `<h4>Nothing to grade yet</h4><p>Start with a photo of the wound, or go straight to the questions.</p>
+    <ol><li><b>Photo</b> of the wound, with a ruler in view</li><li><b>Findings</b> the camera can see</li><li><b>Grading</b> from your examination</li></ol>
+    <dl><dt>What is saved</dt><dd>Nothing yet, so nothing can be lost.</dd></dl>
+    <div class="wbtns two">${caseBtn('cam', 'Take photo', 'go')}${caseBtn('gal', 'Choose from gallery')}${caseBtn('nophoto', 'Answer the questions without a photo', 'lk')}${more}</div>`;
+  if (!$('offNote').classList.contains('hidden')) renderOffline(true);
+}
+
+const caseActs = {
+  open: v => caseOpen(v), fresh: () => caseFresh(), stay: () => { pickOpen = false; clearAsk = ''; caseRedraw(); },
+  pick: () => { pickOpen = true; clearAsk = ''; caseRedraw(); window.scrollTo({ top: 0 }); },
+  clearask: v => { clearAsk = v; caseRedraw(); },
+  clear: v => { caseDrop(v); clearAsk = ''; toast(`Case ${v} cleared`); caseGone(); caseRedraw(); },
+  wrong: () => { wrongOpen = true; clearAsk = ''; caseRedraw(); window.scrollTo({ top: 0 }); },
+  wrongno: () => { wrongOpen = false; caseRedraw(); }, wrongyes: () => caseWrong(),
+  chkyes: v => { const x = kase.check.splice(+v, 1)[0]; (x.k === 'a' ? answers.dfu : abxGates)[x.id] = x.v; caseRedraw(); },
+  chkno: v => { kase.check.splice(+v, 1); caseRedraw(); },
+  photoyes: () => { photoCheck = false; caseRedraw(); }, photono: () => { closePhoto(); caseRedraw(); },
+  noteyes: () => { noteCheck = false; caseRedraw(); }, noteno: () => { noteCheck = false; referReset(); caseRedraw(); },
+  finishask: () => { clearAsk = kase.code; renderCase(); }, keep: () => { clearAsk = ''; renderCase(); }, finish: () => caseFinish(),
+  nophoto: () => { noPhoto = true; caseRedraw(); window.scrollTo({ top: 0 }); },
+  cam: () => $('caseCam').click(), gal: () => $('caseFile').click(),
+  offok: () => { offShow = false; renderOffline(); }
+};
+['offNote','caseBar','casePanel','caseEnd','emptyMsg'].forEach(id => {
+  $(id).onclick = e => { const b = e.target.closest('[data-c]'); if (b) caseActs[b.dataset.c](b.dataset.v); };
+});
+$('caseBar').onchange = e => {
+  const k = e.target.dataset.cs; if (!k) return;
+  if (e.target.value) answers.dfu[k] = e.target.value; else delete answers.dfu[k];
+  renderRefer(); renderCase();
+};
+/* These two buttons stay on Grading: the photograph is read in the background while the
+   questions are answered. */
+[$('caseCam'), $('caseFile')].forEach(el => el.onchange = async () => {
+  const f = el.files[0]; if (!f) return;
+  bumpUse('upload'); photoForCase = noPhoto;
+  try { const job = fileToImage(f, el.id === 'caseCam' ? 'camera capture' : f.name);
+        const t = setInterval(() => { if (currentImg){ clearInterval(t); renderDecide(); } }, 60);
+        await job.finally(() => clearInterval(t)); renderDecide(); }
+  catch(e){ console.warn(e); }                       // fileToImage has already told the user
+  finally { photoForCase = false; el.value = ''; }
+});
+
+/* ── no internet ── */
+function renderOffline(show){
+  const off = navigator.onLine === false;
+  $('offPill').classList.toggle('hidden', !off || DISEASE !== 'dfu');
+  const on = off && offShow && !!show && DISEASE === 'dfu';
+  $('offNote').classList.toggle('hidden', !on);
+  if (!on) return;
+  const n = kase && !referStale ? caseN(answers.dfu) : 0;
+  const saved = [n ? (caseKept ? `Your ${count(n, 'answer')} ${n === 1 ? 'is' : 'are'} saved on this ${CASE_DEVICE}.` : 'Your answers are on this page only.') : 'You have not answered anything yet.',
+                 currentImg ? 'Your photo is still open, but it is not saved.' : ''].join(' ');
+  $('offNote').innerHTML = caseMsg('No internet. You can carry on.', `This ${CASE_DEVICE} lost its connection.`, saved,
+    (backbone ? 'Carry on. Grading does not need the internet.' : 'Answer the questions. A photo cannot be read until the internet is back.')
+    + ' <b>Keep this page open</b>, because it cannot reopen without a connection.', caseBtn('offok', 'Carry on', 'go'))
+    .replace('<div class="wmsg" style="margin:0">', '<div>');
+}
+window.addEventListener('offline', () => {
+  offShow = true; renderOffline(window.scrollY < 120);   // further down, a panel above would push the question away
+  if (DISEASE === 'dfu') toast('No internet. You can carry on.');
+});
+window.addEventListener('online', () => { offShow = false; renderOffline(); if (DISEASE === 'dfu') toast('The internet is back'); });
+$('offPill').onclick = () => { offShow = true; openTab('grading'); };
+
+/* A page left open overnight on a shared device is cleared as well, not only the kept copy. */
+function caseExpire(){
+  const gone = kase && Date.now() - kase.touched > CASE_TTL; caseList();
+  if (gone && DISEASE === 'dfu' && !referStale) { caseFinish(); toast('The last case was cleared after 12 hours'); }
+  else if (resumeAsk || pickOpen){ caseGone(); caseRedraw(); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) caseExpire(); });
+setInterval(caseExpire, 600e3);
+
+/* At start-up, before anything is mid-task: unfinished work is shown where it can be claimed.
+   The study team are left on the screen they chose; Grading asks them when they open it. */
+function caseStart(){
+  if (navigator.onLine === false) offShow = true;
+  renderOffline(false);
+  resumeAsk = DISEASE === 'dfu' && caseList().length > 0;
+  if (resumeAsk && !studyMode) openTab('grading'); else renderCase();
+}
 
 /* ═══════════════════════════ wound type: DFU or pressure injury ═══════════════════════════
    One app, one selector. Segmentation, measurement and the tissue map are wound-type agnostic —
@@ -5274,7 +5625,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-26 \u00b7 v11.70';
+const BUILD = '2026-12-30 \u00b7 v11.71';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -10399,7 +10750,7 @@ function renderModelList(){
    gated-tab guard surfaced the same error in a check.
    So both of these run at the end of the script, after every declaration exists, and in this
    order: what the browser remembers first, then an explicit link, which must win over it. */
-try { restoreTab(); } catch(e){ console.error('restore tab', e); }
+try { restoreTab(); caseStart(); } catch(e){ console.error('restore tab', e); }
 try { if ($('gate') && $('gate').classList.contains('hidden')) openHashTab(); } catch(e){}
 </script>
 </body>

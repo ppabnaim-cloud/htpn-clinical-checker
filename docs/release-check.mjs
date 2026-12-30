@@ -74,6 +74,7 @@ const GROUPS = [
   ['byhand',     'measuring the wound by hand'],
   ['slotscale',  'setting a scale and measuring on the healing slot itself'],
   ['refer',      'the referral note, and whose findings the Grading screen is showing'],
+  ['unfinished', 'work kept after a reload, the wrong patient, no photograph, no internet'],
   ['patientqr',  'the QR code that starts a patient on their own record'],
   ['resample',   'the pinned resampling: measured area, classification, tissue'],
   ['source',     'the comment-stripped source scan (advisory, never fails the run)'],
@@ -2197,6 +2198,144 @@ const main = async () => {
   await ctxS.close()
 
   } // end: slotscale
+
+  if (want('unfinished')) {
+  /* ── D9b. the case in hand ──────────────────────────────────────────────────────────────
+     Work must survive a flat battery without one patient's answers ever reaching another's
+     grade, on a device several people share. So most of what follows is about what is NOT
+     shown, NOT used and NOT kept. */
+  const ctxU = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const pgU = await ctxU.newPage()
+  const uErrs = []
+  pgU.on('pageerror', e => uErrs.push(String(e).slice(0, 160)))
+  const openU = async (arm = 'dfu', models = true) => {
+    await pgU.goto(`${APP}?arm=${arm}`, { waitUntil: 'domcontentloaded' })
+    if (await pgU.isVisible('#enter')) { await pgU.check('#ack1'); await pgU.check('#ack2'); await pgU.click('#enter') }
+    if (models) await pgU.waitForFunction(`!/Preparing/.test(document.getElementById('modelPill').textContent)`, null, { timeout: 120000 })
+  }
+  const J = x => pgU.evaluate(x), txt = id => pgU.innerText('#' + id)
+  const press = (act, v) => J(`document.querySelector('#tab-grading [data-c="${act}"]${v ? `[data-v="${v}"]` : ''}')?.click()`)   // a missing button fails the next check by name
+  const pick = (id, v) => pgU.selectOption(`#askFind select[data-f="${id}"]`, v)
+  const stored = () => J(`JSON.parse(localStorage.getItem('wv_cases_v1') || '[]')`)
+  const loadU = (file, name) => J(`(async () => { const i = new Image(); i.src = 'samples/${file}'; await i.decode(); await useImage(i, '${name}') })()`)
+  const goG = () => pgU.click('#tabGrading')
+  const same = (x, y) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort())
+
+  await openU(); await goG()
+  check('an empty Grading tab says what to do first and that nothing is lost',
+        /Nothing to grade yet/.test(await txt('gradeWait')) && /nothing can be lost/.test(await txt('gradeWait')))
+  check('and does not ask about a case nobody started',
+        !(await pgU.isVisible('#caseBar')) && !(await pgU.isVisible('#casePanel')) && !(await pgU.isVisible('#caseEnd')))
+  await press('nophoto')
+  await pick('ulcer', 'yes'); await pick('depth', 'tendon'); await pick('gangrene', 'none')
+  check('the questions can be answered, and a grade reached, with no photograph',
+        /Wagner 2/.test(await txt('ruleOut')) || /Wagner/.test(await txt('ruleOut')) && /outstanding|answer/.test(await txt('gradeBody')))
+  check('Findings stays empty when there is no photograph', !(await pgU.isVisible('#decide')) && await J(`document.getElementById('decide').classList.contains('hidden')`))
+  check('the referral note says no photograph was taken', /Size: not measured \(no photograph taken\)/.test(await pgU.inputValue('#refText')))
+  await pgU.selectOption('#caseBar [data-cs="side"]', 'Left'); await pgU.selectOption('#caseBar [data-cs="site"]', 'Heel')
+  await J(`document.getElementById('refHx').value = 'TYPED-HISTORY'; document.getElementById('refHx').oninput()`)
+  const code = await J(`kase.code`)
+  check('the case is named by code, foot and site', new RegExp(code + '.*left heel').test(await txt('caseBar')))
+  const st1 = await stored(), raw1 = await J(`localStorage.getItem('wv_cases_v1')`)
+  check('the answers are on the device', st1.length === 1 && st1[0].a.depth === 'tendon' && st1[0].a.side === 'Left')
+  check('nothing typed, no photograph and no file name is kept with them',
+        !/TYPED|image|jpg|data:/.test(raw1) && Object.keys(st1[0]).sort().join() === 'a,check,code,demo,g,started,touched', raw1.slice(0, 160))
+  const t1 = st1[0].touched; await pgU.waitForTimeout(30); await goG(); await J('renderDecide()')
+  check('redrawing the screen does not restart the 12 hours', (await stored())[0].touched === t1)
+
+  /* The battery dies. */
+  await openU()
+  check('after a reload the app opens on the unfinished case', await pgU.isVisible('#casePanel') && /Your work is still here/.test(await txt('casePanel')))
+  const ask = await txt('tab-grading')
+  check('it names the case, and says what was not kept', ask.includes(code) && /left heel/.test(ask) && /3 of 9 answers/.test(ask) && /photo.*Findings.*referral note were not kept/.test(ask))
+  check('no answer is shown or used until the patient is confirmed',
+        !/tendon|Ulcer present/i.test(ask) && await J(`Object.keys(answers.dfu).length === 0`) && !(await pgU.isVisible('#gradeCard')) && !(await pgU.isVisible('#referCard')))
+  await press('open', code)
+  check('confirming brings every answer back', same(await J(`answers.dfu`), st1[0].a) && await pgU.isVisible('#gradeCard'))
+
+  /* The wrong patient was opened: two more answers were given, one of them a change. */
+  await pick('ptb', 'pos'); await pick('depth', 'bone')
+  await press('wrong')
+  check('asking changes nothing', /added 2 answers/.test(await txt('casePanel')) && await J(`answers.dfu.depth === 'bone'`) && !(await pgU.isVisible('#gradeCard')))
+  await press('wrongno')
+  check('"right patient" carries on untouched', await J(`answers.dfu.ptb === 'pos' && kase.code === '${code}'`) && await pgU.isVisible('#gradeCard'))
+  await press('wrong'); await press('wrongyes')
+  const split = await stored(), old = split.find(c => c.code === code), fresh = split.find(c => c.code !== code)
+  check('the first case goes back to exactly how it was opened', old && same(old.a, st1[0].a), JSON.stringify(old))
+  check('only what was added moves, and none of it is in use',
+        fresh && fresh.check.length === 2 && await J(`Object.keys(answers.dfu).length === 0`) && !(await pgU.isVisible('#gradeCard')) && !(await pgU.isVisible('#referCard')))
+  await openU()
+  check('a flat battery at that point loses neither case', (await stored()).length === 2 && /2 cases/.test(await txt('casePanel')))
+  const other = fresh.code
+  await press('open', other)
+  check('answers still to check are still held back after a reload', /Check these/.test(await txt('casePanel')) && await J(`Object.keys(answers.dfu).length === 0`))
+  await press('chkno', '0'); await press('chkyes', '0')
+  check('a removed answer is gone and a confirmed one is used', await J(`Object.keys(answers.dfu).length === 1`) && await pgU.isVisible('#gradeCard'), await J(`JSON.stringify(answers.dfu)`))
+
+  /* Photographs. The case's own button joins the case; any other new photograph still asks. */
+  await J(`abxGates.allergy = 'severe'; renderDecide()`)
+  const [fc] = await Promise.all([pgU.waitForEvent('filechooser'), pgU.click('#caseBar [data-c="gal"]')])
+  const jpg = Buffer.from(await (await fetch(`${APP}samples/sloughy_heel_ulcer.jpg`)).arrayBuffer())
+  await fc.setFiles({ name: 'ward.jpg', mimeType: 'image/jpeg', buffer: jpg })
+  await pgU.waitForFunction(`currentImg && lastPred`, null, { timeout: 60000 })
+  check('a photograph taken inside a case joins it, on the same tab, with the allergy kept',
+        await J(`abxGates.allergy === 'severe' && !referStale && Object.keys(answers.dfu).length === 1`) && await pgU.isVisible('#gradeCard'))
+  await loadU('large_ankle_ulcer.jpg', 'next.jpg'); await goG()
+  check('any other new photograph still asks whose it is', await pgU.isVisible('#refGate') && await J(`Object.keys(answers.dfu).length === 0`))
+  await J(`document.getElementById('refNew').click()`)
+  check('a new patient clears the last case and takes a new code', !(await stored()).some(c => c.code === other) && await J(`kase.code !== '${other}'`))
+
+  /* A photograph open when the wrong patient is found. */
+  await pick('ulcer', 'yes'); await press('wrong'); await press('wrongyes')
+  check('the open photograph is one of the things to check', /photo now open/i.test(await txt('casePanel')))
+  await press('photono')
+  check('removing it takes it off every screen', await J(`!currentImg && !lastPred && document.getElementById('analyse').classList.contains('hidden') && document.getElementById('decide').classList.contains('hidden')
+        && !document.getElementById('imgCanvas').getContext('2d').getImageData(0, 0, 448, 448).data.some(Boolean)`))
+  await press('chkyes', '0')
+
+  /* Closed while the photograph is still being read. */
+  await J(`(async () => { const i = new Image(); i.src = 'samples/large_ankle_ulcer.jpg'; await i.decode(); photoForCase = true; window.__run = useImage(i, 'x.jpg'); renderDecide(); caseFinish(); await window.__run })()`)
+  check('a photograph closed mid-reading does not come back', await J(`!currentImg && !lastPred && ['analyse','results','woundPanel','decide'].every(id => document.getElementById(id).classList.contains('hidden'))`))
+  check('finishing clears that case and leaves the other', (await stored()).map(c => c.code).join() === code, JSON.stringify(await stored()))
+
+  /* Twelve hours, damaged storage, and a browser that will not store. */
+  await J(`localStorage.setItem('wv_cases_v1', JSON.stringify([{ code:'A3C4', started:1, touched: Date.now() - 12.1 * 3600e3, a:{ ulcer:'yes' }, g:{}, check:[] }]))`)
+  await openU('dfu', false)
+  check('after 12 hours the case is gone from the device, not only from the screen',
+        !(await pgU.isVisible('#casePanel')) && await J(`localStorage.getItem('wv_cases_v1') === null`))
+  await J(`localStorage.setItem('wv_cases_v1', JSON.stringify([{ code:'A3C4', started:Date.now(), touched: Date.now(), a:{ ulcer:'maybe', depth:'bone', site:'<img src=x>' }, g:{ allergy:'zzz' }, check:[{ k:'a', id:'nope', v:'x' }] }, 5, { code:'<b>' }]))`)
+  await openU('dfu', false)
+  check('an answer the questions no longer offer is dropped, not shown', /1 of 9 answers/.test(await txt('casePanel')) && !(await txt('casePanel')).includes('<img'))
+  await press('open', 'A3C4')
+  check('and never reaches the grade', await J(`JSON.stringify([answers.dfu, abxGates])`) === '[{"depth":"bone"},{}]')
+  await J(`Storage.prototype.setItem = () => { throw new Error('blocked') }`)
+  await pick('ulcer', 'yes')
+  check('when the browser will not store, the app says so', /Not saved/.test(await txt('caseBar')) && /not saved/.test(await txt('caseEnd')))
+
+  /* No internet. */
+  await openU('dfu', false)
+  await press('open', 'A3C4')
+  await ctxU.setOffline(true); await pgU.waitForTimeout(150)
+  const offTxt = await txt('offNote')
+  check('losing the internet lets work carry on, and warns not to close the page',
+        await pgU.isVisible('#offPill') && /You can carry on/.test(offTxt) && /saved on this/.test(offTxt) && /Keep this page open/.test(offTxt))
+  await press('offok')
+  check('the message goes and the mark stays', !(await pgU.isVisible('#offNote')) && await pgU.isVisible('#offPill'))
+  await pick('ptb', 'neg')
+  check('an answer given offline is kept', (await stored())[0].a.ptb === 'neg')
+  check('nothing runs off the side of a phone', await J(`document.documentElement.scrollWidth <= innerWidth`))
+  const small = await J(`[...document.querySelectorAll('#caseBar button,#caseBar select,#casePanel button,#caseEnd button,#emptyMsg button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).length`)
+  check('every new button is big enough for a gloved finger', small === 0, String(small))
+  await ctxU.setOffline(false); await pgU.waitForTimeout(150)
+  check('and the mark goes when the internet is back', !(await pgU.isVisible('#offPill')))
+
+  /* The other arm. */
+  await openU('pi', false); await goG()
+  check('the pressure injury arm is as it was', !(await pgU.isVisible('#casePanel')) && !(await pgU.isVisible('#caseBar'))
+        && /Take or upload a photograph under Findings first/.test((await txt('gradeWait')).replace(/\s+/g, ' ')) && !/Nothing to grade/.test(await txt('gradeWait')))
+  check('the case screens run without an error', uErrs.length === 0, uErrs.join(' | '))
+  await ctxU.close()
+  } // end: unfinished
 
   if (want('refer')) {
   /* ── D10. the referral note ─────────────────────────────────────────────────────────────

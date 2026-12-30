@@ -67,7 +67,7 @@ code{font-family:var(--mono);font-size:.9em}
 .cntgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
 @media (min-width:700px){.cntgrid{grid-template-columns:repeat(4,1fr)}}
 .cntgrid>div{border:1px solid var(--line);border-radius:12px;padding:12px 10px;min-width:0}
-.cntgrid b{display:block;font-size:32px;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
+.cntgrid b{display:block;font-size:40px;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
 .cntgrid b.na{font-size:17px;line-height:35px;color:var(--muted);font-weight:600}
 .cntgrid span{display:block;font-size:14px;font-weight:600;color:var(--text);margin-top:3px}
 .cntgrid small{display:block;font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:4px}
@@ -5724,7 +5724,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-30 \u00b7 v11.75';
+const BUILD = '2026-12-31 \u00b7 v11.76';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -10652,14 +10652,15 @@ cntOn('refCopy', 'click', () => cntDone('note'));
 cntOn('refPrint', 'click', () => cntDone('note'));
 const cntStudy = cntSafe(it => { if (!cntIsDemo(it.name)) cntSend({ e: 'step', a: cntId(), s: it.wtype === 'pi' ? 'pi' : 'dfu', n: 5, via: 'study' }); });
 
-/* The four figures on Home. A failure says "not available": a nought would be a claim. */
+/* The four figures on Home: totals since counting began, which only rise. Days and months are on the
+   private page. A failure says "not available": a nought would be a claim. */
 const cntNum = n => Number(n).toLocaleString('en-GB');
 function cntDraw(d){
   $('cntCard').classList.toggle('hidden', !!d && d.why === 'setup');      // no database connected yet: nothing to show, and nothing wrong
   const T = [['visits', 'Visits'], ['unique', 'Unique visitors'], ['active', 'Active users'], ['completed', 'Completed assessments']];
-  const ok = d && d.ok && ['total', 'month', 'today'].every(k => d[k] && T.every(([f]) => Number.isFinite(d[k][f])));
+  const ok = d && d.ok && d.total && T.every(([f]) => Number.isFinite(d.total[f]));
   $('cntGrid').innerHTML = T.map(([k, name]) => ok
-    ? `<div><b>${cntNum(d.total[k])}</b><span>${name}${k === 'unique' ? ' (estimate)' : ''}</span><small>Today ${cntNum(d.today[k])}<br>This month ${cntNum(d.month[k])}</small>`
+    ? `<div><b>${cntNum(d.total[k])}</b><span>${name}${k === 'unique' ? ' (estimate)' : ''}</span>`
       + (k === 'active' ? '<small>Started an assessment</small>' : k === 'completed' ? `<small>${d.total.started ? `${Math.round(100 * d.total.completed / d.total.started)} % of ${cntNum(d.total.started)} started` : 'None started yet'}</small>` : '') + '</div>'
     : `<div><b class="na">not available</b><span>${name}</span></div>`).join('');
   $('cntAt').textContent = ok

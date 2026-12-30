@@ -157,6 +157,7 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
   ck('opening the app is one visit, with device and language', d.visits === 1 && d['dev.phone'] === 1 && d['lang.ms'] === 1, d)
   await p.reload({ waitUntil: 'domcontentloaded' }); await gate(p); ck('and a reload is not another', (await D()).visits === 1)
   await totals(); await p.evaluate('cntLoad()'); await p.click('#tabHome'); const t = await p.innerText('#cntCard')
+  ck('the first page shows running totals only, not today or this month', !/today|this month/i.test(t), t)
   ck('Home shows the four figures, the estimate, the line on privacy and the time', /Visits/.test(t) && /Unique visitors \(estimate\)/.test(t) && /Active users/.test(t) && /Completed assessments/.test(t) && /estimate: one person may use two devices/.test(t) && /No names, photos or findings/.test(t) && /Last update \d/.test(t) && !/not available/.test(t), t)
   ck('nothing runs off a phone', await p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
   /* Demonstration pictures. */

@@ -24,7 +24,9 @@ Details that matter when reading them:
 - The pressure injury side has no referral note and no finish button. Only a study team save completes
   an assessment there, so its completion rate will look low.
 - Demonstration pictures and photos on Healing are not assessments.
-- The four figures are on Home, which only the diabetic foot side has. Both sides are counted in them. The
+- The four figures on Home are totals since counting began, so they only rise. Today, each day and each
+  month are on the private page.
+- They are on Home, which only the diabetic foot side has. Both sides are counted in them. The
   card stays hidden until a database is connected; after that, a failure reads "not available".
 - "Language" is the browser's setting. The app itself is in English.
 

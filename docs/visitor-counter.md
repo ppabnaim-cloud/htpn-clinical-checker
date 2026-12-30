@@ -62,6 +62,8 @@ whose domain is `htpn-clinical-checker.vercel.app`, and not in `htpn-clinical-ch
    If the database already exists, open it under the team's Storage and use **Connect Project**. Connect it
    to one project only: visits to a second copy of the site would be added to the same totals.
 2. **Settings, Environment Variables**: add `STATS_PASSWORD`, 12 characters or more, Production.
+   Choose the type Secret. The list should then show `KV_REST_API_URL`, `KV_REST_API_TOKEN` and
+   `STATS_PASSWORD`, all for Production. The red round mark beside the first two is the Upstash logo.
 3. **Deployments**, the latest one, **Redeploy**. Vercel gives new settings only to a new deployment.
 
 To see where it stands, open `/api/count`:

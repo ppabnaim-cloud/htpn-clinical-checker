@@ -59,6 +59,8 @@ whose domain is `htpn-clinical-checker.vercel.app`, and not in `htpn-clinical-ch
 
 1. Vercel, this project, **Storage**, create **Upstash for Redis** on the free plan, region Singapore.
    Connect it to this project, Production only, and leave the variable prefix as it is.
+   If the database already exists, open it under the team's Storage and use **Connect Project**. Connect it
+   to one project only: visits to a second copy of the site would be added to the same totals.
 2. **Settings, Environment Variables**: add `STATS_PASSWORD`, 12 characters or more, Production.
 3. **Deployments**, the latest one, **Redeploy**. Vercel gives new settings only to a new deployment.
 

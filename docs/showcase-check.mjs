@@ -195,8 +195,8 @@ const badGo = cards.filter(c => !tabIds.includes(c.goTo))
 ck('every goTo is a real tab in the app', badGo.length === 0,
    `app tabs: ${tabIds.join(', ')}; bad: ${badGo.map(c => c.goTo).join(', ') || 'none'}`)
 /* Home is a tab with no card of its own — it is where the cards live — so the cards must
-   match the tab order with Home removed. */
-const cardTabs = tabIds.filter(t => t !== 'home')
+   match the tab order with Home removed. Usage has none either: it is the owner's private page. */
+const cardTabs = tabIds.filter(t => t !== 'home' && t !== 'usage')
 ck('one card per tab, in tab order', cards.map(c => c.goTo).join(',') === cardTabs.join(','),
    `${cards.map(c => c.goTo).join(',')} vs ${cardTabs.join(',')}`)
 ck('the app honours a deep link without bypassing the passcode',

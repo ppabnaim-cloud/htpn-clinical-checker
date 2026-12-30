@@ -1325,7 +1325,8 @@ const main = async () => {
 
   for (const [sel, label] of [['#tabHome', 'home'], ['#tabFindings', 'findings'],
                               ['#tabGrading', 'grading'], ['#tabHealing', 'healing'],
-                              ['#tabTrain', 'study team'], ['#tabData', 'dashboard']]) {
+                              ['#tabTrain', 'study team'], ['#tabUsage', 'usage'],
+                              ['#tabData', 'dashboard']]) {
     try { await pg3.click(sel) } catch (e) { continue }
     await pg3.waitForTimeout(700)
     const m = await pg3.evaluate(`(() => {

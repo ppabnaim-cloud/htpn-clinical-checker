@@ -80,7 +80,9 @@ To see where it stands, open `/api/count`:
 The private page, and `/api/stats`, say separately whether its password is missing or shorter than 12
 characters. A prefix on the database names is accepted.
 
-The private page is `/dfu/stats/`. To change the password, change the variable and redeploy; everyone
+The private page is the **Usage** tab in the app, and also `/dfu/stats/` on its own; they are one page. The tab
+is on the diabetic foot side only and covers both. It asks for `STATS_PASSWORD`, which is checked on the server.
+The study passcode does not open it. To change the password, change the variable and redeploy; everyone
 signed in is signed out.
 
 ## Free limits

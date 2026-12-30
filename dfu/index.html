@@ -64,6 +64,8 @@ code{font-family:var(--mono);font-size:.9em}
 .casebar .warn{color:#8a3a00;margin:2px 0 6px}
 .wmsg{background:#F3F7FB;border:1.5px solid #cfdce9;border-radius:12px;padding:15px;margin-bottom:12px}
 .cnt{max-width:760px;margin:16px auto}
+#tab-usage{width:min(980px,100vw - 32px);margin-left:50%;transform:translateX(-50%)}
+#tab-usage iframe{display:block;width:100%;height:70vh;border:0;background:transparent}
 .cntgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
 @media (min-width:700px){.cntgrid{grid-template-columns:repeat(4,1fr)}}
 .cntgrid>div{border:1px solid var(--line);border-radius:12px;padding:12px 10px;min-width:0}
@@ -173,8 +175,12 @@ header small{display:block;font-size:11.5px;opacity:.7;margin-top:1px}
 @media (max-width:430px){
   .tabs{gap:1px}
   .tabs button{font-size:12px;padding:10px 2px;letter-spacing:-.1px}
-  .tabs .lock{margin-left:2px}
+  /* Seven tabs since v11.77. The dot goes above the word, or it takes a line of its own. */
+  .tabs button{position:relative}
+  .tabs .lock{position:absolute;top:1px;left:0;right:0;margin:0;font-size:7px}
 }
+@media (max-width:359px){.tabs{overflow-x:auto}}
+@media (min-width:600px){.tabs button{flex:1 1 auto;white-space:nowrap}}
 #passGate{position:fixed;inset:0;background:rgba(10,20,34,.72);display:grid;place-items:center;
   padding:20px;z-index:900;overflow-y:auto}
 #passGate.hidden{display:none}
@@ -1115,6 +1121,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <button data-tab="healing" id="tabHealing">Healing</button>
     <button data-tab="train" id="tabTrain">Study team <span class="lock" id="tabLock">&#9679;</span></button>
     <button data-tab="data" id="tabData">Dashboard <span class="lock" id="tabLock2">&#9679;</span></button>
+    <button data-tab="usage" id="tabUsage">Usage <span class="lock" title="needs its own password">&#9679;</span></button>
   </nav>
 </header>
 
@@ -2122,6 +2129,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
      Wagner and Texas for a diabetic foot ulcer, NPIAP for a pressure injury — so they do not
      share a template. Pooling them produced a card in which a Wagner grade and an NPIAP stage
      sat in the same column, which is not a summary of anything. -->
+<!-- The private figures of the visitor counter. The page itself is stats/index.html, shown here in a
+     frame so that there is one copy of it. Its password is checked on the server; the study passcode
+     has nothing to do with it. Loaded on first opening. -->
+<div id="tab-usage" class="hidden"><p class="err hidden" id="usageSay" role="alert">Not available. Check the internet connection, then tap Usage again.</p><div id="usageBox"></div></div>
+
 <div id="tab-data" class="hidden">
 
   <!-- First card on the tab, by request: of everything on this screen it is the one table that
@@ -2543,12 +2555,23 @@ function openTab(name){
   if (name === 'home' && typeof buildHome === 'function'){ buildHome(); renderHome(); }
   if (name === 'data' && typeof renderDashboard === 'function'){ renderDashboard(); renderAttrBox(); }
   if (name === 'healing' && typeof renderHealing === 'function') renderHealing();
+  if (name === 'usage') openUsage();
   /* The grading pane reads the same answers as the findings pane, so it is rebuilt on arrival
      rather than left showing whatever was true when the photograph was first analysed. */
   if (name === 'grading' && typeof renderDecide === 'function' && typeof currentImg !== 'undefined'){
     renderDecide(); renderOffline(true);
   }
   window.scrollTo({top:0});
+}
+
+/* A frame that failed to load holds nothing of ours, so it is thrown away and asked for again. */
+function openUsage(){
+  const box = $('usageBox'), had = box.firstChild;
+  if (had && had.dataset.ok) return;
+  const f = document.createElement('iframe'); f.title = 'Use of the app'; f.src = 'stats/';
+  f.onload = () => { let ok = false; try { ok = !!f.contentDocument.getElementById('login'); } catch(e){}
+    if (ok) f.dataset.ok = '1'; f.classList.toggle('hidden', !ok); $('usageSay').classList.toggle('hidden', ok); };
+  $('usageSay').classList.add('hidden'); box.replaceChildren(f);
 }
 
 $('detailBtn') && ($('detailBtn').onclick = () => setDetail(!detailFull()));
@@ -2573,7 +2596,7 @@ $('lockBtn') && ($('lockBtn').onclick = leaveStudyMode);
 
 /* Two assessment tabs, ONE assessment pane. Two panes would be two copies of the same markup
    to fix twice and drift apart; the tab chooses how much of the one pane is shown. */
-const TABS = ['home', 'findings', 'grading', 'healing', 'train', 'data'];
+const TABS = ['home', 'findings', 'grading', 'healing', 'train', 'data', 'usage'];
 /* Where this browser was last working. Home earns its place on a first visit, when nobody
    knows what the five screens are; it does not earn one more tap before every photograph
    thereafter. Remembered per arm, because the two arms are different studies. */
@@ -2587,11 +2610,11 @@ function restoreTab(){
   /* A remembered study-team screen must not open the passcode dialog the moment the app
      loads. Fall back to Home and let the reader choose. */
   if ((want === 'train' || want === 'data') && !studyMode) return false;
-  if (want === 'home') return false;
+  if (want === 'home' || want === 'usage') return false;      // Usage asks for a password of its own
   openTab(want);
   return true;
 }
-const PANE = { home: 'home', findings: 'findings', grading: 'grading', healing: 'healing', train: 'train', data: 'data' };
+const PANE = { home: 'home', findings: 'findings', grading: 'grading', healing: 'healing', train: 'train', data: 'data', usage: 'usage' };
 /* Technical detail used to be a tab of its own, "Assess (full)". With the audience settled as
    clinicians, a whole tab to say the same thing twice stopped earning its place: it is a
    SWITCH now, shown only to the study team, over whichever clinical tab you are on. Everything
@@ -2609,7 +2632,7 @@ function setDetail(on){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   /* The two clinical panes are open; the study team's two sit behind the switch. */
-  if (b.dataset.tab !== 'home' && b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && !studyMode){
+  if (b.dataset.tab !== 'home' && b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && b.dataset.tab !== 'usage' && !studyMode){
     $('passGate').classList.remove('hidden');
     setTimeout(() => $('passInput').focus(), 50);
     return;
@@ -2622,7 +2645,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
      Findings when study mode is left and when a training run finishes, and how the passcode
      dialog drops you on Study team — none of which is anyone choosing a tab. Counting there
      would quietly add a Findings visit to every training run. */
-  bumpUse('tab.' + b.dataset.tab);
+  if (b.dataset.tab !== 'usage') bumpUse('tab.' + b.dataset.tab);      // the owner's page is not use of the app
   rememberTab(b.dataset.tab);
   openTab(b.dataset.tab);
   if (PANE[b.dataset.tab] === 'findings') renderAssessJourney();
@@ -5724,7 +5747,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.76';
+const BUILD = '2026-12-31 \u00b7 v11.77';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -9060,6 +9083,7 @@ $('exportCsv').onclick = () => {
 if (ARM === 'pi'){
   const hb = $('tabHome'); if (hb) hb.remove();
   const hp = $('tab-home'); if (hp) hp.remove();
+  $('tabUsage').remove(); $('tab-usage').remove();                    // one page covers both sides; it is on the foot side
   openTab('findings');
 } else {
   try { buildHome(); renderHome(); } catch(e){ console.error('home band', e); }

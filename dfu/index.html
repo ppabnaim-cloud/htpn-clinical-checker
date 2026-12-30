@@ -1274,6 +1274,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <span class="lab tech">What the photograph shows</span>
     <div class="findlist tech" id="autoFind"></div>
 
+    <div class="only-dfu hidden" id="darkNote" role="status"></div>
     <div class="status" id="status"><span class="spinner"></span><span id="statusText">Loading models…</span></div>
 
     <!-- wound measurement, from the segmentation model -->
@@ -2812,6 +2813,53 @@ loadModel().catch(e => {
   console.error(e);
 });
 
+/* ── too dark to read ─────────────────────────────────────────────────────────────────────
+   Dead tissue is found by being dark and drained of colour, and so is everything in a badly lit
+   photograph. The app reported necrosis on dimmed copies of wounds that have none, unwarned.
+
+   WHAT IS MEASURED IS THE LIGHT, NOT THE FOOT. The obvious test, how dark the picture is on the
+   whole, is a test of the patient's skin: at a cut of L* 45 it would have turned away 40 of 200
+   ordinary FUSeg photographs. What gives the light away is the brightest part of the frame, a
+   ruler, paper, a dressing, shine on wet skin, because in a dark photograph even those are dark.
+   So this reads the lightness that only the brightest LIGHT_TOP of the photograph exceeds.
+
+   The figures behind LIGHT_MIN are in docs/photo-light.md. Foot arm only.                    */
+const LIGHT_TOP = 0.01, LIGHT_MIN = 50;
+let photoDark = false, darkKept = false, retake = false;
+function photoLight(){
+  const d = $('imgCanvas').getContext('2d').getImageData(0, 0, VIEW, VIEW).data, L = [];
+  for (let y = Math.ceil(fit.oy); y < fit.oy + fit.dh - 1; y += 2)
+    for (let x = Math.ceil(fit.ox); x < fit.ox + fit.dw - 1; x += 2){
+      const o = (y * VIEW + x) * 4;
+      if (d[o] + d[o+1] + d[o+2]) L.push(srgbToLab(d[o], d[o+1], d[o+2])[0]);    // pure black is padding
+    }
+  if (!L.length) return 0;
+  L.sort((p, q) => p - q);
+  return L[Math.min(L.length - 1, Math.floor((1 - LIGHT_TOP) * L.length))];
+}
+const aiOff = () => photoDark && DISEASE === 'dfu';
+/* The AI is not run at all, so there is no outline, tissue figure or estimate for any screen,
+   note or record to pick up. What only the examiner can answer is still asked. */
+function renderDark(){
+  const on = !!currentImg && aiOff(), el = $('darkNote');
+  el.classList.toggle('hidden', !on);
+  const tabs = $('camToggle'), was = tabs.classList.contains('hidden');
+  tabs.classList.toggle('hidden', on);                         // no outline or tissue view to switch to
+  if (on) setCam(0); else if (was) setCam(segModel ? 1 : 0);
+  if (!on){ el.innerHTML = ''; return; }
+  const n = kase && !referStale ? caseN(answers.dfu) : 0;
+  el.innerHTML = darkKept
+    ? `<div class="wmsg"><p><b>AI is off: this photo is too dark to read.</b> Use your own examination.</p>
+        <div class="wbtns two">${caseBtn('retake', 'Take photo again')}</div></div>`
+    : caseMsg('Too dark to read', 'The wound cannot be seen clearly, so the AI gives no findings.',
+        (referStale ? 'Your earlier answers are kept. Grading will ask whose they are.'
+          : n ? (caseKept ? `Your ${count(n, 'answer')} ${n === 1 ? 'is' : 'are'} saved on this ${CASE_DEVICE}.` : 'Your answers are on this page only.') : 'You have not answered anything yet.')
+          + ' This photo is not saved.',
+        'Turn on a light near the foot, with a ruler or white paper in view, then take the photo again.',
+        caseBtn('retake', 'Take photo again', 'go') + caseBtn('darkok', 'I cannot get a better one'), 'two')
+      + '<p class="small" style="margin:10px 0 12px">If you cannot get a better one, you carry on with your own examination. The AI stays off for this photo.</p>';
+}
+
 /* ═══════════════════════════ image intake ═══════════════════════════ */
 function useImage(img, name){
   const ofCase = referNewPhoto();                    // before currentImg moves on: whose findings are these?
@@ -2848,10 +2896,11 @@ function useImage(img, name){
   /* And so does a hand measurement. Carrying it over would put one wound's axes on
      another wound's photograph, with nothing on screen to say which it came from. */
   manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
+  photoDark = photoLight() < LIGHT_MIN; darkKept = false;
   if (!ofCase) abxGates = {};                        // allergy and renal function belong to the patient
   setCam(segModel ? 1 : 0);
   $('analyse').classList.remove('hidden');
-  renderAssessJourney();
+  renderDark(); renderAssessJourney();
   $('results').classList.add('hidden'); $('woundPanel').classList.add('hidden'); $('decide').classList.add('hidden'); $('status').classList.remove('hidden');
   $('analyse').scrollIntoView({behavior:'smooth', block:'start'});
   /* The promise is returned, not awaited: every existing caller ignores it and behaves as
@@ -3260,12 +3309,27 @@ function preprocess(src, inputRange){
     return (inputRange === '0-255' ? t : t.div(127.5).sub(1)).expandDims(0);
   });
 }
+/* Each reading is numbered. A photograph takes seconds to read and another can be opened
+   meanwhile; one that is too dark is settled at once, so without this the slower, earlier
+   reading would finish afterwards and put its findings on the dark photograph. */
+let readRun = 0;
 async function runInference(reuseSeg){
-  const t0 = performance.now();
+  const t0 = performance.now(), run = ++readRun, gone = () => run !== readRun;
+  renderDark();
+  if (aiOff()){
+    /* "No outline", which every screen already knows how to show, rather than nothing at all:
+       a slot on Healing can still take the photograph and be measured by hand. */
+    lastSeg = { found: false, areaFrac: 0, conf: 0 }; lastBox = null; lastTissue = null; lastPred = null; featPred = {};
+    if (lastActs){ lastActs.dispose(); lastActs = null; }
+    ['status','results','woundPanel'].forEach(id => $(id).classList.add('hidden'));
+    renderAssessJourney(); renderDecide();
+    return;
+  }
   $('statusText').textContent = reuseSeg ? 'Re-classifying…' : (segModel ? 'Segmenting the wound…' : 'Analysing on device…');
   $('status').classList.remove('hidden');
   await sleep(30);
-  if (!(reuseSeg && lastSeg)) lastSeg = await segment();
+  if (gone()) return;
+  if (!(reuseSeg && lastSeg)){ const sg = await segment(); if (gone()) return; lastSeg = sg; }
   /* A clinician-drawn box overrides the segmenter's. On real photographs the segmenter
      sometimes under-traces a large sloughy wound badly, and when it does, no amount of
      downstream cleverness recovers it — but a finger can. */
@@ -3278,7 +3342,8 @@ async function runInference(reuseSeg){
   /* The tissue map first, then showWound: the "is this outline trustworthy" test reads
      lastTissue.sparse, and running it before the map was measured would have judged this
      image on the previous one's numbers. */
-  lastTissue = await tissueMap(lastSeg); renderTissue(lastTissue);
+  const tm = await tissueMap(lastSeg); if (gone()) return;
+  lastTissue = tm; renderTissue(lastTissue);
   showWound(lastSeg);
   showCrop(lastBox);
   /* The old test was `DISEASE === 'pi' && active.kind === 'demo'`, which let a locally trained
@@ -3292,7 +3357,7 @@ async function runInference(reuseSeg){
     return;
   }
   $('statusText').textContent = 'Classifying…'; await sleep(20);
-  if (lastActs) lastActs.dispose();
+  if (gone()) return;
   const x0 = preprocess(lastBox ? cropCanvas(lastBox) : $('imgCanvas'), active.inputRange);
 
   /* Test-time augmentation: classify the crop four ways and average the probabilities. Measured on
@@ -3300,7 +3365,7 @@ async function runInference(reuseSeg){
      calibration slope from 0.75 to 0.96. The un-flipped view's activations are the ones kept for
      Grad-CAM, because they are the ones that match the image on screen. */
   const views = TTA ? [x0, tf.reverse(x0, 2), tf.reverse(x0, 1), tf.reverse(tf.reverse(x0, 1), 2)] : [x0];
-  const sums = [];
+  const sums = []; let kept = null;
   for (let v = 0; v < views.length; v++){
     const acts = active.conv.predict(views[v]);
     const out = tf.tidy(() => active.tail.predict(acts));
@@ -3311,10 +3376,13 @@ async function runInference(reuseSeg){
       d.forEach((p, i) => sums[h][i] += p / views.length);
     }
     heads.forEach(t => t.dispose());
-    if (v === 0) lastActs = acts; else acts.dispose();
+    if (v === 0) kept = acts; else acts.dispose();
     if (v > 0) views[v].dispose();
   }
   x0.dispose();
+  if (gone()){ kept.dispose(); return; }
+  if (lastActs) lastActs.dispose();
+  lastActs = kept;
 
   if (active.kind === 'demo'){
     lastPred = { grade: sums[0], infection: sums[1], rawGrade: sums[0].slice() };
@@ -3330,8 +3398,10 @@ async function runInference(reuseSeg){
   }
   showResults();
   await drawGradCam();
+  if (gone()) return;
   /* After the crop exists, so the heads see the same input the classifier did. */
   await runFeatHeads();
+  if (gone()){ featPred = {}; return; }
   renderPublic(); renderAbx();
 }
 function showResults(){
@@ -4278,7 +4348,10 @@ function renderPublic(){
      absent: a trained findings head would see nothing here either, because it reads the same
      crop the segmenter produced. */
   const noWound = !lastSeg || !lastSeg.found;
-  const reframe = noWound
+  const reframe = aiOff()
+    ? `<p class="reframe"><b>The AI did not read this photograph, because it is too dark.</b> &ldquo;Not
+       assessed&rdquo; below means not looked at. It does not mean absent.</p>`
+    : noWound
     ? `<p class="reframe"><b>No wound was outlined in this photograph.</b> Nothing below could be
        measured, and a trained findings model would see nothing either &mdash; it reads the same
        crop. Re-take it with the wound filling most of the frame, in even light, with hands,
@@ -4349,7 +4422,7 @@ function renderPublic(){
      when a value surprises them, so that is where the sentence goes. */
   const eryWhy = {
     'needs-scale': 'the criterion is a distance, and this photograph has no scale yet — set one above',
-    unmeasurable: 'too little usable skin around this wound to compare against skin further out',
+    unmeasurable: aiOff() ? 'the photograph is too dark to compare the skin' : 'too little usable skin around this wound to compare against skin further out',
     present: t && t.extentCm !== null
       ? `redness continuous with the wound edge reaches ${t.extentCensored ? 'at least ' : ''}${t.extentCm.toFixed(2)} cm` : '',
     absent: t && t.extentCm !== null
@@ -4500,6 +4573,7 @@ function renderPublic(){
      says now. */
   const models = est.length
     ? est.map(r => `${r[0]} ${Math.round(r[1] * 100)} %`).join(' &middot; ')
+    : aiOff() ? 'The photo is too dark, so nothing was estimated'
     : noWound ? 'No wound was outlined, so nothing could be estimated — re-take the photograph'
     : (DISEASE === 'pi' ? 'No pressure injury model has been trained yet, so your examination is the only evidence here'
                         : 'No estimate for this photograph — your examination is the only evidence here');
@@ -4732,7 +4806,7 @@ function renderDecide(){
   /* On the foot arm the questions can be answered with no photograph, because the grade never
      came from one. A case question on screen holds the whole tab back until it is answered. */
   const hold = caseHold(), open = has || (noPhoto && DISEASE === 'dfu');
-  $('decide').classList.toggle('hidden', !has);
+  $('decide').classList.toggle('hidden', !has || (aiOff() && !darkKept));   // not until the photo has been settled
   if ($('gradeCard')) $('gradeCard').classList.toggle('hidden', !open || !!hold);
   if ($('gradeWait'))  $('gradeWait').classList.toggle('hidden', open || !!hold);
   $('refGate').classList.toggle('hidden', !referStale);
@@ -4960,6 +5034,7 @@ function referSize(){
   if (manualMeas && manualMeas.areaCm2)
     return `${manualMeas.lenCm.toFixed(1)} x ${manualMeas.widCm.toFixed(1)} cm (length x width, measured by hand on the photograph)`;
   if (!currentImg) return 'not measured (no photograph taken)';
+  if (aiOff()) return 'not measured (photograph too dark for the app to read)';
   if (!pxPerCm) return 'not measured (no scale set on the photograph)';
   if (!lastSeg || !lastSeg.found || !segCovers() || (lastTissue && lastTissue.sparse))
     return 'not measured (the app could not outline the wound reliably)';
@@ -5186,11 +5261,11 @@ function hidePhoto(){
   ['imgCanvas','camCanvas','segCanvas','tissueCanvas','scaleCanvas'].forEach(id => $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height));
   lastPred = null; lastSeg = null; lastBox = null; lastTissue = null; pxPerCm = null; manualMeas = null; manualBox = null;
   if (lastActs){ lastActs.dispose(); lastActs = null; }
-  pubSigns = {}; pubInfected = false; featPred = {};
+  pubSigns = {}; pubInfected = false; featPred = {}; photoDark = darkKept = false; renderDark();
   $('imgName').textContent = ''; $('pubResult').innerHTML = '';
 }
 function closePhoto(){
-  const busy = currentImg && backbone && !lastPred;
+  const busy = currentImg && backbone && !lastPred && !aiOff();
   currentImg = null; currentName = ''; photoCheck = false;
   if (!busy) hidePhoto(); else $('analyse').classList.add('hidden');   // useImage finishes the job when the reading ends
 }
@@ -5309,6 +5384,7 @@ function renderCase(){
       + (hold ? '' : `<span>${more ? more + ' &nbsp; ' : ''}${caseBtn('wrong', 'Wrong patient?', 'lk')}</span>`) + '</div>'
       + (!hold && !(a.site && a.side) ? `<div class="pick">${sel('side', 'Which foot?', SIDE_DFU, a.side)}${sel('site', 'Where on the foot?', SITE_DFU, a.site)}</div>` : '')
       + (caseKept ? '' : `<p class="warn"><b>Not saved.</b> This browser does not let the app keep your answers. Finish before you close the page.</p>`)
+      + (!hold && currentImg && aiOff() ? `<p class="warn" style="margin-top:6px"><b>AI is off.</b> The photo is too dark to read. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
       + (!hold && !currentImg ? `<div class="wbtns two">${caseBtn('cam', 'Take photo')}${caseBtn('gal', 'Choose from gallery')}</div>` : '');
   }
   show('caseEnd', live && !hold);
@@ -5337,10 +5413,12 @@ const caseActs = {
   noteyes: () => { noteCheck = false; caseRedraw(); }, noteno: () => { noteCheck = false; referReset(); caseRedraw(); },
   finishask: () => { clearAsk = kase.code; renderCase(); }, keep: () => { clearAsk = ''; renderCase(); }, finish: () => caseFinish(),
   nophoto: () => { noPhoto = true; caseRedraw(); window.scrollTo({ top: 0 }); },
-  cam: () => $('caseCam').click(), gal: () => $('caseFile').click(),
+  cam: () => { retake = false; $('caseCam').click(); }, gal: () => { retake = false; $('caseFile').click(); },
+  retake: () => { retake = true; $('caseCam').click(); },    // the same foot again, so its answers stay
+  darkok: () => { darkKept = true; caseRedraw(); renderDark(); },
   offok: () => { offShow = false; renderOffline(); }
 };
-['offNote','caseBar','casePanel','caseEnd','emptyMsg'].forEach(id => {
+['offNote','caseBar','casePanel','caseEnd','emptyMsg','darkNote'].forEach(id => {
   $(id).onclick = e => { const b = e.target.closest('[data-c]'); if (b) caseActs[b.dataset.c](b.dataset.v); };
 });
 $('caseBar').onchange = e => {
@@ -5352,7 +5430,7 @@ $('caseBar').onchange = e => {
    questions are answered. */
 [$('caseCam'), $('caseFile')].forEach(el => el.onchange = async () => {
   const f = el.files[0]; if (!f) return;
-  bumpUse('upload'); photoForCase = noPhoto;
+  bumpUse('upload'); photoForCase = noPhoto || retake; retake = false;
   try { const job = fileToImage(f, el.id === 'caseCam' ? 'camera capture' : f.name);
         const t = setInterval(() => { if (currentImg){ clearInterval(t); renderDecide(); } }, 60);
         await job.finally(() => clearInterval(t)); renderDecide(); }
@@ -5625,7 +5703,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-30 \u00b7 v11.71';
+const BUILD = '2026-12-30 \u00b7 v11.72';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6400,8 +6478,10 @@ function renderAssessJourney(){
       d: currentImg ? `<b>${currentName}</b> loaded. Nothing leaves this device.`
                     : 'Take or upload a photograph, or tap one of the demo images to see how the app works.' },
     { k: '2', s: 'Analysis',
-      done: !!lastPred,
+      done: !!lastPred || (aiOff() && darkKept),
       d: !currentImg ? 'Waiting for a photograph.'
+         : aiOff() ? (darkKept ? 'The photo is too dark, so the AI is off. Use your own examination.'
+                               : 'The photo is too dark to read. Take it again with more light, or carry on without the AI.')
          : !lastPred ? 'Runs automatically once the image loads.'
          : !detailFull() ? 'The app has outlined the wound and read the tissue in the photograph. All of it ran on this device.'
          : (lastPred.piOnly
@@ -7456,6 +7536,7 @@ async function pickHealPhoto(which, file){
   try {
     await fileToImage(file, file.name);
     captureHealSlot(which);
+    if (aiOff()){ toast('Too dark for the AI \u2014 use a brighter photo, or measure it by hand'); return; }
     const s = loadHealSlots()[which];
     toast(s && s.area_cm2 ? `Captured \u2014 ${s.area_cm2.toFixed(1)} cm\u00b2`
                           : 'Captured \u2014 set its scale below to get an area');

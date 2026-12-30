@@ -75,6 +75,7 @@ const GROUPS = [
   ['slotscale',  'setting a scale and measuring on the healing slot itself'],
   ['refer',      'the referral note, and whose findings the Grading screen is showing'],
   ['unfinished', 'work kept after a reload, the wrong patient, no photograph, no internet'],
+  ['toodark',    'a photograph too dark to read: the AI stays off and nothing is reported from it'],
   ['patientqr',  'the QR code that starts a patient on their own record'],
   ['resample',   'the pinned resampling: measured area, classification, tissue'],
   ['source',     'the comment-stripped source scan (advisory, never fails the run)'],
@@ -2336,6 +2337,112 @@ const main = async () => {
   check('the case screens run without an error', uErrs.length === 0, uErrs.join(' | '))
   await ctxU.close()
   } // end: unfinished
+
+  if (want('toodark')) {
+  /* ── D9c. too dark to read ──────────────────────────────────────────────────────────────
+     Dimmed copies of wounds with no dead tissue were reported as "Necrosis: Present". The rule
+     that stops it must judge the light and never the patient's skin, so both are tested. */
+  const ctxD = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const pgD = await ctxD.newPage()
+  const dErrs = []
+  pgD.on('pageerror', e => dErrs.push(String(e).slice(0, 160)))
+  const J = x => pgD.evaluate(x), txt = id => pgD.innerText('#' + id)
+  const openD = async arm => {
+    await pgD.goto(`${APP}?arm=${arm}`, { waitUntil: 'domcontentloaded' })
+    if (await pgD.isVisible('#enter')) { await pgD.check('#ack1'); await pgD.check('#ack2'); await pgD.click('#enter') }
+    await pgD.waitForFunction(`!/Preparing/.test(document.getElementById('modelPill').textContent)`, null, { timeout: 120000 })
+    /* Exposure is halved per stop in linear light, which is what a camera with too little of it does. */
+    await J(`window.__dim = async (file, stops) => {
+      const i = new Image(); i.src = 'samples/' + file; await i.decode()
+      const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight
+      const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height)
+      const lut = Array.from({ length: 256 }, (_, v) => { let l = v / 255; l = (l <= .04045 ? l / 12.92 : ((l + .055) / 1.055) ** 2.4) * 2 ** -stops
+        return Math.round(255 * (l <= .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055)) })
+      for (let k = 0; k < d.data.length; k += 4) for (let j = 0; j < 3; j++) d.data[k + j] = lut[d.data[k + j]]
+      g.putImageData(d, 0, 0); return c }
+      window.__fileOf = async (file, stops) => { const b = await new Promise(async r => (await __dim(file, stops)).toBlob(r, 'image/png'))
+        return Array.from(new Uint8Array(await b.arrayBuffer())) }; 0`)
+  }
+  const tabF = () => pgD.click('#tabFindings')
+  const pngOf = async (file, stops, name) => ({ name, mimeType: 'image/png', buffer: Buffer.from(await J(`__fileOf('${file}', ${stops})`)) })
+  const shown = id => J(`(e => !!e && !!e.offsetParent)(document.getElementById('${id}'))`)
+  const necro = () => J(`(document.getElementById('pubResult').innerText.match(/Necrosis or eschar[\\s\\S]*?(Present|Not seen|Not assessed)/) || [])[1]`)
+
+  await openD('dfu'); await tabF()
+  /* Only the light is judged here, so the models are set aside and all of them take a second. */
+  const lights = await J(`(async () => { const keep = backbone; backbone = null; const out = {}
+    for (const f of ${JSON.stringify(['heal_dfu_day0', 'heal_dfu_day21', 'heal_pi_day0', 'heal_pi_day42', 'landscape_offcentre', 'large_ankle_ulcer', 'necrotic_forefoot_ulcer',
+      'pi_cavity', 'pi_granulating', 'pi_sloughy', 'plantar_granulating_ulcers', 'portrait_phone', 'sloughy_heel_ulcer', 'small_leg_ulcer'])}){
+      useImage(await __dim(f + '.jpg', 0), f); const a = photoDark; useImage(await __dim(f + '.jpg', 4), f); out[f] = [a, photoDark] }
+    const c = document.createElement('canvas'); c.width = c.height = 400; const g = c.getContext('2d')
+    g.fillStyle = 'rgb(48,30,22)'; g.fillRect(0, 0, 400, 400); g.fillStyle = 'rgb(190,190,185)'; g.fillRect(0, 0, 400, 12)
+    useImage(c, 'x'); out.skin = [photoDark, L_(48, 30, 22)]
+    g.fillStyle = 'rgb(48,30,22)'; g.fillRect(0, 0, 400, 400); useImage(c, 'x'); out.noRuler = photoDark
+    backbone = keep; return out; function L_(...p){ return srgbToLab(...p)[0] } })()`)
+  const names = Object.keys(lights).filter(k => Array.isArray(lights[k]) && k !== 'skin')
+  check('no sample photograph is turned away', names.length === 14 && names.every(k => lights[k][0] === false), names.filter(k => lights[k][0]).join())
+  check('every one of them is, with a sixteenth of the light', names.every(k => lights[k][1] === true), names.filter(k => !lights[k][1]).join())
+  check('very dark skin in a well-lit photograph is not mistaken for a dark photograph', lights.skin[0] === false && lights.skin[1] < 16, JSON.stringify(lights.skin))
+
+  await openD('dfu'); await tabF()
+  await J(`window.__seg = 0; { const s0 = segment; segment = async () => { __seg++; return s0() } }`)
+  await pgD.setInputFiles('#fileInput', await pngOf('sloughy_heel_ulcer.jpg', 4, 'dark.png'))
+  await pgD.waitForFunction(`currentName === 'dark.png' && lastSeg`, null, { timeout: 60000 })
+  const m0 = await txt('darkNote')
+  check('a dark photograph says so, and what to do', await shown('darkNote') && /Too dark to read/.test(m0) && /the AI gives no findings/.test(m0) && /Turn on a light/.test(m0))
+  check('it does not claim answers that were never given', /You have not answered anything yet/.test(m0) && /This photo is not saved/.test(m0))
+  check('the outline and tissue views are not offered', !(await shown('camToggle')))
+  check('the AI was not run on it', await J(`__seg === 0 && !lastPred && !lastTissue && !lastSeg?.found`))
+  check('nothing the AI would have said is on screen',
+        !(await shown('decide')) && !(await shown('results')) && !(await shown('woundPanel')) && !(await shown('status')))
+  check('both buttons are big enough and nothing runs off a phone', await J(`[...document.querySelectorAll('#darkNote button')].filter(b => b.getBoundingClientRect().height >= 43.5).length === 2 && document.documentElement.scrollWidth <= innerWidth`))
+
+  await J(`document.querySelector('#darkNote [data-c="darkok"]')?.click()`)   // a missing button fails the next check by name
+  check('carrying on opens the examination questions with the AI off', await shown('decide') && /AI is off/.test(await txt('darkNote')) && !(await shown('status')))
+  check('dead tissue reads "Not assessed", never "Present" and never "Not seen"', await necro() === 'Not assessed', await necro())
+  check('and it says why', /did not read this photograph, because it is too dark/.test(await txt('pubResult')) && /does not mean absent/.test(await txt('pubResult')))
+  await J(`(s => { if (s){ s.value = 'y'; s.onchange() } })(document.querySelector('#pubResult select[data-s="pus"]'))`)
+  check('what the examiner sees can still be entered', await J(`pubSigns.pus === true`))
+  await pgD.click('#tabGrading')
+  await pgD.selectOption('#askFind select[data-f="ulcer"]', 'yes'); await pgD.selectOption('#askFind select[data-f="depth"]', 'tendon')
+  const note = await pgD.inputValue('#refText')
+  check('Grading still works and says the AI is off', await shown('gradeCard') && /AI is off/.test(await txt('caseBar')))
+  check('the referral note says the photograph was too dark, and quotes nothing from it', /too dark for the app to read/.test(note) && !/Wound bed:/.test(note), note.slice(0, 200))
+
+  /* The same foot again, with the light on. */
+  const again = async (name, stops) => {
+    const pic = await pngOf('sloughy_heel_ulcer.jpg', stops, name)
+    const [fc] = await Promise.all([pgD.waitForEvent('filechooser', { timeout: 3000 }).catch(() => null), J(`document.querySelector('#caseBar [data-c="retake"]')?.click()`)])
+    fc ? await fc.setFiles(pic) : await pgD.setInputFiles('#caseCam', pic) }
+  await again('still-dark.png', 4)
+  await pgD.waitForFunction(`currentImg && !darkKept && aiOff() && lastSeg`, null, { timeout: 20000 }).catch(() => {})
+  check('a second dark photograph is stopped again, and the answers are counted truthfully', /Your 2 answers are saved on this/.test(await J(`document.getElementById('darkNote').textContent`)))
+  await again('bright.png', 0)
+  await pgD.waitForFunction(`lastPred && !aiOff() && document.getElementById('pubResult').innerHTML`, null, { timeout: 90000 }).catch(() => {})
+  check('a brighter one is read, and the answers stay with the foot', await J(`answers.dfu.depth === 'tendon' && !referStale && lastTissue && __seg === 1`))
+  check('the message goes once the photograph can be read', await J(`!document.getElementById('camToggle').classList.contains('hidden') && document.getElementById('darkNote').innerHTML === ''`) && !/AI is off/.test(await txt('caseBar')))
+
+  /* The camera was opened for a retake and closed again: the next photograph may be anyone's. */
+  await J(`retake = true; (async () => { useImage(await __dim('large_ankle_ulcer.jpg', 4), 'someone.png') })()`)
+  await pgD.waitForFunction(`currentName === 'someone.png'`)
+  check('any other dark photograph still asks whose answers those are', await J(`referStale && Object.keys(answers.dfu).length === 0`) && /Grading will ask whose/.test(await J(`document.getElementById('darkNote').textContent`)))
+
+  /* A slow reading must not finish on top of the dark photograph that replaced it. */
+  await J(`(async () => { const a = await __dim('large_ankle_ulcer.jpg', 0), b = await __dim('sloughy_heel_ulcer.jpg', 4)
+    const first = useImage(a, 'first'); await new Promise(r => setTimeout(r, 120)); useImage(b, 'second'); await first; await new Promise(r => setTimeout(r, 300)) })()`)
+  check('a slower earlier reading does not land on the dark photograph', await J(`currentName === 'second' && !lastPred && !lastTissue && !lastSeg?.found`) && await J(`['results','woundPanel','status'].every(i => document.getElementById(i).classList.contains('hidden'))`))
+
+  /* A dark photograph on a Healing slot. */
+  await J(`pickHealPhoto('a', new File([new Uint8Array(${JSON.stringify([...(await pngOf('sloughy_heel_ulcer.jpg', 4, 'h')).buffer])})], 'slot.png', { type: 'image/png' }))`)
+  check('Healing takes no outline, area or tissue figure from it', await J(`(s => s && s.image === 'slot.png' && !s.found && !s.area_cm2 && !s.tissue)(loadHealSlots().a)`))
+
+  /* The other arm. */
+  await openD('pi'); await tabF()
+  await J(`(async () => { await useImage(await __dim('pi_cavity.jpg', 4), 'pi-dark') })()`)
+  check('the pressure injury arm is as it was', !(await shown('darkNote')) && await J(`!aiOff() && !!lastPred && document.getElementById('darkNote').innerHTML === ''`))
+  check('the dark photograph screens run without an error', dErrs.length === 0, dErrs.join(' | '))
+  await ctxD.close()
+  } // end: toodark
 
   if (want('refer')) {
   /* ── D10. the referral note ─────────────────────────────────────────────────────────────

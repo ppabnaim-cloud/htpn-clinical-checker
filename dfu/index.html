@@ -5093,6 +5093,7 @@ function referText(){
   if (lastTissue && !lastTissue.sparse && lastTissue.frac){
     const pc = x => Math.round(x * 100) + ' %', t = lastTissue.frac;
     L.push(`Wound bed: granulation ${pc(t.gran)}, slough ${pc(t.slough)}, necrosis ${pc(t.necro)} (app estimate from colour, not validated)`);
+    if (photoDim) L.push('CAUTION: the photo was dim, and shadow can look like dead tissue. Check the wound by eye.');
   }
   if ($('refHeal').checked && referHealing()) L.push('Healing: ' + referHealing());
   L.push('', 'EXAMINATION',
@@ -5705,7 +5706,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-30 \u00b7 v11.73';
+const BUILD = '2026-12-30 \u00b7 v11.74';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

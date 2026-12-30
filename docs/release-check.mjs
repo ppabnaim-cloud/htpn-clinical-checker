@@ -2426,9 +2426,16 @@ const main = async () => {
   await tabF()
   const dimRow = () => J(`(e => e ? e.offsetParent ? e.closest('.sxr').innerText : 'hidden' : '')(document.querySelector('.dimwarn'))`)
   check('a well-lit photograph carries no dim warning', await dimRow() === '')
+  const noteNow = () => J(`renderDecide(), document.getElementById('refText').value`)
+  const lit = await noteNow()
+  check('nor does its referral note', /Wound bed:/.test(lit) && !/photo was dim/.test(lit), lit.slice(0, 200))
   await J(`(async () => { await useImage(await __dim('sloughy_heel_ulcer.jpg', 1.5), 'dim.png') })()`)
   const dr = await dimRow()
   check('a dim photograph is still read, and its necrosis row says to check by eye', await J(`!aiOff() && photoDim && !!lastTissue && document.querySelectorAll('.dimwarn').length === 1`) && /^Necrosis or eschar/.test(dr) && /Photo is dim, check by eye/.test(dr), dr)
+
+  await J(`referStale && document.getElementById('refSame').click()`)
+  const dimNote = await noteNow()
+  check('the referral note of a dim photograph carries the caution, straight after the figures', /Wound bed:[^\n]*necrosis[^\n]*\nCAUTION: the photo was dim[^\n]*Check the wound by eye/.test(dimNote), dimNote.slice(0, 400))
 
   /* The camera was opened for a retake and closed again: the next photograph may be anyone's. */
   await J(`retake = true; (async () => { useImage(await __dim('large_ankle_ulcer.jpg', 4), 'someone.png') })()`)

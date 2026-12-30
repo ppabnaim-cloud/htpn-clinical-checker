@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Wound Vision: use of the app</title>
+<style>
+:root{--navy:#0B1F3A;--text:#13263c;--muted:#5A7290;--line:#dde6f0;--bg:#EEF3F8;--go:#0B6E5F;--bar:#0F8C7A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:24px;color:var(--navy);margin:6px 0 2px}h2{font-size:18px;color:var(--navy);margin:0 0 10px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+p{margin:0 0 8px}.small{font-size:13.5px;color:var(--muted)}.hidden{display:none!important}
+button,input,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid #b9c8d8;background:#fff;color:var(--navy);padding:8px 14px}
+button{font-weight:600;cursor:pointer}button.go{background:var(--go);border-color:var(--go);color:#fff}button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+:focus-visible{outline:3px solid #1CB8A0;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row label{font-size:13.5px;color:var(--muted);display:grid;gap:3px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tiles>div{border:1px solid var(--line);border-radius:12px;padding:12px}
+.tiles b{display:block;font-size:30px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums}.tiles span{font-weight:600;font-size:14px;display:block}
+.tiles .wide{grid-column:1/-1}
+.two{display:grid;gap:14px}.two section{margin-top:0}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(5,1fr)}.tiles .wide{grid-column:auto}.two{grid-template-columns:1fr 1fr}}
+.bars{display:grid;gap:10px}.bars .t{display:flex;justify-content:space-between;gap:10px;font-size:14.5px}.bars .t b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars i{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--bar);margin-top:3px;min-width:0}
+#chart{position:relative}#chart svg{display:block;width:100%;height:auto}
+#tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;border-radius:8px;padding:6px 10px;font-size:13.5px;white-space:nowrap;transform:translate(-50%,-100%)}
+.scroll{overflow-x:auto;max-height:420px;overflow-y:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:#fff;color:var(--muted);font-weight:600}
+.err{background:#FFF4E5;border:1px solid #F0C98A;border-radius:10px;padding:10px 12px;color:#6b3d00}
+</style>
+</head>
+<body><main>
+<h1>Use of the app</h1>
+<p class="small">Wound Vision. Private page.</p>
+<div id="err" class="err hidden" role="alert"></div>
+
+<section id="login" class="hidden">
+  <h2>Sign in</h2>
+  <form id="form" class="row"><label>Password<input type="password" id="pw" autocomplete="current-password" required></label><button class="go">Sign in</button></form>
+</section>
+
+<div id="page" class="hidden">
+  <section>
+    <div class="row">
+      <label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label>
+      <button data-q="7">7 days</button><button data-q="30">30 days</button><button data-q="month">This month</button><button data-q="all">All</button>
+    </div>
+    <p class="small" id="at" style="margin:10px 0 0"></p>
+  </section>
+  <section><div class="tiles" id="tiles"></div>
+    <p class="small" style="margin:10px 0 0">Unique visitors and active users are <b>estimates</b>: one person may use two devices, and a shared ward device counts as one.</p></section>
+  <section>
+    <h2 id="ctitle"></h2>
+    <div class="row" style="margin-bottom:10px">
+      <label>Show<select id="metric"><option value="visits">Visits</option><option value="unique">Unique visitors</option><option value="active">Active users</option><option value="started">Assessments started</option><option value="completed">Completed assessments</option></select></label>
+      <button data-by="day">Daily</button><button data-by="month">Monthly</button>
+    </div>
+    <div id="chart"></div>
+  </section>
+  <section><h2>Where people stop</h2><div class="bars" id="stops"></div>
+    <p class="small" style="margin:12px 0 0">Each assessment is counted once, at the furthest step it reached. One still in progress is shown where it is now.</p></section>
+  <div class="two" style="margin-top:14px">
+    <section><h2>Phone or computer</h2><div class="bars" id="dev"></div><p class="small" style="margin:10px 0 0">Visits. Tablets are counted with phones.</p></section>
+    <section><h2>Language</h2><div class="bars" id="lang"></div><p class="small" style="margin:10px 0 0">Visits, by the browser&rsquo;s language setting. The app itself is in English.</p></section>
+    <section><h2>Foot or pressure injury</h2><div class="bars" id="side"></div><p class="small" style="margin:10px 0 0">Completed of started. The pressure injury side has no note or finish button, so only a study team save completes one there.</p></section>
+    <section><h2>How they were completed</h2><div class="bars" id="via"></div></section>
+  </div>
+  <section><div class="row" style="justify-content:space-between"><h2 id="ttitle" style="margin:0"></h2><button class="go" id="xlsx">Download Excel</button></div>
+    <div class="scroll" id="table" style="margin-top:10px" tabindex="0"></div></section>
+  <section><h2>Leave out my own visits</h2><p id="mineSay"></p>
+    <div class="row"><button id="mine"></button><button id="out">Sign out</button></div></section>
+</div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), API = '/api/stats';
+const num = n => Number(n || 0).toLocaleString('en-GB');
+const dt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+const dayName = d => dt(d, { day: 'numeric', month: 'short', year: 'numeric' }), monName = m => dt(m + '-01', { month: 'short', year: 'numeric' });
+const add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const sum = (rows, k) => rows.reduce((t, r) => t + (r[k] || 0), 0);
+const rate = (c, s) => s ? Math.round(100 * c / s) + ' %' : 'none started';
+const STOPS = [['s1', 'Opened a photo, findings not shown'], ['s2', 'Saw the findings, did not start Grading'], ['s3', 'Started Grading, no grade reached'], ['s4', 'Reached a grade, did not finish'], ['s5', 'Completed']];
+const LANG = [['lang.en', 'English'], ['lang.ms', 'Malay'], ['lang.zh', 'Chinese'], ['lang.ta', 'Tamil'], ['lang.other', 'Other']];
+const DEV = [['dev.phone', 'Phone or tablet'], ['dev.computer', 'Computer']];
+const SIDE = [['dfu', 'Diabetic foot ulcer'], ['pi', 'Pressure injury']];
+const VIA = [['via.note', 'Referral note copied or printed'], ['via.finish', 'Case finished'], ['via.study', 'Saved by the study team']];
+let D = null, by = 'day', want = { from: '', to: '', q: '30' }, last = 0, busy = false;
+
+const fail = m => { $('err').textContent = m; $('err').classList.toggle('hidden', !m); };
+const WHY = { password: 'Not available. The private page has no password yet, or it is shorter than 12 characters. Set STATS_PASSWORD in Vercel, then redeploy.',
+  database: 'Not available. The database cannot be reached. Figures are not shown, because a nought would be wrong.',
+  setup: 'Not available. No database is connected yet. In Vercel, open Storage and connect the Upstash Redis database to this project, then redeploy.',
+  wrong: 'That password is not right.', tries: 'Too many tries. Wait ten minutes.' };
+async function call(q, post) {
+  try { const r = await fetch(API + (q || ''), post ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(post) } : {});
+    return await r.json().catch(() => ({ ok: false, why: 'database' })); } catch { return { ok: false, why: 'net' }; }
+}
+const span = () => { const t = D ? D.today : new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+  return want.q === 'all' ? ['2000-01-01', ''] : want.q === 'month' ? [t.slice(0, 7) + '-01', ''] : want.q ? [add(t, 1 - want.q), ''] : [want.from, want.to]; };
+/* Every minute only the last three days are read again: an older day no longer changes, except
+   for an assessment finished within two days of its start. */
+async function load(fresh) {
+  if (busy) return; busy = true; last = Date.now();
+  const [from, to] = span(), part = !fresh && D && D.days.length > 4 && !to;
+  const r = await call(`?from=${from}&to=${to}${part ? '&rows=' + add(D.today, -2) : ''}`);
+  busy = false;
+  if (!r.ok) {
+    if (r.why === 'signin') { $('page').classList.add('hidden'); $('login').classList.remove('hidden'); return; }
+    $('page').classList.add('hidden'); return fail(WHY[r.why] || 'Not available. Check the internet connection.');
+  }
+  if (part) { const got = new Set(r.days.map(x => x.day)); r.days = D.days.filter(x => !got.has(x.day) && x.day >= r.from).concat(r.days); }
+  D = r; fail(''); $('login').classList.add('hidden'); $('page').classList.remove('hidden'); draw();
+}
+const monthRows = () => D.months.map(m => { const ds = D.days.filter(d => d.day.startsWith(m.month)), o = { month: m.month };
+  for (const d of ds) for (const k in d) if (k !== 'day') o[k] = (o[k] || 0) + d[k];
+  return { ...o, unique: m.unique, active: m.active }; });
+const bars = (id, list) => { const max = Math.max(1, ...list.map(x => x[1])), all = list.reduce((t, x) => t + x[1], 0);
+  $(id).innerHTML = list.map(([n, v, say]) => `<div><div class="t"><span>${n}</span><b>${say || num(v) + (all ? ` (${Math.round(100 * v / all)} %)` : '')}</b></div><i style="width:${100 * v / max}%"></i></div>`).join(''); };
+
+function draw() {
+  const ds = D.days, st = sum(ds, 'started'), co = sum(ds, 'completed');
+  $('from').value = D.from; $('to').value = D.to; $('to').max = $('from').max = D.today; if (D.since) $('from').min = $('to').min = D.since;
+  document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === String(want.q)));
+  document.querySelectorAll('[data-by]').forEach(b => b.classList.toggle('on', b.dataset.by === by));
+  $('at').textContent = `Last update ${new Date(D.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })}. `
+    + (D.since ? `Counting since ${dayName(D.since)}. There are no earlier figures.` : 'Nothing has been counted yet.');
+  $('tiles').innerHTML = [[num(sum(ds, 'visits')), 'Visits'], [num(D.range.unique), 'Unique visitors (estimate)'], [num(D.range.active), 'Active users'], [num(co), 'Completed assessments'],
+    [rate(co, st), `Completion rate<span class="small">${num(co)} completed of ${num(st)} started</span>`, 'wide']].map(([v, n, c]) => `<div class="${c || ''}"><b${/none/.test(v) ? ' style="font-size:18px;line-height:34px"' : ''}>${v}</b><span>${n}</span></div>`).join('');
+  bars('stops', [['Opened the app, started no assessment', Math.max(0, D.range.unique - D.range.active), num(Math.max(0, D.range.unique - D.range.active)) + ' visitors']]
+    .concat(STOPS.map(([k, n]) => [n, sum(ds, k), num(sum(ds, k)) + (st ? ` (${Math.round(100 * sum(ds, k) / st)} %)` : '')])));
+  bars('dev', DEV.map(([k, n]) => [n, sum(ds, k)])); bars('lang', LANG.map(([k, n]) => [n, sum(ds, k)])); bars('via', VIA.map(([k, n]) => [n, sum(ds, k)]));
+  bars('side', SIDE.map(([k, n]) => { const s = sum(ds, 'started.' + k), c = sum(ds, 'completed.' + k); return [n, s, `${num(c)} of ${num(s)}`]; }));
+  const rows = by === 'day' ? ds : monthRows();
+  $('ctitle').textContent = $('metric').selectedOptions[0].text + (by === 'day' ? ' by day' : ' by month');
+  $('ttitle').textContent = by === 'day' ? 'Daily figures' : 'Monthly figures';
+  $('table').innerHTML = '<table><thead><tr>' + HEAD(by).map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + rows.slice().reverse().map(r => '<tr>' + LINE(r).map((v, i) => `<td>${i ? (typeof v === 'number' ? (i === 6 ? Math.round(v * 100) + ' %' : num(v)) : v) : (r.day ? dayName(r.day) : monName(r.month))}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  chart(rows, $('metric').value);
+  $('mineSay').textContent = D.mine ? 'This device is marked as yours. Its visits and assessments are not counted.' : 'This device is being counted like any other. Mark each phone and computer you use yourself. What it has already added stays in the totals.';
+  $('mine').textContent = D.mine ? 'Count this device again' : 'This is my device, do not count it';
+}
+const HEAD = b => [b === 'day' ? 'Day' : 'Month', 'Visits', 'Unique visitors', 'Active users', 'Started', 'Completed', 'Completion rate'];
+const LINE = r => [r.day || r.month, r.visits || 0, r.unique || 0, r.active || 0, r.started || 0, r.completed || 0, r.started ? (r.completed || 0) / r.started : ''];
+
+function chart(rows, k) {
+  const box = $('chart'), W = Math.max(300, box.clientWidth), H = 240, L = 38, B = 26, T = 10, n = rows.length;
+  if (!n) { box.innerHTML = '<p class="small">Nothing has been counted yet.</p>'; return; }
+  const top = Math.max(...rows.map(r => r[k] || 0)), step = [1, 2, 5].flatMap(a => [0, 1, 2, 3, 4, 5].map(e => a * 10 ** e)).sort((a, b) => a - b).find(s => s * 4 >= top) || 1e6, max = step * Math.max(1, Math.ceil(top / step));
+  const w = (W - L) / n, y = v => T + (H - T - B) * (1 - v / max), bw = Math.min(46, Math.max(1, w - Math.min(2, w * .3))), every = Math.ceil(n / Math.floor((W - L) / 62));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${$('ctitle').textContent}. The same figures are in the table below.">`;
+  for (let v = 0; v <= max; v += step) s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e3eaf2"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="#5A7290">${num(v)}</text>`;
+  rows.forEach((r, i) => { const v = r[k] || 0, x = L + w * i + (w - bw) / 2, h = y(0) - y(v), c = Math.min(4, bw / 2, h);
+    if (v) s += `<path d="M${x} ${y(0)}V${y(v) + c}q0 ${-c} ${c} ${-c}h${bw - 2 * c}q${c} 0 ${c} ${c}V${y(0)}z" fill="#0F8C7A"/>`;
+    if (i % every === 0 && L + w * i + w / 2 < W - 18) s += `<text x="${L + w * i + w / 2}" y="${H - 7}" text-anchor="middle" font-size="12" fill="#5A7290">${r.day ? dt(r.day, { day: 'numeric', month: 'short' }) : dt(r.month + '-01', { month: 'short', year: '2-digit' })}</text>`; });
+  box.innerHTML = s + '</svg><div id="tip" class="hidden"></div>';
+  const show = e => { const b = box.getBoundingClientRect(), i = Math.floor((e.clientX - b.left - L) / w), r = rows[i], t = $('tip'); t.classList.toggle('hidden', !r); if (!r) return;
+    t.textContent = `${r.day ? dayName(r.day) : monName(r.month)}: ${num(r[k])}`; t.style.left = Math.max(75, Math.min(W - 75, L + w * i + w / 2)) + 'px'; t.style.top = Math.max(32, y(r[k] || 0) - 6) + 'px'; };
+  box.onpointermove = show; box.onpointerdown = show; box.onpointerleave = () => $('tip').classList.add('hidden');
+}
+
+/* ── an .xlsx is a zip of small XML files; made here, so the figures go nowhere else ── */
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), out = [], dir = []; let at = 0;
+  const head = (sig, n, data, extra) => { const h = new DataView(new ArrayBuffer(sig === 0x04034b50 ? 30 : 46)), o = sig === 0x04034b50 ? 4 : 6; h.setUint32(0, sig, true); if (o === 6) h.setUint16(4, 20, true);
+    h.setUint16(o, 20, true); h.setUint16(o + 2, 0x800, true); h.setUint16(o + 8, 0x21, true); h.setUint32(o + 10, crc(data), true); h.setUint32(o + 14, data.length, true); h.setUint32(o + 18, data.length, true); h.setUint16(o + 22, n.length, true); if (extra !== undefined) h.setUint32(42, extra, true); return new Uint8Array(h.buffer); };
+  for (const [name, text] of files) { const n = enc.encode(name), d = enc.encode(text); dir.push(head(0x02014b50, n, d, at), n); const h = head(0x04034b50, n, d); out.push(h, n, d); at += h.length + n.length + d.length; }
+  const size = dir.reduce((t, x) => t + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  return new Blob([...out, ...dir, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', NS = 'http://schemas.openxmlformats.org/', OD = NS + 'officeDocument/2006/relationships';
+/* cell: text, number, { d:'2026-12-30' } a date, { p:0.4 } a percentage, { h:'text' } a heading */
+const cell = v => v === '' || v == null ? '<c/>' : typeof v === 'number' ? `<c><v>${v}</v></c>` : v.d ? `<c s="2"><v>${Date.parse(v.d) / 864e5 + 25569}</v></c>` : v.p !== undefined ? `<c s="3"><v>${v.p}</v></c>` : `<c t="inlineStr"${v.h ? ' s="1"' : ''}><is><t>${xml(v.h || v)}</t></is></c>`;
+function book(sheets) {
+  const f = [['[Content_Types].xml', X + `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', X + `<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="r1" Type="${OD}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', X + `<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${OD}"><sheets>${sheets.map(([n], i) => `<sheet name="${xml(n)}" sheetId="${i + 1}" r:id="r${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', X + `<Relationships xmlns="${NS}package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="r${i + 1}" Type="${OD}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rs" Type="${OD}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', X + `<styleSheet xmlns="${NS}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="d\\ mmm\\ yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="9" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]];
+  sheets.forEach(([, rows], i) => f.push([`xl/worksheets/sheet${i + 1}.xml`, X + `<worksheet xmlns="${NS}spreadsheetml/2006/main"><cols><col min="1" max="1" width="44" customWidth="1"/><col min="2" max="12" width="17" customWidth="1"/></cols><sheetData>${rows.map(r => `<row>${r.map(cell).join('')}</row>`).join('')}</sheetData></worksheet>`]));
+  return zip(f);
+}
+function sheets() {
+  const ds = D.days, S = k => sum(ds, k), st = S('started'), co = S('completed'), H = a => a.map(h => ({ h })), fix = r => { const l = LINE(r); l[0] = r.day ? { d: r.day } : monName(r.month); l[6] = l[6] === '' ? '' : { p: l[6] }; return l; };
+  return [['Summary', [H(['Wound Vision: use of the app']), ['From', { d: D.from }], ['To', { d: D.to }], ['Counting since', D.since ? { d: D.since } : 'not started'], ['Last update', new Date(D.at).toLocaleString('en-GB')], [],
+      ['Visits', S('visits')], ['Unique visitors (estimate)', D.range.unique], ['Active users (estimate)', D.range.active], ['Assessments started', st], ['Completed assessments', co], ['Completion rate', st ? { p: co / st } : 'none started']]],
+    ['Daily', [H(HEAD('day')), ...ds.map(fix)]], ['Monthly', [H(HEAD('month')), ...monthRows().map(fix)]],
+    ['Breakdown', [H(['Where assessments stop', 'Assessments']), ...STOPS.map(([k, n]) => [n, S(k)]), [], H(['Device', 'Visits']), ...DEV.map(([k, n]) => [n, S(k)]), [], H(['Browser language', 'Visits']), ...LANG.map(([k, n]) => [n, S(k)]), [],
+      H(['Side', 'Started', 'Completed']), ...SIDE.map(([k, n]) => [n, S('started.' + k), S('completed.' + k)]), [], H(['How completed', 'Assessments']), ...VIA.map(([k, n]) => [n, S(k)])]],
+    ['What is counted', [['Visit: the app is opened. One per browser in 30 minutes.'], ['Unique visitors: different browsers, an estimate. One person may use two devices; a shared ward device counts as one. Daily figures do not add up to the monthly one.'],
+      ['Active user: a visitor who starts at least one wound assessment.'], ['Started: the user\u2019s own photo is opened on Findings, or a Grading question is answered. Demonstration pictures do not count.'],
+      ['Completed: a grade is reached, and the note is copied or printed, the case is finished, or the study team saves it.'], ['A completed assessment is counted on the day it was started.'],
+      ['Robots, test runs and devices marked as the owner\u2019s are left out. Days are Malaysian days.'], ['No names, IC numbers, photos, findings, IP addresses or locations are stored.']]]];
+}
+$('xlsx').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(book(sheets())); a.download = `wound-vision-use-${D.from}-to-${D.to}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+
+$('form').onsubmit = async e => { e.preventDefault(); const r = await call('', { password: $('pw').value }); $('pw').value = ''; if (!r.ok) return fail(WHY[r.why] || 'Not available. Check the internet connection.'); load(true); };
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { want = { q: b.dataset.q }; load(true); });
+['from', 'to'].forEach(id => $(id).onchange = () => { if (!$('from').value || !$('to').value) return; want = { from: $('from').value, to: $('to').value, q: '' }; load(true); });
+document.querySelectorAll('[data-by]').forEach(b => b.onclick = () => { by = b.dataset.by; draw(); });
+$('metric').onchange = draw;
+$('mine').onclick = async () => { const r = await call('', { mine: !D.mine }); if (r.ok){ D.mine = r.mine; draw(); } else fail(WHY[r.why] || 'That did not work. Try again.'); };
+$('out').onclick = async () => { await call('', { out: true }); D = null; load(true); };
+addEventListener('resize', () => { if (D && !$('page').classList.contains('hidden')) chart(by === 'day' ? D.days : monthRows(), $('metric').value); });
+/* Once a minute, only while this page is being looked at. */
+const tick = () => { if (!document.hidden && D && Date.now() - last >= 6e4) load(); };
+setInterval(tick, 5000); document.addEventListener('visibilitychange', tick);
+load(true);
+</script>
+</body></html>

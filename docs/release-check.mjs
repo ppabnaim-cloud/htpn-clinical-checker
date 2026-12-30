@@ -206,6 +206,14 @@ const SAMPLE = new URL('../dfu/samples/portrait_phone.jpg', import.meta.url).pat
 
 const main = async () => {
   const browser = await chromium.launch()
+  /* A folder served from this machine has no server functions, so the visitor counter answers as it
+     does before a database is connected. On a real site it is left alone. docs/counter-check.mjs
+     tests the counter itself. */
+  if (/\/\/(127\.0\.0\.1|localhost)/.test(BASE)) {
+    const make = browser.newContext.bind(browser)
+    browser.newContext = async o => { const c = await make(o)
+      await c.route('**/api/count', r => r.fulfill({ json: { ok: false, why: 'setup' } })); return c }
+  }
   const page = await browser.newPage({ viewport: { width: 560, height: 1400 } })
   /* APP is resolved below; the seeded-log stage further down opens its own context so the
      main run is never contaminated by a populated log. */
@@ -1001,7 +1009,7 @@ const main = async () => {
     check('an incomplete row says what it needs', /still needs/.test(rowText))
     check('exactly one agreement chip, on the row with culture AND prediction',
           seen.chips === 1, seen.chips + ' chips — 0 means the comparison never renders, 2 means it fires on a row with no culture result')
-    check('storage note leads with the risk', /There is no server/.test(seen.storage), seen.storage.slice(0, 90))
+    check('storage note leads with the risk', /No server holds your cases/.test(seen.storage), seen.storage.slice(0, 90))
     check('storage note reports Sheet coverage', /Confirmed written to the Google Sheet/.test(seen.storage))
     check('storage note separates export from send', /Last CSV export/.test(seen.storage))
     check('no page or console errors with a populated log', seedErrors.length === 0, seedErrors.join(' | '))
@@ -1559,8 +1567,8 @@ const main = async () => {
         /held only while this page is open/i.test(healText))
   /* The claim, not its wording or its capitalisation. This screen has no export at all now,
      so the earlier phrasing promised a button that no longer exists. */
-  check('the healing screen says nothing leaves the device',
-        /nothing leaves (this device|it)/i.test(healText))
+  check('the healing screen says no image or measurement leaves the device',
+        /no image or measurement\s+leaves it/i.test(healText))
   check('the healing screen offers no save and no export',
         !/Save this comparison|Export healing/i.test(healText)
           && await pg5.evaluate(`!document.getElementById('healSave') && !document.getElementById('healExport')`))

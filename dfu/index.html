@@ -63,6 +63,14 @@ code{font-family:var(--mono);font-size:.9em}
 .casebar .wbtns{grid-template-columns:1fr 1fr;margin:8px 0 6px}.casebar .wbtns .btn{font-size:14px;padding:8px}
 .casebar .warn{color:#8a3a00;margin:2px 0 6px}
 .wmsg{background:#F3F7FB;border:1.5px solid #cfdce9;border-radius:12px;padding:15px;margin-bottom:12px}
+.cnt{max-width:760px;margin:16px auto}
+.cntgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+@media (min-width:700px){.cntgrid{grid-template-columns:repeat(4,1fr)}}
+.cntgrid>div{border:1px solid var(--line);border-radius:12px;padding:12px 10px;min-width:0}
+.cntgrid b{display:block;font-size:32px;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
+.cntgrid b.na{font-size:17px;line-height:35px;color:var(--muted);font-weight:600}
+.cntgrid span{display:block;font-size:14px;font-weight:600;color:var(--text);margin-top:3px}
+.cntgrid small{display:block;font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:4px}
 .dimwarn{display:block;margin-top:3px;font-size:12.5px;line-height:1.4;color:#8a4b00}
 .wmsg h4{font-size:18px;line-height:1.3;color:var(--navy);margin:0 0 10px}
 .wmsg dt{font-size:12.5px;font-weight:700;color:#48607c}
@@ -1075,6 +1083,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <label><input type="checkbox" id="ack1"> I understand this is a clinical support tool with data training and validation still ongoing.</label>
     <label><input type="checkbox" id="ack2"> I will not upload a photograph showing a name, I.C. number or face, and will not put patient details in a file name.</label>
+    <p class="small" style="margin:8px 0 10px">We count visits, assessments, device type and language. No names, photos or findings.</p>
     <button class="btn btn-primary" id="enter" disabled>Continue to the tool</button>
   </div>
 </div>
@@ -1156,6 +1165,14 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   </section>
   <p class="small" style="max-width:640px;margin:16px auto 0;padding:0 16px;text-align:center;color:var(--muted)">
     Photographs are illustrations.</p>
+
+  <section class="card cnt hidden" id="cntCard">
+    <h3>Use of Wound Vision</h3>
+    <div class="cntgrid" id="cntGrid" aria-live="off"></div>
+    <p class="small" style="margin:0 0 4px">Unique visitors is an <b>estimate</b>: one person may use two devices, and a shared ward device counts as one.</p>
+    <p class="small" style="margin:0 0 4px" id="cntSay">We count visits, assessments, device type and language. No names, photos or findings.</p>
+    <p class="small" style="margin:0;color:var(--muted)" id="cntAt"></p>
+  </section>
 
   <!-- The short form of the card on the Grading tab. It draws the same code by reference, so there
        is one code in this app and not two that could come to disagree. What must be said to the
@@ -1495,7 +1512,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            the placeholder instead. That is a cost of the rule, not a fault, and it is said here
            rather than discovered. -->
       <p class="small" style="margin:8px 0 0;color:var(--faint)">No image is written to this
-        device and nothing leaves it. The photographs below are held only while this page is
+        device, and no image or measurement leaves it. The photographs below are held only while this page is
         open, so a slot captured before the page was last closed shows its figures without
         its photograph.</p>
     </div>
@@ -1682,7 +1699,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <tr class="only-dfu"><td>An unfinished case on Grading</td><td class="n2">12 hours</td><td>The answers only, so that a flat battery does not lose them. No photograph, no name and nothing typed in the referral note. Cleared when you finish the case, or when the app is next open after 12 hours without a change.</td></tr>
         <tr><td>The image files</td><td class="n2">Not kept</td><td>A browser cannot hold on to files you picked. Choose the same folder again each session &mdash; your labels reattach to them automatically.</td></tr>
       </table>
-      <p class="small" style="margin:8px 0 0">Nothing is uploaded anywhere. That is why nothing can be restored from a server, and why the <b>Export</b> buttons are the only way your work leaves this device. Export the labels CSV and the case log at the end of each sitting.</p>
+      <p class="small" style="margin:8px 0 0">No photograph, label or case is uploaded anywhere. That is why nothing can be restored from a server, and why the <b>Export</b> buttons are the only way your work leaves this device. Export the labels CSV and the case log at the end of each sitting.</p>
     </div>
     <div class="note" id="storedLabels" style="margin-top:10px"></div>
   </section>
@@ -2324,7 +2341,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="note" id="logStorage" style="margin-top:10px"></div>
     <details class="sheetsync" id="sheetSync">
       <summary>Send straight to a Google Sheet</summary>
-      <p class="small">Paste the web app URL of the Apps Script bound to your sheet. It is stored in this browser only, never in the code. Until a URL is set, nothing is sent anywhere and the copy button remains the way data leaves.</p>
+      <p class="small">Paste the web app URL of the Apps Script bound to your sheet. It is stored in this browser only, never in the code. Until a URL is set, no case is sent anywhere and the copy button remains the way data leaves.</p>
       <div class="field"><label>Apps Script web app URL</label><input id="sheetUrl" placeholder="https://script.google.com/macros/s/AKfy…/exec"></div>
       <label class="tickrow"><input type="checkbox" id="sheetAuto"> Send each case automatically when it is saved</label>
       <!-- Default off, and it stays off until someone ticks it. Sending a usage line without
@@ -2898,6 +2915,7 @@ function useImage(img, name){
      another wound's photograph, with nothing on screen to say which it came from. */
   manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
   const light = photoLight();
+  cntPhoto(ofCase);
   photoDark = light < LIGHT_MIN; photoDim = !photoDark && light < LIGHT_DIM; darkKept = false;
   if (!ofCase) abxGates = {};                        // allergy and renal function belong to the patient
   setCam(segModel ? 1 : 0);
@@ -2931,8 +2949,8 @@ async function fileToImage(file, name){
     });
   }
 }
-$('camInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); fileToImage(e.target.files[0], 'camera capture'); } };
-$('fileInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); fileToImage(e.target.files[0], e.target.files[0].name); } };
+$('camInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); cntOwn = 'camera capture'; fileToImage(e.target.files[0], 'camera capture'); } };
+$('fileInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); cntOwn = e.target.files[0].name; fileToImage(e.target.files[0], e.target.files[0].name); } };
 /* A demo image is counted apart from a real photograph. Someone tapping the samples is
    looking at the app; someone uploading a ward photograph is using it, and a usage figure
    that adds the two together cannot tell a demonstration from a clinic. */
@@ -3355,7 +3373,7 @@ async function runInference(reuseSeg){
   if ((DISEASE === 'pi' && active.kind === 'demo') || mismatch){
     if (lastActs){ lastActs.dispose(); lastActs = null; }
     lastPred = { ms: performance.now() - t0, views: 0, piOnly: true, mismatch: mismatch || null };
-    showPiResults();
+    showPiResults(); cntSeen();
     return;
   }
   $('statusText').textContent = 'Classifying…'; await sleep(20);
@@ -3404,7 +3422,7 @@ async function runInference(reuseSeg){
   /* After the crop exists, so the heads see the same input the classifier did. */
   await runFeatHeads();
   if (gone()){ featPred = {}; return; }
-  renderPublic(); renderAbx();
+  renderPublic(); renderAbx(); cntSeen();
 }
 function showResults(){
   const p = lastPred;
@@ -5414,7 +5432,7 @@ const caseActs = {
   chkno: v => { kase.check.splice(+v, 1); caseRedraw(); },
   photoyes: () => { photoCheck = false; caseRedraw(); }, photono: () => { closePhoto(); caseRedraw(); },
   noteyes: () => { noteCheck = false; caseRedraw(); }, noteno: () => { noteCheck = false; referReset(); caseRedraw(); },
-  finishask: () => { clearAsk = kase.code; renderCase(); }, keep: () => { clearAsk = ''; renderCase(); }, finish: () => caseFinish(),
+  finishask: () => { clearAsk = kase.code; renderCase(); }, keep: () => { clearAsk = ''; renderCase(); }, finish: () => { cntDone('finish'); caseFinish(); cntKeep(); },
   nophoto: () => { noPhoto = true; caseRedraw(); window.scrollTo({ top: 0 }); },
   cam: () => { retake = false; $('caseCam').click(); }, gal: () => { retake = false; $('caseFile').click(); },
   retake: () => { retake = true; $('caseCam').click(); },    // the same foot again, so its answers stay
@@ -5433,7 +5451,7 @@ $('caseBar').onchange = e => {
    questions are answered. */
 [$('caseCam'), $('caseFile')].forEach(el => el.onchange = async () => {
   const f = el.files[0]; if (!f) return;
-  bumpUse('upload'); photoForCase = noPhoto || retake; retake = false;
+  bumpUse('upload'); photoForCase = noPhoto || retake; retake = false; cntOwn = el.id === 'caseCam' ? 'camera capture' : f.name;
   try { const job = fileToImage(f, el.id === 'caseCam' ? 'camera capture' : f.name);
         const t = setInterval(() => { if (currentImg){ clearInterval(t); renderDecide(); } }, 60);
         await job.finally(() => clearInterval(t)); renderDecide(); }
@@ -5706,7 +5724,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-30 \u00b7 v11.74';
+const BUILD = '2026-12-30 \u00b7 v11.75';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6478,7 +6496,7 @@ function renderAssessJourney(){
   const steps = [
     { k: '1', s: 'Photograph',
       done: !!currentImg,
-      d: currentImg ? `<b>${currentName}</b> loaded. Nothing leaves this device.`
+      d: currentImg ? `<b>${currentName}</b> loaded. The photo stays on this device.`
                     : 'Take or upload a photograph, or tap one of the demo images to see how the app works.' },
     { k: '2', s: 'Analysis',
       done: !!lastPred || (aiOff() && darkKept),
@@ -6978,8 +6996,8 @@ $('deck') && $('deck').addEventListener('touchend', e => {
 
 /* ═══════════════════════════ how the app gets used ═══════════════════════════ */
 /* These counters do NOT count people, and the card that shows them says so in those words.
-   There is no server: the tally is one row in this browser's localStorage, written on the
-   device that did the work and never sent anywhere. So two graders sharing a ward tablet are
+   The tally is one row in this browser's localStorage, written on the device that did the work.
+   It is not the visitor counter, which is separate, counts across devices, and never reads this. So two graders sharing a ward tablet are
    one device, and one grader on a phone and a laptop is two. "Users" is the number this kind
    of counter is usually labelled with, and it would be wrong here in both directions.
 
@@ -8953,7 +8971,7 @@ function renderStorage(){
   const el = $('logStorage');
   if (!log.length){
     el.className = 'note';
-    el.innerHTML = 'Cases are stored in this browser only. Nothing is sent anywhere. Export or copy them out regularly — clearing the browser’s site data deletes them, and there is no copy elsewhere.';
+    el.innerHTML = 'Cases are stored in this browser only. No case is sent anywhere. Export or copy them out regularly — clearing the browser’s site data deletes them, and there is no copy elsewhere.';
     return;
   }
   const last = +(localStorage.getItem(LOG_KEY + '_exported') || 0);
@@ -8983,7 +9001,7 @@ function renderStorage(){
   const li = t => `<li>${t}</li>`
   el.innerHTML = `<b>${log.length} case${log.length === 1 ? '' : 's'} in this browser</b>, about ${mb.toFixed(2)} MB of a roughly 5 MB limit (${pct} %).`
     + '<ul class="rmxnote">'
-    + li(`<b>There is no server.</b> Clearing this browser’s site data deletes every case that has not left the device.`)
+    + li(`<b>No server holds your cases.</b> Clearing this browser’s site data deletes every case that has not left the device.`)
     + (pct >= 70 ? li('<b>Approaching the storage limit</b> — once it is reached a saved case is silently lost. Export, then clear older cases.') : '')
     + li(last ? `Last CSV export <b>${since === 0 ? 'today' : since + ' day' + (since === 1 ? '' : 's') + ' ago'}</b>.`
               : '<b>Never exported to CSV.</b>')
@@ -9466,9 +9484,8 @@ const poolCases = () => new Set(pool.map(it => caseIdOf(it.name)));
 /* Two things the app could count only for the current session, and so could not report at all:
    how many images have ever been put through it, and what the model was actually trained on. The
    image list empties on every reload, so both have to be written down rather than counted. */
-/* How much use the app has had. Counted from what is already collected rather than by pinging
-   a server: the opening screen promises that nothing is uploaded, and a usage ping would make
-   that sentence false even though it carries no photograph. A browser-local count of "users"
+/* How much use the app has had ON THIS DEVICE. Visits across devices are the visitor counter's
+   job, and it must never use DEVICE_KEY: that code is written into the case log. A browser-local count of "users"
    would read 1 on every device forever, which is worse than no number \u2014 so what is counted is
    sittings on this device, and, from the case log, the distinct devices and graders that have
    actually produced data. Those are real, and they are already covered by what testers agreed to. */
@@ -9576,7 +9593,7 @@ function labelToCase(it, key){
    at all. */
 function syncLabelsToLog(){
   const store = loadLabels(), log = loadLog();
-  let changed = false, written = 0;
+  let changed = false, written = 0, added = [];
   Object.keys(store).forEach(k => {
     const v = store[k], r = v.r || {};
     /* Requiring a grader here is what silently discarded 465 labels. The name is stamped onto the
@@ -9590,11 +9607,12 @@ function syncLabelsToLog(){
     written++;
     /* Rows written before the arm was inferred from the grade carry disease: 'diabetic foot ulcer'
        even where an NPIAP stage was recorded. Rebuilding the row corrects that in place. */
-    if (i < 0){ log.unshift(row); changed = true; bumpUse('grade'); return; }
+    if (i < 0){ log.unshift(row); added.push(it); changed = true; bumpUse('grade'); return; }
     row.when = log[i].when;                              // keep the first time it was recorded
     row.revisions = log[i].revisions;
     if (JSON.stringify(log[i]) !== JSON.stringify(row)){ log[i] = row; changed = true; }
   });
+  if (added.length === 1) try { cntStudy(added[0]); } catch(e){}           // more than one at once is a log being rebuilt, not work being done
   if (changed){
     saveLog(log);
     if (typeof renderLog === 'function') renderLog();
@@ -10553,6 +10571,118 @@ renderFormulary();
    wiring further up: maskRenderClasses() reads MASK_CLASSES, and a call from up there sits
    in its temporal dead zone. */
 wireMask();
+/* ═══════════════════════════ the visitor counter ═══════════════════════════
+   How many open the app and how many assess a wound with it. The rules are in api/_counter.js
+   and docs/visitor-counter.md. What is sent, in full: that the app was opened, phone or computer,
+   one of five languages; and for an assessment a random number, foot or pressure injury, and how
+   far it got. The browser's own random number is a cookie the server sets and this page cannot read.
+
+   Nothing here may ever stop the app. Every entry point is wrapped, nothing is awaited by the
+   rest of the page, and a count that cannot be sent is lost rather than retried. */
+const CNT_URL = '/api/count';
+const cntSafe = f => (...a) => { try { return f(...a); } catch(e){ console.warn('counter', e); } };
+let cntOwn = '', cntMine = false, cntCur = null, cntWait = false, cntQueue = Promise.resolve();
+const cntOn = (id, type, f) => { const el = $(id); if (el) el.addEventListener(type, f); };     // an arm may lack the button
+const cntId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+/* One at a time, so that a first visitor's number is set before their next message goes. */
+function cntSend(o){
+  if (navigator.webdriver) return;                   // driven by a program, so a test and not a person
+  cntQueue = cntQueue.then(() => fetch(CNT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o),
+    keepalive: true, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined })).catch(() => {});
+}
+const cntVisit = cntSafe(() => cntSend({ e: 'visit', d: CASE_DEVICE === 'computer' ? 'computer' : 'phone',
+  l: ({ en:'en', ms:'ms', zh:'zh', ta:'ta' })[(navigator.language || '').slice(0, 2).toLowerCase()] || 'other' }));
+
+/* The assessment in hand: { a: its random number, s: which side, n: the furthest step, c: case }.
+   An unfinished case can be reopened after a reload, so which number belongs to which case is
+   kept on this device, and only for as long as the case is. */
+const CNT_KEY = 'wv_count_open_v1';
+const cntOpen = () => { try { return JSON.parse(localStorage.getItem(CNT_KEY) || '{}') || {}; } catch(e){ return {}; } };
+function cntKeep(){                                   // also clears what belongs to a finished case
+  try { const live = new Set(caseList().map(x => x.code).concat(kase ? kase.code : [])), m = cntOpen();
+        if (cntCur && cntCur.c) m[cntCur.c] = cntCur;
+        Object.keys(m).forEach(k => { if (!live.has(k)) delete m[k]; });
+        if (Object.keys(m).length) localStorage.setItem(CNT_KEY, JSON.stringify(m)); else localStorage.removeItem(CNT_KEY); } catch(e){}
+}
+const cntNew = () => ({ a: cntId(), s: DISEASE === 'pi' ? 'pi' : 'dfu', n: 0, c: '' });
+const cntIsDemo = n => referIsDemo(n) || [...document.querySelectorAll('[data-src][data-name]')].some(b => b.dataset.name === n);
+const cntPractice = () => !!currentImg && cntIsDemo(currentName);
+function cntFind(){
+  const code = DISEASE === 'dfu' && kase && !referStale ? kase.code : '';
+  if (cntCur && (cntCur.s !== DISEASE || (cntCur.c && cntCur.c !== code))) cntCur = null;
+  if (!cntCur && code) cntCur = cntOpen()[code] || null;
+  if (!cntCur) cntCur = cntNew();
+  if (code) cntCur.c = code;
+}
+function cntStep(n, via){
+  cntFind();
+  if (n > cntCur.n){ cntCur.n = n; cntSend({ e: 'step', a: cntCur.a, s: cntCur.s, n, via }); }
+  cntKeep();
+}
+/* 1  the user's own photograph is opened. A demonstration picture, or a photograph on Healing, is not
+      an assessment. If answers are waiting to be told whose they are, so is this. */
+const cntPhoto = cntSafe(ofCase => {
+  const own = cntOwn && cntOwn === currentName; cntOwn = ''; cntMine = false;   // cntMine: the photograph on screen is an assessment's
+  if (cntWait){ cntWait = false; cntSend({ e: 'step', a: cntId(), s: DISEASE === 'pi' ? 'pi' : 'dfu', n: 1 }); }   // the last one was never settled
+  if (!own || cntIsDemo(currentName)) return;
+  if (referStale && !ofCase){ cntWait = true; return; }
+  if (!ofCase) cntCur = null;
+  cntMine = true;
+  cntStep(1);
+});
+/* 2  its findings are shown. */
+const cntSeen = cntSafe(() => { if (cntMine && !cntWait && !cntPractice() && lastPred) cntStep(2); });
+const cntSettle = same => cntSafe(() => {
+  if (!same) cntCur = null;
+  if (!cntWait) return;
+  cntWait = false; cntStep(1); cntMine = true; cntSeen();
+});
+cntOn('refSame', 'click', cntSettle(true));
+cntOn('refNew', 'click', cntSettle(false));
+/* 3  a Grading question is answered.  4  a grade is reached. */
+const cntGraded = () => { const a = answers[DISEASE]; return DISEASE === 'pi' ? !!ruleNpiap(a).label : !!(ruleWagner(a).label || ruleTexas(a).label); };
+const cntAnswer = cntSafe(() => {
+  if (cntPractice() || referStale || !Object.keys(answers[DISEASE]).length) return;
+  cntStep(3); if (cntGraded()) cntStep(4);
+});
+cntOn('askFind', 'change', cntAnswer);  // after the question's own handler, which has stored the answer
+/* 5  finished: the note is copied or printed, or the case is finished, with a grade reached. */
+const cntDone = cntSafe(via => { if (!cntPractice() && !referStale && cntGraded()) cntStep(5, via); if (via === 'finish') cntCur = null; });
+cntOn('refCopy', 'click', () => cntDone('note'));
+cntOn('refPrint', 'click', () => cntDone('note'));
+const cntStudy = cntSafe(it => { if (!cntIsDemo(it.name)) cntSend({ e: 'step', a: cntId(), s: it.wtype === 'pi' ? 'pi' : 'dfu', n: 5, via: 'study' }); });
+
+/* The four figures on Home. A failure says "not available": a nought would be a claim. */
+const cntNum = n => Number(n).toLocaleString('en-GB');
+function cntDraw(d){
+  $('cntCard').classList.toggle('hidden', !!d && d.why === 'setup');      // no database connected yet: nothing to show, and nothing wrong
+  const T = [['visits', 'Visits'], ['unique', 'Unique visitors'], ['active', 'Active users'], ['completed', 'Completed assessments']];
+  const ok = d && d.ok && ['total', 'month', 'today'].every(k => d[k] && T.every(([f]) => Number.isFinite(d[k][f])));
+  $('cntGrid').innerHTML = T.map(([k, name]) => ok
+    ? `<div><b>${cntNum(d.total[k])}</b><span>${name}${k === 'unique' ? ' (estimate)' : ''}</span><small>Today ${cntNum(d.today[k])}<br>This month ${cntNum(d.month[k])}</small>`
+      + (k === 'active' ? '<small>Started an assessment</small>' : k === 'completed' ? `<small>${d.total.started ? `${Math.round(100 * d.total.completed / d.total.started)} % of ${cntNum(d.total.started)} started` : 'None started yet'}</small>` : '') + '</div>'
+    : `<div><b class="na">not available</b><span>${name}</span></div>`).join('');
+  $('cntAt').textContent = ok
+    ? `Last update ${new Date(d.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}.` + (d.since ? ` Counting since ${new Date(d.since).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}.` : ' No visits counted yet.')
+    : 'The counter cannot be reached. The rest of the app is not affected.';
+}
+let cntLast = 0;
+async function cntLoad(){
+  if (!$('cntCard')) return;
+  cntLast = Date.now();
+  let d = null;
+  try { const r = await fetch(CNT_URL, { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); d = await r.json(); } catch(e){}
+  cntSafe(cntDraw)(d);
+}
+/* Once a minute, and only while Home is what someone is looking at. */
+const cntTick = cntSafe(() => { if (!document.hidden && !$('tab-home').classList.contains('hidden') && Date.now() - cntLast >= 59000) cntLoad(); });
+setInterval(cntTick, 5000);
+document.addEventListener('visibilitychange', cntTick);
+cntOn('tabHome', 'click', () => setTimeout(cntTick));
+cntSafe(() => { if (document.hidden) document.addEventListener('visibilitychange', cntVisit, { once: true }); else cntVisit(); })();
+cntKeep();                                           // a case that expired while the app was closed
+cntLoad();
+
 noteUse();
 /* BEFORE syncLabelsToLog(), not after. The sync builds a row id from each label's grader, so a
    store still holding the old name would recreate under the old id exactly the rows the

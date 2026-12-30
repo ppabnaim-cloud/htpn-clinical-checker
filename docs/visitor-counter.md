@@ -59,6 +59,16 @@ adds nothing personal to them.
 2. **Settings, Environment Variables**: add `STATS_PASSWORD`, 12 characters or more, Production.
 3. **Deployments**, the latest one, **Redeploy**. Vercel gives new settings only to a new deployment.
 
+To see where it stands, open `/api/count`:
+
+| It says | Meaning |
+|---|---|
+| `"why":"setup"` | This deployment has no database settings. Redeploy; if it still says so, the database is connected to another project or not to Production |
+| `"ok":false` alone | The database is connected but cannot be reached, or the month's free limit is used up |
+| `"ok":true` | Working |
+
+The private page says separately when its password is missing or too short.
+
 The private page is `/dfu/stats/`. To change the password, change the variable and redeploy; everyone
 signed in is signed out.
 

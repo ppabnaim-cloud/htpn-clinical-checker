@@ -66,11 +66,13 @@ To see where it stands, open `/api/count`:
 
 | It says | Meaning |
 |---|---|
-| `"why":"setup"` | This deployment has no database settings. Redeploy; if it still says so, the database is connected to another project or not to Production |
+| `"why":"setup"`, `no database settings` | Redeploy; if it still says so, the database is connected to another project or not to Production |
+| `"why":"setup"`, `a database without the two Upstash web settings` | Another kind of Redis was connected. Use Upstash for Redis |
 | `"ok":false` alone | The database is connected but cannot be reached, or the month's free limit is used up |
 | `"ok":true` | Working |
 
-The private page says separately when its password is missing or too short.
+The private page, and `/api/stats`, say separately whether its password is missing or shorter than 12
+characters. A prefix on the database names is accepted.
 
 The private page is `/dfu/stats/`. To change the password, change the variable and redeploy; everyone
 signed in is signed out.

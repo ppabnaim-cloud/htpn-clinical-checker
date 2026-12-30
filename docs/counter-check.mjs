@@ -119,6 +119,8 @@ const owner = new Who()
   const f = new Who(); f.jar.wvs = (Date.now() + 1e9) + '.' + 'a'.repeat(64); ck('a forged pass does not', (await f.go('/api/stats')).code === 401)
   shift = 13 * 3600e3; ck('and it closes after 12 hours', (await owner.go('/api/stats')).code === 401); shift = 0
   for (const p of ['', 'short', '12345678']) { process.env.STATS_PASSWORD = p; if ((await new Who().go('/api/stats', { password: p })).code !== 503) bad.push('weak password accepted: ' + p) } process.env.STATS_PASSWORD = PW
+  const why = async p => { process.env.STATS_PASSWORD = p; const r = (await new Who().go('/api/stats')).why; process.env.STATS_PASSWORD = PW; return r }
+  ck('and says which of the two it is', await why('') === 'password-missing' && await why('short') === 'password-short')
   ck('it stays shut if the password is missing or short', !bad.some(x => /weak/.test(x)))
   await R('SET', 'wv1:pf:' + Math.floor(Date.now() / 600e3), 20); ck('guessing is stopped after 20 tries', (await new Who().go('/api/stats', { password: PW })).code === 429)
   const before = (await D()).visits; await owner.go('/api/stats', { mine: true }); await owner.visit(); await owner.step(id(), 5)
@@ -127,7 +129,10 @@ const owner = new Who()
 
 console.log('\n  When it fails, and what it costs')
 { const u = process.env.KV_REST_API_URL; delete process.env.KV_REST_API_URL; count.forget(); const g = await new Who().go('/api/count'); ck('before a database is connected it says so', g.code === 200 && g.ok === false && g.why === 'setup' && g.total === undefined && /no-store/.test(g.h.get('cache-control')), g)
-  process.env.UPSTASH_REDIS_REST_URL = u; process.env.UPSTASH_REDIS_REST_TOKEN = 't'; ck('either set of names from Vercel works', (await new Who().go('/api/count')).ok); delete process.env.UPSTASH_REDIS_REST_URL; process.env.KV_REST_API_URL = u }
+  process.env.UPSTASH_REDIS_REST_URL = u; process.env.UPSTASH_REDIS_REST_TOKEN = 't'; ck('either set of names from Vercel works', (await new Who().go('/api/count')).ok); delete process.env.UPSTASH_REDIS_REST_URL; delete process.env.UPSTASH_REDIS_REST_TOKEN
+  Object.assign(process.env, { WOUND_KV_REST_API_URL: u, WOUND_KV_REST_API_TOKEN: 't' }); count.forget(); ck('and so does a prefix put on them', (await new Who().go('/api/count')).ok); delete process.env.WOUND_KV_REST_API_URL; delete process.env.WOUND_KV_REST_API_TOKEN
+  count.forget(); process.env.KV_REST_API_TOKEN = ''; const no = await new Who().go('/api/count'); process.env.REDIS_URL = 'redis://user:secret@host'; const odd = await new Who().go('/api/count'); delete process.env.REDIS_URL; process.env.KV_REST_API_TOKEN = 't'
+  ck('it tells a database of the wrong kind apart, without showing any value', /without the two/.test(odd.found) && !/secret|host/.test(JSON.stringify([no, odd])), [no, odd]); process.env.KV_REST_API_URL = u }
 { dbDown = true; count.forget(); const g = await new Who().go('/api/count'), p = await new Who().visit(); dbDown = false
   ck('a broken database gives an error, never a nought', g.code === 503 && g.total === undefined && p.code === 503 && /no-store/.test(g.h.get('cache-control')), g)
   await wipe(); const w = new Who(), x = id(); let c = commands; await w.visit(); const v = commands - c; c = commands; for (const n of [1, 2, 3, 4, 5]) await w.step(x, n); const a = commands - c

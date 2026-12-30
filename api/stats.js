@@ -1,12 +1,12 @@
 /* The private page. POST signs in, signs out, or marks this device as the owner's own.
  * GET returns the figures for a range of days, to a signed-in browser only. */
-import { SESSION, body, cookie, cookies, newSession, passwordOk, passwordSet, report, sameSite, sessionOk, tooManyTries } from './_counter.js'
+import { SESSION, body, cookie, cookies, newSession, passwordOk, passwordSet, passwordState, report, sameSite, sessionOk, tooManyTries } from './_counter.js'
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   const now = Date.now(), c = cookies(req), signedIn = sessionOk(c.wvs, now)
   try {
-    if (!passwordSet()) return res.status(503).json({ ok: false, why: 'password' })
+    if (!passwordSet()) return res.status(503).json({ ok: false, why: passwordState() })
     if (req.method === 'POST') {
       if (!sameSite(req)) return res.status(403).json({ ok: false })
       const b = body(req) || {}

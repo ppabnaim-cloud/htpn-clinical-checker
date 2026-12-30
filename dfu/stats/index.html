@@ -91,7 +91,8 @@ const VIA = [['via.note', 'Referral note copied or printed'], ['via.finish', 'Ca
 let D = null, by = 'day', want = { from: '', to: '', q: '30' }, last = 0, busy = false;
 
 const fail = m => { $('err').textContent = m; $('err').classList.toggle('hidden', !m); };
-const WHY = { password: 'Not available. The private page has no password yet, or it is shorter than 12 characters. Set STATS_PASSWORD in Vercel, then redeploy.',
+const WHY = { 'password-missing': 'Not available. The private page has no password yet. Add STATS_PASSWORD in Vercel for Production, then redeploy.',
+  'password-short': 'Not available. The password in Vercel is shorter than 12 characters. Make STATS_PASSWORD longer, then redeploy.',
   database: 'Not available. The database cannot be reached. Figures are not shown, because a nought would be wrong.',
   setup: 'Not available. No database is connected yet. In Vercel, open Storage and connect the Upstash Redis database to this project, then redeploy.',
   wrong: 'That password is not right.', tries: 'Too many tries. Wait ten minutes.' };

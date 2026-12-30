@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       console.error('counter:', e.message)
       res.setHeader('Cache-Control', 'no-store')
       /* Not connected yet is a state, not a failure, so it is not reported to the browser as an error. */
-      return res.status(e.why === 'setup' ? 200 : 503).json({ ok: false, why: e.why })
+      return res.status(e.why === 'setup' ? 200 : 503).json({ ok: false, why: e.why, found: e.found })
     }
   }
   res.setHeader('Cache-Control', 'no-store')

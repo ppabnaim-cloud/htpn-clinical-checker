@@ -25,9 +25,19 @@ export function daysBetween(a, b) { const out = []; for (let d = a; d <= b; d = 
 
 /* ── storage: Upstash over HTTPS, so there is nothing to install ── */
 const env = (...names) => { for (const n of names) if (process.env[n]) return process.env[n]; return '' }
+/* Vercel lets whoever connects the database put a prefix on these names, so the endings are looked for. */
+function store() {
+  for (const [u, t] of [['KV_REST_API_URL', 'KV_REST_API_TOKEN'], ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']])
+    for (const n of Object.keys(process.env).filter(n => n.endsWith(u)).sort((a, b) => a.length - b.length)) {
+      const url = process.env[n], token = process.env[n.slice(0, -u.length) + t]
+      if (/^https?:/.test(url) && token) return { url, token }
+    }
+  /* What is wrong, never a name or a value: no settings at all, or a database of another kind. */
+  const other = Object.keys(process.env).some(n => /(REDIS_URL|KV_URL|KV_REST_API_|UPSTASH_REDIS_REST_)/.test(n))
+  throw Object.assign(new Error('no database connected'), { why: 'setup', found: other ? 'a database without the two Upstash web settings' : 'no database settings' })
+}
 export async function redis(cmds) {
-  const url = env('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL'), token = env('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN')
-  if (!url || !token) throw Object.assign(new Error('no database connected'), { why: 'setup' })
+  const { url, token } = store()
   const r = await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', body: JSON.stringify(cmds.map(c => c.map(String))),
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(4000) })
   const j = await r.json().catch(() => null)
@@ -121,7 +131,8 @@ export async function report(from, to, rowsFrom, now = Date.now()) {
 
 /* ── the password for the private page ── */
 const sha = s => createHash('sha256').update(String(s)).digest()
-export const passwordSet = () => { const p = env('STATS_PASSWORD'); return p.length >= 12 && p !== '12345678' }
+export const passwordState = () => { const p = env('STATS_PASSWORD'); return !p ? 'password-missing' : p.length < 12 ? 'password-short' : 'ok' }
+export const passwordSet = () => passwordState() === 'ok'
 export const passwordOk = given => passwordSet() && timingSafeEqual(sha(given), sha(env('STATS_PASSWORD')))
 const sign = exp => createHmac('sha256', sha('wv-stats:' + env('STATS_PASSWORD'))).update(String(exp)).digest('hex')
 export const SESSION = 12 * 3600

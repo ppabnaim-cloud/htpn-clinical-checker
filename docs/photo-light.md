@@ -38,6 +38,13 @@ the wound bed or more).
 Together: 38 of 54 (70 %) below the limit, 4 of 36 (11 %) above it. Readings from one photograph are
 related to each other, so these are not independent observations.
 
+## The dim warning, 50 to 70
+
+From v11.73 a photograph between 50 and 70 is still read, but its necrosis row says "Photo is dim, check
+by eye. Shadow can look like dead tissue." In the table above that band holds 3 of the 4 false readings
+left over the limit. As taken, 0 of the 1,010 FUSeg and 8 of the 160 Medetec photographs fall in it.
+The warning is on the Findings row only; it is not in the referral note or on Healing.
+
 ## How often an ordinary photograph is turned away
 
 | Photographs, as taken | Number | Turned away | Lowest value |

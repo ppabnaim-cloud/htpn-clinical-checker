@@ -2422,6 +2422,14 @@ const main = async () => {
   check('a brighter one is read, and the answers stay with the foot', await J(`answers.dfu.depth === 'tendon' && !referStale && lastTissue && __seg === 1`))
   check('the message goes once the photograph can be read', await J(`!document.getElementById('camToggle').classList.contains('hidden') && document.getElementById('darkNote').innerHTML === ''`) && !/AI is off/.test(await txt('caseBar')))
 
+  /* Just above the limit it is read, and the row that darkness can mislead says so. */
+  await tabF()
+  const dimRow = () => J(`(e => e ? e.offsetParent ? e.closest('.sxr').innerText : 'hidden' : '')(document.querySelector('.dimwarn'))`)
+  check('a well-lit photograph carries no dim warning', await dimRow() === '')
+  await J(`(async () => { await useImage(await __dim('sloughy_heel_ulcer.jpg', 1.5), 'dim.png') })()`)
+  const dr = await dimRow()
+  check('a dim photograph is still read, and its necrosis row says to check by eye', await J(`!aiOff() && photoDim && !!lastTissue && document.querySelectorAll('.dimwarn').length === 1`) && /^Necrosis or eschar/.test(dr) && /Photo is dim, check by eye/.test(dr), dr)
+
   /* The camera was opened for a retake and closed again: the next photograph may be anyone's. */
   await J(`retake = true; (async () => { useImage(await __dim('large_ankle_ulcer.jpg', 4), 'someone.png') })()`)
   await pgD.waitForFunction(`currentName === 'someone.png'`)
@@ -2438,6 +2446,8 @@ const main = async () => {
 
   /* The other arm. */
   await openD('pi'); await tabF()
+  await J(`(async () => { await useImage(await __dim('pi_sloughy.jpg', 0.5), 'pi-dim') })()`)
+  check('nor does it carry the dim warning', await J(`photoDim && !document.querySelector('.dimwarn')`))
   await J(`(async () => { await useImage(await __dim('pi_cavity.jpg', 4), 'pi-dark') })()`)
   check('the pressure injury arm is as it was', !(await shown('darkNote')) && await J(`!aiOff() && !!lastPred && document.getElementById('darkNote').innerHTML === ''`))
   check('the dark photograph screens run without an error', dErrs.length === 0, dErrs.join(' | '))

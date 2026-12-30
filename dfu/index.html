@@ -63,6 +63,7 @@ code{font-family:var(--mono);font-size:.9em}
 .casebar .wbtns{grid-template-columns:1fr 1fr;margin:8px 0 6px}.casebar .wbtns .btn{font-size:14px;padding:8px}
 .casebar .warn{color:#8a3a00;margin:2px 0 6px}
 .wmsg{background:#F3F7FB;border:1.5px solid #cfdce9;border-radius:12px;padding:15px;margin-bottom:12px}
+.dimwarn{display:block;margin-top:3px;font-size:12.5px;line-height:1.4;color:#8a4b00}
 .wmsg h4{font-size:18px;line-height:1.3;color:var(--navy);margin:0 0 10px}
 .wmsg dt{font-size:12.5px;font-weight:700;color:#48607c}
 .wmsg dd{font-size:15px;line-height:1.45;margin:0 0 8px}
@@ -2824,8 +2825,8 @@ loadModel().catch(e => {
    So this reads the lightness that only the brightest LIGHT_TOP of the photograph exceeds.
 
    The figures behind LIGHT_MIN are in docs/photo-light.md. Foot arm only.                    */
-const LIGHT_TOP = 0.01, LIGHT_MIN = 50;
-let photoDark = false, darkKept = false, retake = false;
+const LIGHT_TOP = 0.01, LIGHT_MIN = 50, LIGHT_DIM = 70;      // read, but with a warning, up to LIGHT_DIM
+let photoDark = false, photoDim = false, darkKept = false, retake = false;
 function photoLight(){
   const d = $('imgCanvas').getContext('2d').getImageData(0, 0, VIEW, VIEW).data, L = [];
   for (let y = Math.ceil(fit.oy); y < fit.oy + fit.dh - 1; y += 2)
@@ -2896,7 +2897,8 @@ function useImage(img, name){
   /* And so does a hand measurement. Carrying it over would put one wound's axes on
      another wound's photograph, with nothing on screen to say which it came from. */
   manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
-  photoDark = photoLight() < LIGHT_MIN; darkKept = false;
+  const light = photoLight();
+  photoDark = light < LIGHT_MIN; photoDim = !photoDark && light < LIGHT_DIM; darkKept = false;
   if (!ofCase) abxGates = {};                        // allergy and renal function belong to the patient
   setCam(segModel ? 1 : 0);
   $('analyse').classList.remove('hidden');
@@ -4403,7 +4405,7 @@ function renderPublic(){
   tissueRows.push(row('Necrosis or eschar',
     tsrc('necro') + (t && t.necroTight
       ? ' \u00b7 this patient\u2019s skin is as dark as eschar, so lightness alone cannot separate them \u2014 confirm by inspection'
-      : ''),
+      : '') + (t && photoDim && DISEASE === 'dfu' ? '<b class="dimwarn">Photo is dim, check by eye. Shadow can look like dead tissue.</b>' : ''),
     necroSeen === null ? 'Not assessed' : (necroSeen ? 'Present' : 'Not seen'),
     necroSeen === null ? 'u' : (necroSeen ? 'y' : 'n')));
   const dA = t && t.dA !== null ? t.dA : null;
@@ -5261,7 +5263,7 @@ function hidePhoto(){
   ['imgCanvas','camCanvas','segCanvas','tissueCanvas','scaleCanvas'].forEach(id => $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height));
   lastPred = null; lastSeg = null; lastBox = null; lastTissue = null; pxPerCm = null; manualMeas = null; manualBox = null;
   if (lastActs){ lastActs.dispose(); lastActs = null; }
-  pubSigns = {}; pubInfected = false; featPred = {}; photoDark = darkKept = false; renderDark();
+  pubSigns = {}; pubInfected = false; featPred = {}; photoDark = photoDim = darkKept = false; renderDark();
   $('imgName').textContent = ''; $('pubResult').innerHTML = '';
 }
 function closePhoto(){
@@ -5703,7 +5705,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-30 \u00b7 v11.72';
+const BUILD = '2026-12-30 \u00b7 v11.73';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

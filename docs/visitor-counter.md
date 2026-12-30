@@ -54,6 +54,9 @@ adds nothing personal to them.
 
 ## Setting it up, once
 
+There are two Vercel projects with similar names. The settings belong in `htpn-clinical-checker`, the one
+whose domain is `htpn-clinical-checker.vercel.app`, and not in `htpn-clinical-checker-5uq7`.
+
 1. Vercel, this project, **Storage**, create **Upstash for Redis** on the free plan, region Singapore.
    Connect it to this project, Production only, and leave the variable prefix as it is.
 2. **Settings, Environment Variables**: add `STATS_PASSWORD`, 12 characters or more, Production.

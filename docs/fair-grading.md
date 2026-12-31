@@ -6,6 +6,7 @@ the AI answer, each other's answers or the file name. A third person settles the
 ## Order of work
 1. Reset the old training data on every grading device, with a backup.
 2. Have the definitions signed off. Until then the screen says they are not. Put the name and date in `FAIR_SIGNED`.
+   Print the sheet with `node docs/make-wagner-signoff.mjs out.pdf`.
 3. Grade about 20 photographs together, to agree on what the words mean. Leave these out of the study set.
 4. Each grader adds the same original files and grades alone.
 5. Each saves a grades file. Add both on one device.

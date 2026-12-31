@@ -6,7 +6,7 @@
    To approve a language after the paper is signed: put the approver, the pages ticked and the code
    printed at the foot of that PDF into APPROVED. The code is made from the words themselves, so if any
    word changes later the approval no longer counts and the bubble goes back into hiding. */
-export const VERSION = '0.3'
+export const VERSION = '0.4'
 export const APPROVED = {
   en: { by: '', pages: [], words: '' },
   ms: { by: '', pages: [], words: '' } }
@@ -61,7 +61,7 @@ const en = {
         'Press **Set the scale from a known length**.',
         'Tap the first mark, then the second mark.',
         'The button changes to **Reset scale**. The scale is now set.']],
-      ['box', '**Check the number in the cm box first.** It starts at 1. If you tap 10 cm of ruler while it still says 1, every length will be 10 times too small.'],
+      ['box', '**Check the number in the cm box before you tap.** If it says 1 and you tap 10 cm of ruler, every length will be 10 times too small.'],
       ['h', 'On Healing'],
       ['ol', ['Type the true length in the **cm** box under the photo.', 'Press **Set scale**, then tap the two ends.', 'Do the same for the second photo.']],
       ['h', 'Good to know'],
@@ -145,7 +145,7 @@ const ms = {
         'Tekan **Set the scale from a known length**.',
         'Sentuh tanda pertama, kemudian tanda kedua.',
         'Butang itu bertukar kepada **Reset scale**. Skala telah ditetapkan.']],
-      ['box', '**Semak nombor dalam kotak cm dahulu.** Ia bermula dengan 1. Jika anda menyentuh 10 cm pada pembaris sedangkan kotak masih 1, setiap ukuran panjang akan menjadi 10 kali lebih kecil daripada yang sebenar.'],
+      ['box', '**Semak nombor dalam kotak cm sebelum menyentuh gambar.** Jika kotak menunjukkan 1 tetapi anda menyentuh 10 cm pada pembaris, setiap ukuran panjang akan menjadi 10 kali lebih kecil daripada yang sebenar.'],
       ['h', 'Di Healing'],
       ['ol', ['Taip jarak sebenar dalam kotak **cm** di bawah gambar.', 'Tekan **Set scale**, kemudian sentuh kedua-dua hujung.', 'Buat perkara yang sama untuk gambar kedua.']],
       ['h', 'Perlu tahu'],

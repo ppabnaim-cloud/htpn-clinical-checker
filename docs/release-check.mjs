@@ -2005,6 +2005,21 @@ const main = async () => {
         await pgM.evaluate(`(() => { const b = document.getElementById('measBtn')
           return !!b && b.disabled && /needs a scale/i.test(document.getElementById('measHint').textContent) })()`))
 
+  /* The length box has no default: an untouched 1 beside 5 cm of ruler gave an area 25 times too small. */
+  const sc = () => pgM.evaluate(`({ v: document.getElementById('scaleCm').value, bad: document.getElementById('scaleCm').getAttribute('aria-invalid'), focus: document.activeElement.id, picking, px: pxPerCm, btn: document.getElementById('scaleBtn').textContent, toast: document.getElementById('toast').textContent })`)
+  await pgM.click('#scaleBtn'); let s0 = await sc()
+  check('the ruler length starts empty, and the scale asks for it first', s0.v === '' && s0.bad === 'true' && s0.focus === 'scaleCm' && !s0.picking && /Type the true length/.test(s0.toast), JSON.stringify(s0))
+  await tapPair(100, 300, 200, 300); check('tapping the photograph then sets nothing', (await sc()).px === null)
+  await pgM.fill('#scaleCm', '0'); await pgM.click('#scaleBtn'); check('nor does a length of nought', !(await sc()).picking)
+  await pgM.fill('#scaleCm', '5'); check('typing clears the red box', (await sc()).bad === null)
+  await pgM.click('#scaleBtn'); await pgM.fill('#scaleCm', ''); await tapPair(100, 300, 200, 300); s0 = await sc()
+  check('a length cleared before the second tap is asked for again, not taken as 1', s0.px === null && s0.picking && s0.bad === 'true', JSON.stringify(s0))
+  await pgM.fill('#scaleCm', '5'); await tapPair(100, 300, 200, 300); s0 = await sc()
+  check('with a length typed, the scale is set from it', Math.abs(s0.px - 20) < .5 && s0.btn === 'Reset scale', JSON.stringify(s0))
+  await pgM.click('#scaleBtn'); check('and it can be reset on the same photograph without typing again', (await sc()).picking); await pgM.click('#scaleBtn')
+  await openImg('samples/heal_dfu_day21.jpg', 'Sample I (healing, 3 weeks on)'); s0 = await sc()
+  check('a new photograph does not inherit the length typed for the last one', s0.v === '' && s0.px === null, JSON.stringify(s0))
+
   await pgM.evaluate(`(() => { pxPerCm = demoScalePxPerCm('431,806,1255,787,17'); showWound(lastSeg); renderMeasUi() })()`)
   check('a scale enables it',
         await pgM.evaluate(`!document.getElementById('measBtn').disabled`))

@@ -366,6 +366,7 @@ main{max-width:600px;margin:0 auto;padding:16px 16px 60px}
 .mrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--cloud);padding:9px 12px;font-size:13px;color:var(--muted)}
 .mrow b{font-family:var(--mono);font-size:14px;color:var(--navy);font-variant-numeric:tabular-nums}
 .scalebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.scalebar input[aria-invalid=true]{border-color:#c0392b;box-shadow:0 0 0 2px rgba(192,57,43,.2)}
 .scalebar input{width:72px;padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;font-family:var(--mono)}
 .cam-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
 .cam-controls select{padding:6px 8px;border-radius:8px;border:1px solid var(--line)}
@@ -1440,7 +1441,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            also puts the wound area in centimetres, so it belongs in the clinical view. -->
       <div class="scalebar">
         <button class="btn btn-ghost btn-sm" id="scaleBtn">Set the scale from a known length</button>
-        <input id="scaleCm" type="number" step="0.1" min="0.2" max="30" value="1" title="the true length, in cm, of the thing you are about to tap">
+        <input id="scaleCm" type="number" step="0.1" min="0.2" max="30" value="" inputmode="decimal" aria-label="true length in centimetres" title="the true length, in cm, of the thing you are about to tap">
         <span class="small">cm &mdash; the <b>true length</b> of something visible in the photograph, then tap its two ends</span>
       </div>
       <!-- When the outline model fails there was nothing a clinician could do but read a
@@ -3090,6 +3091,7 @@ function useImage(img, name, poor){
   manualBox = null; boxing = false; $('viewer').classList.remove('boxing');
   $('boxBtn').textContent = 'Draw the wound area myself';
   pxPerCm = null; $('scaleBtn').textContent = 'Set the scale from a known length';   // a scale belongs to one photograph only
+  $('scaleCm').value = ''; $('scaleCm').removeAttribute('aria-invalid');              // and so does the length typed for it
   /* And so does a hand measurement. Carrying it over would put one wound's axes on
      another wound's photograph, with nothing on screen to say which it came from. */
   manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
@@ -5952,7 +5954,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.89';
+const BUILD = '2026-12-31 \u00b7 v11.90';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6566,7 +6568,16 @@ $('viewer').addEventListener('pointerdown', e => {
   toast(`Measured by hand: ${(lenCm * widCm).toFixed(2)} cm\u00b2`);
 });
 /* ═══════════════════════════ ruler scale (optional) ═══════════════════════════ */
+/* The box starts empty and there is no default. It used to start at 1, so 5 cm of ruler tapped with the
+   box untouched gave an area 25 times too small, with nothing on screen to show it. */
+const scaleCm = () => { const v = parseFloat($('scaleCm').value); return v > 0 ? v : 0; };
+function scaleAsk(){
+  $('scaleCm').setAttribute('aria-invalid', 'true'); $('scaleCm').focus();
+  toast('Type the true length in centimetres first');
+}
+$('scaleCm').addEventListener('input', () => $('scaleCm').removeAttribute('aria-invalid'));
 $('scaleBtn').onclick = () => {
+  if (!picking && !scaleCm()) return scaleAsk();
   picking = !picking; pickPts = [];
   $('viewer').classList.toggle('picking', picking);
   $('scaleCanvas').getContext('2d').clearRect(0, 0, VIEW, VIEW);
@@ -6582,12 +6593,12 @@ $('viewer').addEventListener('click', e => {
   if (pickPts.length === 2){
     ctx.beginPath(); ctx.moveTo(...pickPts[0]); ctx.lineTo(...pickPts[1]); ctx.stroke();
     const d = Math.hypot(pickPts[0][0] - pickPts[1][0], pickPts[0][1] - pickPts[1][1]);
-    const cm = parseFloat($('scaleCm').value) || 1;
+    const cm = scaleCm();                                // it can be cleared between the button and the second tap
+    if (!cm){ pickPts = []; ctx.clearRect(0, 0, VIEW, VIEW); return scaleAsk(); }
     if (d < 5) { toast('Those points are too close together'); pickPts = []; return; }
     /* The number typed above is the TRUE length of what was just tapped, and nothing checks
-       that it is. Tap a 10 cm ruler while the field still reads 1 and every measurement comes
-       out ten times too large, silently: a 0.44 cm rim of redness becomes 4.4 cm and the
-       criterion flips. There is no way to verify the number, but there is a way to notice an
+       that it is. Tap 10 cm of ruler with 1 typed and every length comes out ten times
+       too small, silently: a 4.4 cm rim of redness becomes 0.44 cm and the criterion flips. There is no way to verify the number, but there is a way to notice an
        implausible consequence, so the implied wound size is checked against the range a foot
        ulcer can actually occupy and the clinician is told rather than left to find out. */
     const impliedCm = lastSeg && lastSeg.found

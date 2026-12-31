@@ -2817,7 +2817,9 @@ const main = async () => {
     }
   } catch {}
   await pgQ.evaluate(`openTab('grading')`)
-  check('the patient record card is on the Grading tab before any photograph', await pgQ.isVisible('#patientCard'))
+  check('Grading no longer carries the patient code', !(await pgQ.isVisible('#ptQr')) && !(await pgQ.$('#tab-grading svg[role="img"]')))
+  await pgQ.evaluate(`openTab('home')`)
+  check('the patient record card is on Home, before any photograph', await pgQ.isVisible('#homePatient') && await pgQ.isVisible('#ptQr'))
   const qr = await pgQ.evaluate(`(() => {
     const svg = document.getElementById('ptQr'), path = svg.querySelector('path'), root = svg.createSVGPoint()
     const side = svg.viewBox.baseVal.width, n = side - 8, m = []
@@ -2853,21 +2855,12 @@ const main = async () => {
   const page = APP.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'patient/'
   const there = await fetch(page)
   check('the page it opens is there', there.ok && /My wound record/.test(await there.text()), `${page} ${there.status}`)
-  const told = await pgQ.innerText('#patientCard')
+  const told = await pgQ.innerText('#homePatient')
   check('staff are told what to tell the patient, and that it is a prototype',
         /Nobody at the hospital is watching/.test(told) && /go to hospital/.test(told) && /Home Screen/.test(told) && /Not yet approved/.test(told))
-  await pgQ.evaluate(`openTab('home')`)
-  const home = await pgQ.evaluate(`(() => { const s = document.getElementById('homeQr'), u = s.querySelector('use'), b = u.getBBox()
-    return { ref: u.getAttribute('href'), own: s.querySelectorAll('path').length, box: s.getAttribute('viewBox') === document.getElementById('ptQr').getAttribute('viewBox'),
-             drawn: b.width, w: s.getBoundingClientRect().width, isPath: document.querySelector('#ptQr path').id } })()`)
-  check('Home shows the same code, drawn from the one on Grading', await pgQ.isVisible('#homeQr')
-        && home.ref === '#ptQrArt' && home.isPath === 'ptQrArt' && home.own === 0 && home.box && home.drawn === 33 && home.w >= 200, JSON.stringify(home))
-  const homeTold = await pgQ.innerText('#homePatient')
-  check('and carries the safety points itself', /nobody at the hospital is watching/.test(homeTold) && /go to hospital/.test(homeTold)
-        && /carer the danger signs/.test(homeTold) && /Not yet approved/.test(homeTold))
+  check('there is one drawing of the code in the app, not two to keep alike', await pgQ.evaluate(`document.querySelectorAll('#ptQrArt').length === 1 && !document.querySelector('[href="#ptQrArt"]')`))
   check('Home still fits a phone, with the showcase first', await pgQ.evaluate(`document.documentElement.scrollWidth <= innerWidth
         && document.getElementById('band').getBoundingClientRect().top < document.getElementById('homePatient').getBoundingClientRect().top`))
-  await pgQ.evaluate(`openTab('grading')`)
   check('staff are reminded to show the carer the danger signs, and why',
         await pgQ.isVisible('#ptCarer') && /carer the danger signs/.test(told) && /drowsy or confused/.test(told))
   /* The reminder says where the signs are, so that has to stay true of the patient's page. */
@@ -2882,10 +2875,8 @@ const main = async () => {
   check('the card fits a phone', await pgQ.evaluate(`document.documentElement.scrollWidth <= innerWidth`))
   await pgQ.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
   await pgQ.waitForTimeout(800)
-  await pgQ.evaluate(`openTab('grading')`)
-  const piGrading = await pgQ.isVisible('#patientCard')
   await pgQ.evaluate(`openTab('home')`)
-  check('the pressure-injury arm does not offer a foot wound record', !piGrading && !(await pgQ.isVisible('#homePatient')))
+  check('the pressure-injury arm does not offer a foot wound record', !(await pgQ.isVisible('#homePatient')))
   await ctxQ.close()
   } // end: patientqr
 

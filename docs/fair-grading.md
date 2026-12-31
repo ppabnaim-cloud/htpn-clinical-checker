@@ -33,3 +33,12 @@ Quadratic-weighted kappa on photographs that both could grade. The 95 % interval
 - It is not tamper-proof. The answers sit in the browser and a name is chosen, not signed in with.
 
 Checks: `node docs/fair-grading-check.mjs`
+
+## File names
+
+The file name is stored, exported and sent to the Google Sheet, because it is what matches one grader's answer
+to another's. From v11.89 a photo is not added if its name looks like an IC number, or like a person's name
+("bin", "binti", "bt", "a/l", "Encik", "Puan", "Mr" and similar). The same rule applies to an imported case log
+and an added grader's file. **An ordinary name ("Ahmad.jpg") or a hospital number is not recognised**, so rename
+every photo with a study code, such as `P014_1.jpg`, before it reaches the graders. Rename once and give every
+grader the same files. Rows and grades saved before v11.89 are not changed. Checked by `docs/file-name-check.mjs`.

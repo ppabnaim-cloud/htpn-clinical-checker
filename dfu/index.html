@@ -1808,6 +1808,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       </label>
       <p class="small" style="margin-top:6px">Subfolder names such as <code>wagner_2</code> or <code>npiap_3</code> are recognised and pre-fill the label; anything else is added unlabelled for you to tick. Folder upload needs a desktop or Android browser.</p>
     </div>
+    <div class="note hidden" id="nameBlock" role="alert" style="margin-top:12px"></div>
     <div class="small" id="dataSummary" style="margin-top:12px"></div>
   </section>
 
@@ -5951,7 +5952,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.88';
+const BUILD = '2026-12-31 \u00b7 v11.89';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -9187,11 +9188,12 @@ $('importCsv').onchange = async e => {
   const head = rows[0].map(h => h.trim());
   if (!head.includes('id') || !head.includes('when')) return toast('That does not look like a case log exported from this app');
   const log = loadLog(), have = new Set(log.map(r => String(r.id)));
-  let added = 0;
+  let added = 0, held = 0;
   rows.slice(1).forEach(r => {
     const rec = {};
     head.forEach((h, i) => rec[h] = r[i] ?? '');
     if (!rec.id || have.has(String(rec.id))) return;
+    if (riskyName(rec.image) || riskyName(rec.case_id)){ held++; return; }
     ['p_severe','p_infection','wound_area_frac','roi_source_px','ery_cm'].forEach(k => rec[k] = rec[k] === '' ? null : +rec[k]);
     rec.culture_positive = rec.culture_positive === '' ? null : rec.culture_positive === 'true';
     rec.organisms = rec.organisms ? rec.organisms.split(';').map(x => x.trim()).filter(Boolean) : [];
@@ -9201,7 +9203,8 @@ $('importCsv').onchange = async e => {
   });
   log.sort((a, b) => (b.id || 0) - (a.id || 0));
   saveLog(log); renderLog();
-  toast(added ? `${added} case${added === 1 ? '' : 's'} imported` : 'Every row was already in the log');
+  toast((added ? `${added} case${added === 1 ? '' : 's'} imported` : held ? 'Nothing imported' : 'Every row was already in the log')
+    + (held ? `. ${count(held, 'row')} left out: the file name may identify a patient` : ''));
   e.target.value = '';
 };
 
@@ -9599,10 +9602,10 @@ $('dirInput').onchange = e => {
   const items = [...merged.values()].map(m => ({ file: m.file, name: m.name, wagner: m.wagner,
                                                  npiap: m.npiap, feats: [...m.feats] }));
   const multi = [...merged.values()].filter(m => m.folders.length > 1).length;
-  addToPool(items);
+  const got = addToPool(items);
 
   if (!files.length) return toast('No image files found in that folder');
-  let msg = `${items.length} image${items.length === 1 ? '' : 's'} from ${Object.keys(byClass).length} folders`;
+  let msg = `${got} image${got === 1 ? '' : 's'} from ${Object.keys(byClass).length} folders`;
   if (multi) msg += `, ${multi} found in more than one folder and merged`;
   toast(msg);
   if (unmatched.length) $('dataSummary').insertAdjacentHTML('afterbegin',
@@ -9707,6 +9710,35 @@ const labelled = it => it.wagner || it.npiap || it.feats.size > 0;
    which is the old image-level behaviour — correct when every photograph really is a
    different patient, and stated plainly in the interface when it happens, because silently
    treating 40 images of 9 patients as 40 patients is the failure this exists to prevent.     */
+/* A study photograph's file name is stored, exported and sent to the Google Sheet, because it is what
+   matches one grader's answer to another's. So a name that looks like a patient is stopped before the
+   photograph comes in. Returns 'ic', 'name' or ''. An ordinary name on its own ("Ahmad.jpg") or a
+   hospital number cannot be told from any other word or number, and is not caught.
+   A camera's own date and time (250131_103015) has the same shape as an IC number: it is let through
+   only for a year since 2005 with a real clock time, where an IC would belong to a child. */
+const IC_RE = /(?<!\d)(\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:([-_ .\u2013]{1,3}\d\d[-_ .\u2013]{1,3}\d{4})|[-_ .\u2013]{0,3}(\d{6})|(?<!(?:19|20)\d{4})(\d\d[-_ .\u2013]{1,3}\d{4}))(?!\d)/g;
+function riskyName(name){
+  const stem = String(name || '').normalize('NFKC').replace(/\.(jpe?g|png|webp|heic|heif|gif|bmp|tiff?)$/i, '');
+  for (const m of stem.matchAll(IC_RE)){
+    const clock = m[5] && /^([01]\d|2[0-3])[0-5]\d[0-5]\d$/.test(m[5]), yy = +m[1];
+    if (!(clock && yy >= 5 && yy <= new Date().getFullYear() % 100)) return 'ic';
+  }
+  const t = stem.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/[^\p{L}\d]+/gu, ' ').trim();
+  return /(^| )(binti|bte)( |\d|$)/i.test(t)
+      || /\p{L}{2,}\d* (bin|bt|[as] [lo]|d o|a p(?! (view|lat|obl)))\d* \p{L}{2,}/iu.test(t)
+      || /(^| )(encik|puan|cik|tuan|mr|mrs|mdm|madam|haji|hajah|hj|hjh) \p{L}{3,}/iu.test(t) ? 'name' : '';
+}
+const NAME_WHY = { ic: 'looks like an IC number', name: 'looks like a person\u2019s name' };
+/* Shown on screen only, and gone on reload: the user has to see which files to rename. */
+function nameBlockShow(bad, graded){
+  const el = $('nameBlock'), esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  el.classList.toggle('hidden', !bad.length);
+  el.innerHTML = !bad.length ? '' : `<b>${count(bad.length, 'photo')} not added: the file name may identify a patient.</b>`
+    + `<ul style="margin:6px 0;padding-left:18px;overflow-wrap:anywhere">${bad.slice(0, 8).map(it => `<li>${esc(it.name)} <span class="small">(${NAME_WHY[riskyName(it.name)]})</span></li>`).join('')}</ul>`
+    + (bad.length > 8 ? `<p style="margin:0 0 6px">and ${bad.length - 8} more</p>` : '')
+    + `Rename ${bad.length === 1 ? 'it' : 'them'} with a study code, such as <b>P014_1.jpg</b>, and add ${bad.length === 1 ? 'it' : 'them'} again. Rename once, then give every grader the same renamed files.`
+    + (graded ? `<br>${graded === 1 ? 'One of these has a grade' : `${graded} of these have grades`} saved earlier under the old name. Those grades are not changed and will not move to the new name.` : '');
+}
 const CASE_RE = /^[A-Za-z]{0,6}\d{1,5}[A-Za-z]?$/;   // P014, 0012, HTPN12 — but not IMG, not 20260508
 function caseIdOf(name){
   const stem = String(name || '').replace(/\.[^.]+$/, '');
@@ -9905,8 +9937,10 @@ function saveLabels(){
   catch(e){ toast('Labels could not be stored \u2014 export the CSV before reloading'); }
 }
 
-function addToPool(items){
-  const store = loadLabels();
+function addToPool(all){
+  const store = loadLabels(), items = all.filter(it => !riskyName(it.name)), bad = all.filter(it => riskyName(it.name));
+  nameBlockShow(bad, bad.filter(it => store[labKey(it)]).length);
+  if (!items.length) return 0;
   items.forEach(it => {
     const rec = { file: it.file, name: it.name, url: null,
                   wagner: it.wagner || null, npiap: it.npiap || null, skin: it.skin || null,
@@ -9929,6 +9963,7 @@ function addToPool(items){
   if (restored) toast(`${restored} image${restored === 1 ? '' : 's'} already labelled \u2014 ticks restored`);
   saveLabels(); syncLabelsToLog(); autoTarget(); fillTargets(); projectClasses(); describeTarget();
   renderLabeller(); readinessNote(); renderReadyNow(); renderJourney(); renderAttrBox();
+  return items.length;
 }
 const poolUrl = it => it.url || (it.url = URL.createObjectURL(it.file));
 
@@ -10679,8 +10714,9 @@ function labChanged(){
 
 $('poolInput') && ($('poolInput').onchange = e => {
   const files = [...e.target.files]; if (!files.length) return;
-  addToPool(files.map(f => ({ file: f, name: f.name })));
-  toast(`${files.length} image${files.length === 1 ? '' : 's'} added — tick what each one shows`);
+  const n = addToPool(files.map(f => ({ file: f, name: f.name }))); e.target.value = '';
+  if (n) toast(`${n} image${n === 1 ? '' : 's'} added — tick what each one shows`);
+  if (n < files.length) return $('nameBlock').scrollIntoView({ behavior:'smooth', block:'center' });
   $('labelCard').scrollIntoView({ behavior:'smooth', block:'start' });
 });
 /* Step within whatever the filter is showing, not through the whole pool: filtering to
@@ -11612,10 +11648,10 @@ $('fairAdd').onchange = async () => {
   try {
     const d = JSON.parse(await f.text()), okRec = x => x && /^[0-5]?$/.test(x.g) && (x.g || FAIR_WHY.some(w => w[0] === x.why)) && Number.isFinite(x.ms);
     if (d.kind !== 'wound-vision-fair-grades' || !GRADERS.includes(d.who) || !d.grades || !Object.values(d.grades).every(okRec)) return toast('That is not a grades file from this app. Nothing was changed');
-    const o = fairLoad(), m = o.graders[d.who] = o.graders[d.who] || {}; let n = 0, clash = 0;
-    Object.entries(d.grades).forEach(([k, x]) => { if (!m[k]){ m[k] = x; n++; } else if (m[k].at !== x.at) clash++; else if (x.again && !m[k].again) m[k].again = x.again; });
+    const o = fairLoad(), m = o.graders[d.who] = o.graders[d.who] || {}; let n = 0, clash = 0, held = 0;
+    Object.entries(d.grades).forEach(([k, x]) => { if (riskyName(k.split('|')[0])) held++; else if (!m[k]){ m[k] = x; n++; } else if (m[k].at !== x.at) clash++; else if (x.again && !m[k].again) m[k].again = x.again; });
     if (!fairStore(o)) return toast('Not added: this browser is out of space');
-    toast(`${count(n, 'grade')} added for ${d.who}` + (clash ? `. ${clash} were already here with a different answer and were left alone` : '')); renderFair();
+    toast(`${count(n, 'grade')} added for ${d.who}` + (clash ? `. ${clash} were already here with a different answer and were left alone` : '') + (held ? `. ${held} left out: the file name may identify a patient` : '')); renderFair();
   } catch(e){ toast('That file could not be read. Nothing was changed'); }
 };
 $('fairGrades').innerHTML = FAIR_DEFS.map(([g, t]) => `<button data-g="${g}"><b>${g}</b><span>${t}</span></button>`).join('');

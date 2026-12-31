@@ -44,6 +44,8 @@ code{font-family:var(--mono);font-size:.9em}
 .refgate .row{display:flex;flex-wrap:wrap;gap:12px}
 .refheal{display:flex;gap:9px;align-items:flex-start;font-size:13px;margin:10px 0}
 .refheal.hidden{display:none}
+.refask{border-left:4px solid var(--amber);background:#fff8ec;border-radius:0 10px 10px 0;padding:11px 13px;margin:4px 0 14px}.refask.hidden{display:none}.refask.done{border-color:var(--teal-dim);background:#eef8f5}
+.refask summary{font-weight:600;font-size:15px;cursor:pointer;min-height:26px}.refask .refgrid{margin-top:9px}
 .refheal input{margin-top:4px;flex:none}
 .field #refText{min-height:430px;font-family:var(--mono);font-size:12.5px;line-height:1.5}
 .refstale{font-size:13px;margin:0 0 10px;padding:9px 12px;border-left:3px solid var(--amber);background:var(--cloud)}
@@ -1715,7 +1717,8 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       saved or sent.</b> Your Grading answers, the foot and the site stay on this device until you finish
       the case, or for up to 12 hours.</p>
 
-    <p id="refCase" style="margin:0 0 10px;font-weight:600"></p>
+    <p id="refCase" style="margin:0;font-weight:600"></p>
+    <p class="small" id="refCaseWhat" style="margin:2px 0 10px"></p>
     <div id="refBody">
       <div class="refurg" id="refUrg"></div>
       <div class="refgrid">
@@ -1738,10 +1741,12 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <label class="refheal hidden" id="refHealRow"><input type="checkbox" id="refHeal">
         <span id="refHealTxt"></span></label>
 
+      <details class="refask hidden" id="refAsk"><summary id="refAskH"></summary><div class="refgrid" id="refAskF"></div></details>
+
+      <div class="refstale hidden" id="refStale"><b>You edited the note by hand, so later entries are not added to it.</b>
+        <button class="btn btn-ghost btn-sm" id="refRebuild">Rebuild and discard my edits</button></div>
       <div class="field"><label for="refText">The note <em class="opt">you can edit this</em></label>
         <textarea id="refText" spellcheck="false"></textarea></div>
-      <div class="refstale hidden" id="refStale">The findings have changed since you edited this note.
-        <button class="btn btn-ghost btn-sm" id="refRebuild">Rebuild and discard my edits</button></div>
       <div class="row">
         <button class="btn btn-teal btn-sm" id="refCopy">Copy note</button>
         <button class="btn btn-ghost btn-sm" id="refPrint">Print or save as PDF</button>
@@ -5207,6 +5212,31 @@ const REFER_NAME = { ulcer:'break in the skin', depth:'depth on probing', ptb:'p
 /* "Not assessed" and "Not done" are answers to the question and not to the clinical point. */
 const referKnown = (a, id) => a[id] !== undefined && a[id] !== 'unk' && a[id] !== 'nd';
 
+/* "Not done" is on the record, so it is not called "not recorded" two lines above where it is printed. */
+const referOpen = (a, open) => { const blank = open.filter(n => a[Object.keys(REFER_NAME).find(k => REFER_NAME[k] === n)] === undefined), rest = open.filter(n => !blank.includes(n));
+  return [blank.length && `Not recorded: ${blank.join(', ')}.`, rest.length && `Not done or not known: ${rest.join(', ')}.`].filter(Boolean).join(' '); };
+
+/* What the note would print as NOT RECORDED, asked where it is missed. Each scale's tab asks only its
+   own questions, so "all answered" there can still leave the note short: a break in the skin is not
+   part of the antibiotic questions, and allergy is asked only when an antibiotic is advised.
+   A question stays on screen once shown, or it would vanish under the finger that answered it. */
+let refAsked = new Set();
+function renderRefAsk(a){
+  const probe = id => a.ulcer === 'no' && (id === 'depth' || id === 'ptb'), all = Object.keys(REFER_NAME).concat('allergy', 'egfr');
+  const val = id => id === 'allergy' || id === 'egfr' ? abxGates[id] : a[id], none = all.filter(id => val(id) === undefined && !probe(id));
+  const first = !refAsked.size; none.forEach(id => refAsked.add(id));
+  const list = all.filter(id => refAsked.has(id) && !probe(id)), box = $('refAsk'), at = document.activeElement && document.activeElement.id;
+  box.classList.toggle('hidden', !list.length); box.classList.toggle('done', !none.length);
+  if (first) box.open = list.length <= 4;                // a long list stays folded, so the note is not pushed away
+  $('refAskH').textContent = none.length ? `${count(none.length, 'answer')} missing from the note. Answer here:` : 'Nothing is missing from the note now';
+  $('refAskF').innerHTML = list.map(id => { const g = ABX_GATE_FIELDS.find(f => f[0] === id), q = ASK.dfu.find(f => f.id === id), opts = g ? g[3] : q.opts;
+    return `<div class="field"><label for="ask_${id}">${g ? g[1] : q.q}</label><select id="ask_${id}" data-ask="${id}"><option value="">\u2014 not recorded</option>${opts.map(([v, l]) => `<option value="${v}"${val(id) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`; }).join('');
+  if (at && at.startsWith('ask_') && $(at)) $(at).focus();
+}
+$('refAskF').onchange = e => { const id = e.target.dataset.ask, o = id === 'allergy' || id === 'egfr' ? abxGates : answers.dfu; if (!id) return;
+  if (e.target.value) o[id] = e.target.value; else delete o[id];
+  renderDecide(); renderAssessJourney(); if (lastPred) renderClass(); };
+
 function referUrgency(a){
   const red = REFER_RED.filter(([id, hit]) => hit(a[id])).map(x => x[2]);
   const open = Object.keys(REFER_NAME).filter(id => !referKnown(a, id)
@@ -5214,7 +5244,7 @@ function referUrgency(a){
     && !(a.ulcer === 'no' && (id === 'depth' || id === 'ptb'))).map(id => REFER_NAME[id]);
   if (red.length) return { level:'same', label:'SAME DAY', why:'Because of: ' + red.join('; ') + '.', open };
   if (open.length) return { level:'open', label:'NOT SETTLED: treat as urgent until checked',
-    why:'Same-day signs have not been excluded. Not recorded: ' + open.join(', ') + '.', open };
+    why:'Same-day signs have not been excluded. ' + referOpen(a, open), open };
   if (a.ulcer === 'no') return { level:'path', label:'BY LOCAL PATHWAY',
     why:'No open ulcer and no same-day sign recorded. An at-risk or healed foot still needs foot protection.', open };
   return { level:'day', label:'WITHIN 1 WORKING DAY',
@@ -5320,6 +5350,7 @@ function renderRefer(){
     $('referWaitH').textContent = h; $('referWaitP').textContent = p; return;
   }
   const a = answers.dfu;
+  $('refCaseWhat').textContent = kase ? `${kase.code} is a random code the app made for this case, so that two cases are not mixed up. It is not the patient\u2019s I.C. or RN.` : '';
   $('refCase').textContent = [kase && 'Case ' + kase.code, caseWhere(a)].filter(Boolean).join(' \u00b7 ');
   [['refSite', SITE_DFU, 'site'], ['refSide', SIDE_DFU, 'side']].forEach(([id, list, key]) => {
     const el = $(id);
@@ -5331,12 +5362,13 @@ function renderRefer(){
   const u = referUrgency(a), el = $('refUrg');
   el.className = 'refurg' + (u.level === 'same' ? ' crit' : '');
   el.innerHTML = `<b>${u.label}</b><span>${u.why}</span>`
-    + (u.level === 'same' && u.open.length ? `<span>Still not recorded: ${u.open.join(', ')}.</span>` : '');
+    + (u.level === 'same' && u.open.length ? `<span>${referOpen(a, u.open)}</span>` : '');
   $('goUrg').className = el.className; $('goUrg').innerHTML = el.innerHTML;
   const h = referHealing();
   $('refHealRow').classList.toggle('hidden', !h);
   if (!h) $('refHeal').checked = false;
   $('refHealTxt').textContent = h ? `Include the Healing tab result: ${h}. Tick only if it is this same wound.` : '';
+  renderRefAsk(a);
   const text = referText();
   /* An edited note is the clinician's. It is never overwritten; the change is announced instead. */
   if (!referEdited){ $('refText').value = text; referBuilt = text; }
@@ -5344,7 +5376,7 @@ function renderRefer(){
 }
 
 function referReset(){
-  referIn = {}; referEdited = false; referBuilt = ''; $('refHeal').checked = false;
+  refAsked = new Set(); referIn = {}; referEdited = false; referBuilt = ''; $('refHeal').checked = false;
 }
 Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referIn[k] = $(id).value; renderRefer(); }; });
 [['refSite', 'site'], ['refSide', 'side']].forEach(([id, k]) => { $(id).onchange = () => {
@@ -5352,6 +5384,7 @@ Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referI
   renderRefer(); renderCase(); }; });
 $('refHeal').onchange = renderRefer;
 $('goRefer').onclick = () => $('tabReferral').click();
+$('tabReferral').addEventListener('click', () => { refAsked = new Set(); renderRefer(); });       // answered ones are gone next time
 document.querySelectorAll('.refBack').forEach(b => { b.onclick = () => $('tabGrading').click(); });
 $('refText').oninput = () => { referEdited = true; };
 $('refRebuild').onclick = () => { referEdited = false; renderRefer(); };
@@ -5587,7 +5620,7 @@ function renderCase(){
   show('caseBar', live);
   if (live){
     const a = answers.dfu, sel = (id, lab, list, v) => `<label>${lab}<select data-cs="${id}"><option value="">\u2014 not recorded</option>${list.map(x => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
-    $('caseBar').innerHTML = `<div class="top"><span>Case <b>${kase.code}</b> \u00b7 ${caseWhere(a) || 'started ' + caseWhen(kase.started).replace('today at ', '')}</span>`
+    $('caseBar').innerHTML = `<div class="top"><span>Case <b>${kase.code}</b> \u00b7 ${caseWhere(a) || 'started ' + caseWhen(kase.started).replace('today at ', '')}<small class="small" style="display:block">${kase.code} is a random code for this case, not a patient number.</small></span>`
       + (hold ? '' : `<span>${more ? more + ' &nbsp; ' : ''}${caseBtn('wrong', 'Wrong patient?', 'lk')}</span>`) + '</div>'
       + (!hold && !(a.site && a.side) ? `<div class="pick">${sel('side', 'Which foot?', SIDE_DFU, a.side)}${sel('site', 'Where on the foot?', SITE_DFU, a.site)}</div>` : '')
       + (caseKept ? '' : `<p class="warn"><b>Not saved.</b> This browser does not let the app keep your answers. Finish before you close the page.</p>`)
@@ -5914,7 +5947,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.83';
+const BUILD = '2026-12-31 \u00b7 v11.84';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

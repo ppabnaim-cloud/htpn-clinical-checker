@@ -2558,6 +2558,17 @@ const main = async () => {
   await setR({ ulcer: 'yes', infection: 'yes' })
   check('a grade reached before every finding is in is printed as provisional',
         /Infection: Mild infection.*PROVISIONAL, not recorded:.*systemic signs/.test(await note()))
+  /* Every question on the Antibiotic tab answered, and the note still short of three. */
+  { const { ulcer, ...abxOnly } = clear, asks = () => pgR.evaluate(`[...document.querySelectorAll('#refAskF select')].map(x => x.dataset.ask).join()`)
+    await pgR.evaluate(`abxGates = {}`); await setR({ ...abxOnly, ptb: 'nd' }); await pgR.click('#tabReferral'); await pgR.waitForTimeout(200)
+    check('what the note is missing is asked just above it', await asks() === 'ulcer,allergy,egfr' && await pgR.isVisible('#ask_ulcer') && /3 answers missing/.test(await pgR.innerText('#refAskH')), await asks())
+    check('"not done" is not called "not recorded"', /Not recorded: break in the skin\. Not done or not known: probe-to-bone\./.test(await note()), (await note()).slice(0, 600))
+    await pgR.selectOption('#ask_ulcer', 'yes'); await pgR.selectOption('#ask_allergy', 'no'); await pgR.selectOption('#ask_egfr', 'ge60'); const full = await note()
+    check('each answer there reaches the note', /Break in the skin: Ulcer present/.test(full) && /Wagner: 1/.test(full) && /Penicillin allergy: No known allergy/.test(full) && /Renal function: eGFR 60 or above/.test(full), full.slice(-900))
+    check('and Grading has it too', await pgR.evaluate(`answers.dfu.ulcer === 'yes' && abxGates.allergy === 'no'`) && /Nothing is missing/.test(await pgR.innerText('#refAskH')))
+    await pgR.fill('#refHx', 'typed history'); check('what is typed in the boxes reaches the note', /History: typed history/.test(await note())); await pgR.fill('#refHx', '')
+    const c = await pgR.evaluate(`[kase && kase.code, document.getElementById('refCaseWhat').textContent]`); check('the case code is explained', !c[0] || (c[1].includes(c[0]) && /random code/.test(c[1]) && /not the patient/.test(c[1])), c)
+    await pgR.evaluate(`abxGates = {}`); await pgR.click('#tabGrading') }
   await setR({ ...clear, abscess: 'yes' })
   const clash = await note()
   check('"not infected" beside an abscess is flagged, not printed as uninfected',

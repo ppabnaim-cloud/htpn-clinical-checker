@@ -2191,6 +2191,16 @@ const main = async () => {
      and the tap that followed divided by 1 cm. Dr Naim's screenshot showed the box reading 1
      with his own figure gone. Both the surviving value and the resulting px/cm are asserted,
      because an area alone comes out plausible-looking at the wrong scale. */
+  /* No default length: an untouched 1 on one photograph makes an unchanged wound look nearly healed. */
+  const hs = () => pgS.evaluate(`(() => { const e = document.querySelector('[data-heal-cm="a"]'); return { v: e.value, bad: e.getAttribute('aria-invalid'), focus: document.activeElement === e, pick: !!healPick, px: loadHealSlots().a.px_per_cm, toast: document.getElementById('toast').textContent } })()`)
+  let h0 = await hs(); check('both ruler lengths on Healing start empty', h0.v === '' && await pgS.inputValue('[data-heal-cm="b"]') === '')
+  await pgS.click('[data-heal-scale="a"]'); h0 = await hs()
+  check('Set scale asks for the length first', h0.bad === 'true' && h0.focus && !h0.pick && /Type the true length/.test(h0.toast), JSON.stringify(h0))
+  await tapS('a', 132, 140, 228, 140); check('tapping the photograph then sets nothing on the slot', !(await hs()).px)
+  await pgS.fill('[data-heal-cm="a"]', '4'); check('typing clears the red box on the slot', (await hs()).bad === null)
+  await pgS.click('[data-heal-scale="a"]'); await pgS.waitForTimeout(200); await pgS.fill('[data-heal-cm="a"]', ''); await tapS('a', 132, 140, 228, 140); h0 = await hs()
+  check('a slot length cleared before the second tap is asked for again', !h0.px && h0.pick && h0.bad === 'true', JSON.stringify(h0))
+  await pgS.click('[data-heal-scale="a"]'); await pgS.waitForTimeout(200); check('the scale can still be cancelled with the box empty', !(await hs()).pick)
   await pgS.fill('[data-heal-cm="a"]', '9')
   await pgS.click('[data-heal-scale="a"]'); await pgS.waitForTimeout(250)
   check('the typed length survives pressing Set scale',
@@ -2250,6 +2260,10 @@ const main = async () => {
   await pgS.setInputFiles('[data-heal-input="a"]', { name: 'AHMAD 900101-14-5555.jpg', mimeType: 'image/jpeg', buffer: readFileSync('dfu/samples/heal_dfu_day0.jpg') })
   await pgS.waitForFunction(`healNames.a.startsWith('AHMAD') && lastSeg`, null, { timeout: 60000 }); await pgS.waitForTimeout(300)
   const nm = () => pgS.evaluate(`({ kept: /AHMAD|900101/.test(JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })), shown: /AHMAD/.test(document.getElementById('healSlotA').textContent), figures: (loadHealSlots().a || {}).size_px > 0 })`)
+  await pgS.fill('[data-heal-cm="a"]', '7'); await pgS.click('[data-heal-scale="a"]'); await pgS.waitForTimeout(200)
+  await pgS.setInputFiles('[data-heal-input="a"]', { name: 'AHMAD two.jpg', mimeType: 'image/jpeg', buffer: readFileSync('dfu/samples/heal_dfu_day0.jpg') })
+  await pgS.waitForFunction(`healNames.a === 'AHMAD two.jpg'`, null, { timeout: 60000 }); await pgS.waitForTimeout(300)
+  h0 = await hs(); check('a new photograph on the slot starts with an empty length and no half-set scale', h0.v === '' && !h0.pick && !h0.px, JSON.stringify(h0))
   const nm1 = await nm(); check('a photograph’s file name is shown while the page is open and never stored', nm1.shown && !nm1.kept && nm1.figures, JSON.stringify(nm1))
   await pgS.evaluate(`(() => { const o = loadHealSlots(); o.a.photo_date = '2026-03-13'; saveHealSlots(o); const r = JSON.parse(localStorage.wv_healing_slots_v1); r.a.image = 'AHMAD 900101-14-5555.jpg'; r.b = { ...r.a, image: 'Sample I (healing, 3 weeks on)' }; localStorage.wv_healing_slots_v1 = JSON.stringify(r) })()`)
   { const p2 = await pgS.context().newPage(); await p2.goto(pgS.url(), { waitUntil: 'domcontentloaded' }); await p2.waitForTimeout(800)

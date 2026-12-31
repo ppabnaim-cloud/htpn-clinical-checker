@@ -563,6 +563,7 @@ ol.guide b{color:var(--navy)}
 .healcanvas{width:100%;height:auto;display:block;border-radius:6px;cursor:crosshair;touch-action:none}
 .healtools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
 .healtools .btn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.healcm[aria-invalid=true]{border-color:#c0392b!important;box-shadow:0 0 0 2px rgba(192,57,43,.2)}
 .healcm{width:62px;padding:3px 5px;font-size:12px;border:1px solid var(--line);border-radius:5px}
 .healtoolhint{font-size:11.5px;color:var(--muted);margin-bottom:6px}
 .healoffer{display:block;width:100%;text-align:left;padding:8px;margin:0 0 10px;cursor:pointer;
@@ -5954,7 +5955,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.90';
+const BUILD = '2026-12-31 \u00b7 v11.91';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7776,6 +7777,13 @@ const healViews = { a: null, b: null };
    divided by 1 cm: a 9 cm ruler read as 96 px/cm instead of 10.7, and the area came out ~80x
    too small. Held in memory only, like healViews. */
 let healCm = { a: null, b: null };
+/* As on Findings: no default length, because an untouched 1 on one of the two photographs would make a
+   wound that had not changed look nearly healed. */
+function healAsk(which){
+  const box = document.querySelector(`[data-heal-cm="${which}"]`);
+  if (box){ box.setAttribute('aria-invalid', 'true'); box.focus(); }
+  toast('Type the true length in centimetres first');
+}
 let healPick = null;   // { which, pts } while a scale is being set on a slot
 let healMeas = null;   // { which, stage, pts, lenPx } while a slot is being measured
 const HEAL_THUMB_PX = 160;
@@ -7860,7 +7868,7 @@ function healSlotTap(which, e){
     const box = document.querySelector(`[data-heal-cm="${which}"]`);
     const cm = parseFloat(box ? box.value : healCm[which]) || 0;
     if (d < 5 || !(cm > 0)){
-      toast(d < 5 ? 'Those points are too close together' : 'Type the true length in centimetres first');
+      if (cm > 0) toast('Those points are too close together'); else healAsk(which);
       healPick.pts = []; drawHealSlot(which); return;
     }
     s.px_per_cm = d / cm; s.scale_cm = cm; healCm[which] = cm;
@@ -7969,6 +7977,9 @@ function captureHealSlot(which){
     app_build: BUILD, model_sha: (segMetrics && segMetrics.weights_sha256) || ''
   };
   saveHealSlots(slots); healNames[which] = currentName || '';
+  healCm[which] = null;                                  // the length was typed for the photograph just replaced
+  if (healPick && healPick.which === which) healPick = null;
+  if (healMeas && healMeas.which === which) healMeas = null;
   bumpUse('heal.capture');
   /* The comparison is counted when a capture completes a measurable pair, not inside
      renderHealing(), which runs on every visit to the tab and would turn one comparison into
@@ -8100,8 +8111,8 @@ function renderHealing(){
     return `<div class="healtools">
       <button class="btn btn-sm${picking ? ' on' : ''}" data-heal-scale="${which}">${
         picking ? 'Cancel' : s.px_per_cm ? 'Reset scale' : 'Set scale'}</button>
-      <input class="healcm" type="number" min="0.1" step="0.1" value="${
-        (healCm[which] != null ? healCm[which] : (s.scale_cm || 1))
+      <input class="healcm" type="number" min="0.1" step="0.1" inputmode="decimal" value="${
+        (healCm[which] != null ? healCm[which] : (s.scale_cm || ''))
         }" data-heal-cm="${which}" aria-label="true length in centimetres"> cm
       <button class="btn btn-sm${meas ? ' on' : ''}" data-heal-measure="${which}"${
         s.px_per_cm ? '' : ' disabled'}>${meas ? 'Cancel' : 'Measure length \u00d7 width'}</button>
@@ -8238,10 +8249,11 @@ function renderHealing(){
       e.target.value = '';            // so choosing the same file twice still fires
       pickHealPhoto(n.dataset.healInput, f);
     };
-    if (n.dataset.healCm) n.oninput = () => { healCm[n.dataset.healCm] = n.value; };
+    if (n.dataset.healCm) n.oninput = () => { healCm[n.dataset.healCm] = n.value; n.removeAttribute('aria-invalid'); };
     if (n.dataset.healView) n.addEventListener('pointerdown', e => healSlotTap(n.dataset.healView, e));
     if (n.dataset.healScale) n.onclick = () => {
-      const w = n.dataset.healScale;
+      const w = n.dataset.healScale, box = document.querySelector(`[data-heal-cm="${w}"]`);
+      if (!(healPick && healPick.which === w) && !(box && parseFloat(box.value) > 0)) return healAsk(w);
       healMeas = null;
       healPick = (healPick && healPick.which === w) ? null : { which: w, pts: [] };
       renderHealing();
@@ -8266,7 +8278,7 @@ $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs?')) return;
   const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o);
   healThumbs.a = healThumbs.b = null; healNames.a = healNames.b = '';
-  healViews.a = healViews.b = null; healPick = null; healMeas = null;
+  healViews.a = healViews.b = null; healPick = null; healMeas = null; healCm = { a: null, b: null };
   renderHealing();
 });
 

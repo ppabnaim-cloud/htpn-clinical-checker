@@ -5955,7 +5955,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.91';
+const BUILD = '2026-12-31 \u00b7 v11.92';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6602,13 +6602,21 @@ $('viewer').addEventListener('click', e => {
        too small, silently: a 4.4 cm rim of redness becomes 0.44 cm and the criterion flips. There is no way to verify the number, but there is a way to notice an
        implausible consequence, so the implied wound size is checked against the range a foot
        ulcer can actually occupy and the clinician is told rather than left to find out. */
+    let odd = '';
     const impliedCm = lastSeg && lastSeg.found
       ? lastSeg.diamPx * (VIEW / SEG) / (d / cm) : null;
     if (impliedCm !== null && (impliedCm > 30 || impliedCm < 0.2))
-      toast(`That scale makes this wound ${impliedCm.toFixed(1)} cm across \u2014 check the length you typed`);
+      odd = `That scale makes this wound ${impliedCm.toFixed(1)} cm across \u2014 check the length you typed`;
+    /* A hand measurement is two marks on the photograph. The centimetres follow the scale, so a
+       corrected scale has to correct them too; they used to keep the old, wrong size. */
+    const hand = !!(manualMeas && manualMeas.areaCm2 && pxPerCm);
+    if (hand){ const f = pxPerCm / (d / cm), m = manualMeas; m.lenCm *= f; m.widCm *= f; m.areaCm2 = m.lenCm * m.widCm; }
     pxPerCm = d / cm; picking = false; $('viewer').classList.remove('picking');
     $('scaleBtn').textContent = 'Reset scale';
-    showWound(lastSeg); toast(`Scale set: ${pxPerCm.toFixed(0)} px per cm`);
+    if (hand) drawMeas();                                // the marks the new size was worked out from
+    /* One message, so the warning is not covered at once by the confirmation. */
+    showWound(lastSeg); renderMeasUi();
+    toast(odd || (hand ? `Scale set. Your measurement is now ${manualMeas.areaCm2.toFixed(1)} cm\u00b2` : `Scale set: ${pxPerCm.toFixed(0)} px per cm`));
     /* The peri-wound measurement is in centimetres now, so it DEPENDS on this scale: without
        one the criterion reads "Set a scale", and before this line it went on reading that
        after the scale had been set, until the next inference. Re-measure and re-render. */
@@ -7871,6 +7879,9 @@ function healSlotTap(which, e){
       if (cm > 0) toast('Those points are too close together'); else healAsk(which);
       healPick.pts = []; drawHealSlot(which); return;
     }
+    /* A hand measurement keeps its marks and takes the new scale, as on Findings. */
+    const hand = s.area_source === 'manual' && s.px_per_cm > 0 && s.len_cm > 0 && s.wid_cm > 0;
+    if (hand){ const f = s.px_per_cm / (d / cm); s.len_cm *= f; s.wid_cm *= f; s.area_cm2 = s.len_cm * s.wid_cm; s.diam_cm = s.len_cm; }
     s.px_per_cm = d / cm; s.scale_cm = cm; healCm[which] = cm;
     /* A scale set now can still produce an area, because the outline's pixel count was kept
        when the photograph was captured. This is the whole point of storing it: a slot that
@@ -7887,7 +7898,7 @@ function healSlotTap(which, e){
       if (s.area_state === 'no_scale') s.area_state = 'measured';
     }
     healPick = null; saveHealSlots(slots); renderHealing();
-    toast(`Scale set: ${s.px_per_cm.toFixed(1)} px/cm`);
+    toast(hand ? `Scale set. Your measurement is now ${s.area_cm2.toFixed(1)} cm\u00b2` : `Scale set: ${s.px_per_cm.toFixed(1)} px/cm`);
     return;
   }
 

@@ -2051,6 +2051,17 @@ const main = async () => {
         /length .{0,3} width treats the wound as a rectangle/i.test(hand.hint.replace(/\s+/g, ' '))
           && /27 %/.test(hand.hint), hand.hint.slice(0, 180).replace(/\s+/g, ' '))
 
+  /* Two marks on the photograph do not move when the scale is corrected; the centimetres must. */
+  const rescale = async cm => { await pgM.fill('#scaleCm', String(cm)); await pgM.click('#scaleBtn'); await tapPair(100, 100, 200, 100); await pgM.waitForTimeout(300) }
+  const mm = () => pgM.evaluate(`({ l: manualMeas.lenCm, w: manualMeas.widCm, a: manualMeas.areaCm2, px: pxPerCm, val: document.getElementById('sizeVal').textContent, hint: document.getElementById('measHint').textContent, toast: document.getElementById('toast').textContent, note: referText() })`)
+  const px0 = await pgM.evaluate('pxPerCm'); await rescale(1); const m1 = await mm(); await rescale(5); const m5 = await mm()
+  check('correcting the scale corrects a size measured by hand', Math.abs(m5.a / m1.a - 25) < .01 && Math.abs(m5.l - hand.len * px0 / m5.px) < .1, JSON.stringify([m1, m5]).slice(0, 300))
+  check('the readout, the hint and the referral note all show the corrected size', [m5.val, m5.hint].every(t => t.includes(`${m5.l.toFixed(1)} \u00d7 ${m5.w.toFixed(1)} cm`)) && m5.note.includes(`${m5.l.toFixed(1)} x ${m5.w.toFixed(1)} cm`) && /Your measurement is now/.test(m5.toast), JSON.stringify([m5.val, m5.hint, m5.toast]))
+  await pgM.evaluate(`(() => { window.__s = [lastSeg.found, lastSeg.diamPx]; lastSeg.found = true; lastSeg.diamPx = 200 })()`); await rescale(30)
+  check('a length that makes the wound impossibly large is questioned, not just confirmed', /check the length you typed/.test((await mm()).toast), (await mm()).toast)
+  await pgM.evaluate(`[lastSeg.found, lastSeg.diamPx] = window.__s`); await pgM.fill('#scaleCm', String(100 / px0)); await pgM.click('#scaleBtn'); await tapPair(100, 100, 200, 100)
+  check('and back at the first scale the size is the first size', Math.abs((await mm()).a - hand.area) < hand.area * .02, JSON.stringify([(await mm()).a, hand.area]))
+
   await pgM.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
   await pgM.evaluate(`captureHealSlot('b')`)
   await pgM.waitForTimeout(300)
@@ -2176,6 +2187,15 @@ const main = async () => {
         measured.src === 'manual' && measured.area > 20 && measured.state === 'measured'
           && measured.tab === 'tab-healing', JSON.stringify(measured))
 
+  check('the later photograph starts with no ruler length', await pgS.inputValue('[data-heal-cm="b"]') === '')
+  /* Beside the same wound measured by hand three weeks before: the app rightly refuses to compare a hand size with a traced one. */
+  await pgS.evaluate(`window.__was = { ...loadHealSlots().b, photo_date: isoDaysAgo(21) }`)
+  const hb = () => pgS.evaluate(`(() => { const s = loadHealSlots().b, r = healCompare(window.__was, s); return { l: s.len_cm, w: s.wid_cm, a: s.area_cm2, d: s.diam_cm, px: s.px_per_cm, src: s.area_source, par: r.par, rb: r.b, txt: document.getElementById('healSlotB').textContent, toast: document.getElementById('toast').textContent } })()`)
+  const reB = async cm => { await pgS.fill('[data-heal-cm="b"]', String(cm)); await pgS.click('[data-heal-scale="b"]'); await pgS.waitForTimeout(200); await tapS('b', 100, 100, 200, 100) }
+  const b0 = await hb(); await reB(2); const b2 = await hb(); await reB(4); const b4 = await hb()
+  check('correcting the scale on a slot corrects its hand measurement', b4.src === 'manual' && Math.abs(b4.l / b2.l - 2) < .03 && Math.abs(b4.a / b2.a - 4) < .1 && b4.d === b4.l && Math.abs(b2.l * b2.px - b0.l * b0.px) < .01, JSON.stringify([b0, b2, b4]).slice(0, 400))
+  check('and the healing percentage and the screen follow it', Math.abs(b4.par - 100 * (1 - b4.a / b0.a)) < .01 && Math.abs(b2.par - 100 * (1 - b2.a / b0.a)) < .01 && b4.txt.includes(b4.a.toFixed(2)) && /Your measurement is now/.test(b4.toast), JSON.stringify([b4.par, b2.par, b4.toast]))
+
   /* Strip the scale off the earlier slot but keep its pixel count, which is exactly the state
      a photograph captured without a ruler lands in. */
   const after = await pgS.evaluate(`(() => { const o = loadHealSlots()
@@ -2193,7 +2213,7 @@ const main = async () => {
      because an area alone comes out plausible-looking at the wrong scale. */
   /* No default length: an untouched 1 on one photograph makes an unchanged wound look nearly healed. */
   const hs = () => pgS.evaluate(`(() => { const e = document.querySelector('[data-heal-cm="a"]'); return { v: e.value, bad: e.getAttribute('aria-invalid'), focus: document.activeElement === e, pick: !!healPick, px: loadHealSlots().a.px_per_cm, toast: document.getElementById('toast').textContent } })()`)
-  let h0 = await hs(); check('both ruler lengths on Healing start empty', h0.v === '' && await pgS.inputValue('[data-heal-cm="b"]') === '')
+  let h0 = await hs(); check('the earlier photograph starts with no ruler length', h0.v === '')
   await pgS.click('[data-heal-scale="a"]'); h0 = await hs()
   check('Set scale asks for the length first', h0.bad === 'true' && h0.focus && !h0.pick && /Type the true length/.test(h0.toast), JSON.stringify(h0))
   await tapS('a', 132, 140, 228, 140); check('tapping the photograph then sets nothing on the slot', !(await hs()).px)

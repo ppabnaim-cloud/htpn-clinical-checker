@@ -2850,7 +2850,12 @@ function setActive(entry){
   if (entry.scheme === 'wagner') setScheme('wagner'); else if (entry.scheme === 'texas') setScheme('texas');
   if (currentImg && backbone) runInference();
 }
-loadModel().catch(e => {
+/* Settled when every model has loaded or been given up on. Healing waits for it: a photograph read
+   halfway through would be captured without its outline, or with the colour rule's tissue figures. */
+let modelsDone = false;
+const modelsUp = loadModel();
+modelsUp.then(() => { modelsDone = true; }, () => {});
+modelsUp.catch(e => {
   $('modelPill').textContent = 'model: failed';
   $('statusText').textContent = 'Model failed to load: ' + e.message;
   /* The Train button depends on the backbone, so a failure here is the most likely reason it is
@@ -5765,7 +5770,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.79';
+const BUILD = '2026-12-31 \u00b7 v11.80';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7448,6 +7453,10 @@ async function loadHealDemoSlot(which, say){
   const tiles = healDemoTiles();
   const i = which === 'b' ? 1 : 0, b = tiles[i];
   if (!b) throw new Error('no demo photograph for this slot');
+  if (!modelsDone){
+    if (say) say('The app is still loading. The demo will start by itself.');
+    await modelsUp.catch(() => { throw new Error('the app did not finish loading. Check the internet and open the page again.'); });
+  }
   if (say) say(`Analysing ${b.name}\u2026`);
   await new Promise((res, rej) => {
     const img = new Image();
@@ -7467,10 +7476,9 @@ async function loadHealDemoSlot(which, say){
      today rather than the true dates of care, which are the dates destroyed during
      de-identification and do not belong in a demo. */
   const o = loadHealSlots();
-  if (o[which]){
-    o[which].photo_date = isoDaysAgo(i === 0 ? demoInterval(tiles) : 0);
-    saveHealSlots(o);
-  }
+  if (!o[which] || o[which].image !== b.name) throw new Error(`${b.name} could not be read.`);     // never "both were analysed" when one was not
+  o[which].photo_date = isoDaysAgo(i === 0 ? demoInterval(tiles) : 0);
+  saveHealSlots(o);
   return b;
 }
 
@@ -7592,7 +7600,7 @@ const HEAL_THUMB_PX = 160;
 async function pickHealPhoto(which, file){
   if (!file) return;
   if (!/^image\//.test(file.type || '')){ toast('That is not an image file'); return; }
-  if (!segModel){ toast('The models are still loading \u2014 try again in a moment'); return; }
+  if (!segModel || !modelsDone){ toast('The models are still loading \u2014 try again in a moment'); return; }
   bumpUse('upload');
   toast('Analysing\u2026');
   try {
@@ -10719,7 +10727,7 @@ async function cntLoad(){
   cntSafe(cntDraw)(d);
 }
 /* Once a minute, and only while Home is what someone is looking at. */
-const cntTick = cntSafe(() => { if (!document.hidden && !$('tab-home').classList.contains('hidden') && Date.now() - cntLast >= 59000) cntLoad(); });
+const cntTick = cntSafe(() => { if ($('cntCard') && !document.hidden && !$('tab-home').classList.contains('hidden') && Date.now() - cntLast >= 59000) cntLoad(); });
 setInterval(cntTick, 5000);
 document.addEventListener('visibilitychange', cntTick);
 cntOn('tabHome', 'click', () => setTimeout(cntTick));

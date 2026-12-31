@@ -1849,6 +1849,35 @@ const main = async () => {
         !!(demoPi.a && demoPi.b && demoPi.a.photo_date < demoPi.b.photo_date),
         JSON.stringify({ a: demoPi.a && demoPi.a.photo_date, b: demoPi.b && demoPi.b.photo_date }))
   await ctx6.close()
+
+  /* Pressed on a slow connection. The photograph used to be skipped while the models were still
+     arriving, under a message saying both had been analysed. */
+  for (const [arm, broken] of [['pi', false], ['dfu', false], ['pi', true]]) {
+    const cx = await browser.newContext({ viewport: { width: 900, height: 1200 } }), p = await cx.newPage(), warns = []
+    p.on('console', m => { if (/^counter/.test(m.text())) warns.push(m.text().slice(0, 120)) })
+    let open; const gate = new Promise(r => { open = r })
+    await p.route(/\/tissue\/model\.json/, async r => { await gate; await r.continue().catch(() => {}) })
+    await p.route(/\/dfu\/model\/model\.json|\/model\/model\.json/, async r => { if (broken) return r.abort(); await r.continue() })
+    await p.goto(`${APP}?arm=${arm}`, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800)
+    await p.evaluate(`openTab('healing'); document.getElementById('healDemo').click()`)
+    const slots = () => p.evaluate(`(s => ({ a: s.a || null, b: s.b || null, note: document.getElementById('healDemoNote').textContent }))(loadHealSlots())`)
+    if (broken) {
+      await p.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 60000 })
+      const s = await slots()
+      check('if the app cannot load, the demo says so and does not claim to have run', !s.a && !s.b && /could not be loaded/.test(s.note) && !/whole flow/.test(s.note), s.note)
+    } else {
+      await p.waitForFunction(`!!segModel`, null, { timeout: 90000 }); await p.waitForTimeout(500)
+      const early = await slots()
+      await p.evaluate(`pickHealPhoto('a', new File(['x'], 'own.jpg', { type: 'image/jpeg' }))`)
+      const own = await p.evaluate(`document.body.innerText.includes('still loading') && !loadHealSlots().a`)
+      open(); await p.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 120000 })
+      const s = await slots()
+      check(`${arm}: the demo pair waits for the app to finish loading, and says so`, !early.a && !early.b && /still loading/.test(early.note) && own, JSON.stringify(early))
+      check(`${arm}: then it fills both slots`, !!(s.a && s.b) && s.a.image !== s.b.image && /whole flow/.test(s.note), JSON.stringify({ a: s.a && s.a.image, b: s.b && s.b.image, n: s.note.slice(0, 60) }))
+      if (arm === 'pi') { await p.waitForTimeout(5200); check('the counter raises no hidden error on the pressure-injury side', warns.length === 0, warns[0]) }
+    }
+    open(); await cx.close()
+  }
   } // end: piarm
 
   /* ── D4. one slot at a time ─────────────────────────────────────────────────────────────

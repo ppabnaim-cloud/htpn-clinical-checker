@@ -54,6 +54,31 @@ code{font-family:var(--mono);font-size:.9em}
   body.refprint #refSheet{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;font:10.5pt/1.45 var(--sans)}
 }
 
+/* ── guided camera ── */
+#camRun{position:fixed;inset:0;z-index:700;background:#10161d;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.camtop{display:flex;align-items:center;gap:8px;padding:8px 10px}.camtop b{flex:1;font-size:15px;text-align:center}
+.camtop button,.camalt button{min-height:44px;border:1px solid #6b7b8c;border-radius:10px;background:transparent;color:#fff;font:600 13.5px var(--sans);padding:4px 12px}
+.camtop button.on,.camalt button.on{background:#fff;color:#10161d}
+#camStage{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden}
+#camFrame{position:relative;background:#000}#camFrame>*{position:absolute;inset:0;width:100%;height:100%}
+#camGhost{opacity:.4;pointer-events:none}#camGuide{pointer-events:none}
+#camSame{inset:auto 0 0 0;height:auto;background:rgba(0,0,0,.72);font-size:12.5px;text-align:center;padding:5px 8px}
+.camlow{padding:9px 12px 12px;display:grid;gap:9px}
+.camsig{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.camsig div{border:1.5px solid #6b7b8c;border-radius:10px;padding:5px 4px;text-align:center;font-size:12px;line-height:1.3}
+.camsig b{display:block;font-size:12.5px}.camsig .ok{border-color:#4fd1b5}.camsig .bad{border-color:#ffb454;background:#4a3208}
+#camTip{margin:0;font-size:18px;line-height:1.3;font-weight:600;text-align:center;min-height:47px;display:grid;place-items:center}
+#camShoot{justify-self:center;width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #10161d}
+#camShoot:disabled{opacity:.35}#camShoot.ready{background:#4fd1b5}
+.camalt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.camsay{max-width:520px;width:100%;margin:0 auto;display:grid;gap:9px}.camsay h3{margin:0;font-size:19px;color:#fff}.camsay p{margin:0;font-size:15px;line-height:1.45}
+.camsay .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camsay .btn{min-height:50px;padding:8px 10px}
+.camsay .btn-ghost{background:transparent;color:#fff;border:1.5px solid #9fb3c8}
+body.camon .toast{bottom:auto;top:64px}#camLast.hidden{display:block!important;visibility:hidden}
+#camRun button:focus-visible,#camBtn:focus-visible{outline:3px solid #ffb454;outline-offset:2px}
+@media (min-width:900px){#camRun{grid-template-columns:1fr 380px;grid-template-rows:auto 1fr}.camtop{grid-column:1/-1}.camlow{align-content:center;padding:20px}.camsig{grid-template-columns:1fr 1fr}.camsig div{padding:9px}}
+.poornote{margin:8px 0 0;font-size:13.5px;color:#8a4b00}
+
 /* ── fair grading: one photograph, its definitions, and nothing else ── */
 #fairRun{position:fixed;inset:0;z-index:700;background:var(--cloud);display:flex;flex-direction:column}
 #fairRun.hidden,#fairStage.hidden{display:none}
@@ -1266,7 +1291,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <div class="seg" id="diseaseToggle"><button data-v="dfu" class="on">Diabetic foot ulcer</button><button data-v="pi">Pressure injury</button></div>
     </div>
     <div class="capture-grid">
-      <label class="capture-btn">
+      <label class="capture-btn" id="camBtn">
         <svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
         Take photo
         <input type="file" accept="image/*" capture="environment" id="camInput" hidden>
@@ -1297,6 +1322,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <!-- STEP 2: ANALYSE -->
   <section class="card hidden" id="analyse">
     <div class="step"><span class="n">2</span><h3>Analysis</h3><span class="hint tech" id="timing"></span></div>
+    <p class="poornote hidden" id="poorNote"></p>
     <div class="viewer" id="viewer">
       <span class="badge" id="imgName">image</span>
       <canvas id="imgCanvas" width="448" height="448"></canvas>
@@ -2465,6 +2491,12 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
      something odd on a ward still has to be able to say which build they were on. -->
 <div class="toast" id="toast"></div>
 <pre id="refSheet" aria-hidden="true"></pre>
+<div id="camRun" class="hidden" role="dialog" aria-modal="true" aria-label="Take a wound photo">
+  <div class="camtop"><button id="camClose">Close</button><b>Wound photo</b><button id="camLast">Match last photo</button><input type="file" accept="image/*" id="camLastFile" hidden></div>
+  <div id="camStage"><div id="camFrame"><video id="camVideo" playsinline muted autoplay></video><canvas id="camStill" class="hidden"></canvas><canvas id="camGhost" class="hidden"></canvas>
+    <svg id="camGuide" aria-hidden="true"></svg><div id="camSame" class="hidden">Last photo shown. Check that it is the same patient and the same foot.</div></div></div>
+  <div class="camlow" id="camLow"></div>
+</div>
 <div id="fairRun" class="hidden" role="dialog" aria-modal="true" aria-label="Fair grading">
   <div class="fairtop"><b id="fairN"></b><span class="fairprog"><i id="fairBar"></i></span><button class="btn btn-ghost btn-sm" id="fairStop" style="min-height:44px">Stop</button></div>
   <div id="fairStage">
@@ -2974,9 +3006,15 @@ modelsUp.catch(e => {
 
    The figures behind LIGHT_MIN are in docs/photo-light.md. Foot arm only.                    */
 const LIGHT_TOP = 0.01, LIGHT_MIN = 50, LIGHT_DIM = 70;      // read, but with a warning, up to LIGHT_DIM
+let photoPoor = null;                                      // accepted knowing it is blurred or dark: { what, why }
+function renderPoor(){
+  $('poorNote').classList.toggle('hidden', !photoPoor || photoDark);
+  $('poorNote').innerHTML = photoPoor ? `<b>This photo is ${photoPoor.what}.</b> It could not be improved: ${photoPoor.why.toLowerCase()}. Check the app&rsquo;s findings by eye.` : '';
+}
 let photoDark = false, photoDim = false, darkKept = false, retake = false;
-function photoLight(){
-  const d = $('imgCanvas').getContext('2d').getImageData(0, 0, VIEW, VIEW).data, L = [];
+const photoLight = () => lightOf($('imgCanvas'), fit);
+function lightOf(canvas, fit){
+  const d = canvas.getContext('2d').getImageData(0, 0, VIEW, VIEW).data, L = [];
   for (let y = Math.ceil(fit.oy); y < fit.oy + fit.dh - 1; y += 2)
     for (let x = Math.ceil(fit.ox); x < fit.ox + fit.dw - 1; x += 2){
       const o = (y * VIEW + x) * 4;
@@ -3010,7 +3048,7 @@ function renderDark(){
 }
 
 /* ═══════════════════════════ image intake ═══════════════════════════ */
-function useImage(img, name){
+function useImage(img, name, poor){
   const ofCase = referNewPhoto();                    // before currentImg moves on: whose findings are these?
   currentImg = img; currentName = name; lastPred = null; camManual = false; savedThisImage = false;
   pubSigns = {}; cmpSev = null; featPred = {};
@@ -3047,7 +3085,8 @@ function useImage(img, name){
   manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
   const light = photoLight();
   cntPhoto(ofCase);
-  photoDark = light < LIGHT_MIN; photoDim = !photoDark && light < LIGHT_DIM; darkKept = false;
+  photoDark = light < LIGHT_MIN; photoDim = !photoDark && light < LIGHT_DIM; darkKept = !!poor && photoDark;
+  photoPoor = poor || null; renderPoor();
   if (!ofCase) abxGates = {};                        // allergy and renal function belong to the patient
   setCam(segModel ? 1 : 0);
   $('analyse').classList.remove('hidden');
@@ -3069,18 +3108,19 @@ async function fileToImage(file, name){
     /* Returned, not fired and forgotten. A caller that needs the figures - the healing slot
        picker captures as soon as the analysis lands - has to be able to await it. Callers that
        do not care ignore the promise exactly as before. */
-    return useImage(bmp, name);
+    return useImage(bmp, name, file.poor);
   } catch (e) {
     const url = URL.createObjectURL(file); const img = new Image();
     return new Promise((res, rej) => {
-      img.onload = () => { const r = useImage(img, name); URL.revokeObjectURL(url); res(r); };
+      img.onload = () => { const r = useImage(img, name, file.poor); URL.revokeObjectURL(url); res(r); };
       img.onerror = () => { URL.revokeObjectURL(url); toast('That file could not be read as an image');
                             rej(new Error('not an image')); };
       img.src = url;
     });
   }
 }
-$('camInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); cntOwn = 'camera capture'; fileToImage(e.target.files[0], 'camera capture'); } };
+const camTaken = f => { bumpUse('upload'); cntOwn = 'camera capture'; return fileToImage(f, 'camera capture'); };
+$('camInput').onchange = e => { if (e.target.files[0]) camTaken(e.target.files[0]); };
 $('fileInput').onchange = e => { if (e.target.files[0]){ bumpUse('upload'); cntOwn = e.target.files[0].name; fileToImage(e.target.files[0], e.target.files[0].name); } };
 /* A demo image is counted apart from a real photograph. Someone tapping the samples is
    looking at the app; someone uploading a ward photograph is using it, and a usage figure
@@ -4093,12 +4133,12 @@ function renderAbx(){
        means the regimen never appears in the quick view, so when the verdict above says
        infection the mild row is shown provisionally and says so. Escalating to moderate or
        severe only ever adds cover, so a provisional mild line is the safe direction to be
-       wrong in, and the questions below correct it. */
+       wrong in, and the questions correct it. */
     if (!detailFull() && pubInfected){
       el.innerHTML = `<div class="abx mild"><h4>Antibiotics</h4>
         <div class="lbl">Provisional &mdash; mild infection assumed</div>
         <div class="why">Severity needs the examination: erythema extent, abscess and systemic
-        signs are not in the photograph. Answer those below to confirm or escalate.</div>
+        signs are not in the photograph. Answer those above to confirm or escalate.</div>
         ${regimenHtml({ label:'Mild', notes:[] })}
         <div class="policy"><b>Decision support, not a prescription.</b> Check against the
         current guideline and the patient in front of you.</div></div>`;
@@ -4194,7 +4234,7 @@ function ruleInfection(a){
 
   const ischaemic = a.ischaemia === 'yes';
   if (ischaemic && a.infection === 'yes')
-    notes.push('Ischaemia with infection is limb-threatening. Local signs are blunted in an ischaemic foot, so the grade below understates it — treat the urgency as same-day whatever it says, and get a vascular assessment alongside the antibiotic.');
+    notes.push('Ischaemia with infection is limb-threatening. Local signs are blunted in an ischaemic foot, so this grade understates it — treat the urgency as same-day whatever it says, and get a vascular assessment alongside the antibiotic.');
   if (a.ptb === 'pos')
     notes.push('Probe-to-bone is positive, so osteomyelitis is likely. Bone infection needs a longer course and usually a bone specimen, not a wound swab.');
   if (a.gangrene && a.gangrene !== 'none')
@@ -5065,6 +5105,10 @@ function renderDecide(){
      read by the quick view as well, and a hidden panel that stopped updating would be stale
      the moment it reappeared. */
   const isAbx = gk === 'abx';
+  /* On the foot arm the antibiotic follows the questions that decide it: after eight answers it was
+     a scroll back up. Moved only when it is out of place, so an open list is never disturbed. */
+  const box = $('abxBox'), after = DISEASE === 'dfu' ? $('askFind') : $('gradeTabBar');
+  if (box && after && after.nextElementSibling !== box) after.after(box);
   if ($('abxBox'))  $('abxBox').classList.toggle('hidden', !isAbx);
   if ($('ruleLab')) $('ruleLab').classList.toggle('hidden', isAbx);
   if ($('ruleOut')) $('ruleOut').classList.toggle('hidden', isAbx);
@@ -5088,9 +5132,9 @@ function renderDecide(){
     else st.textContent = tabNeed.length + ' answers outstanding';
   }
   if (lead) lead.textContent = !tabNeed.length
-    ? (isAbx ? 'all answered \u2014 the severity above is yours, not the model\u2019s'
+    ? (isAbx ? `all answered \u2014 the severity ${DISEASE === 'dfu' ? 'below' : 'above'} is yours, not the model\u2019s`
              : 'all answered \u2014 the classification above is yours, not the model\u2019s')
-    : tabNeed.length === 1 ? 'one answer completes the result above'
+    : tabNeed.length === 1 ? `one answer completes the result ${isAbx && DISEASE === 'dfu' ? 'below' : 'above'}`
     : isAbx           ? 'these separate a mild infection from a moderate or a severe one'
     : gk === 'texas'  ? 'depth settles the grade; infection and perfusion settle the stage'
     : gk === 'npiap'  ? 'the first two answers decide whether a stage can be assigned at all'
@@ -5245,6 +5289,7 @@ function referText(){
     L.push(`Wound bed: granulation ${pc(t.gran)}, slough ${pc(t.slough)}, necrosis ${pc(t.necro)} (app estimate from colour, not validated)`);
     if (photoDim) L.push('CAUTION: the photo was dim, and shadow can look like dead tissue. Check the wound by eye.');
   }
+  if (photoPoor && !photoDark) L.push(`CAUTION: the photo was ${photoPoor.what} and could not be improved (${photoPoor.why.toLowerCase()}). Check the wound by eye.`);
   if ($('refHeal').checked && referHealing()) L.push('Healing: ' + referHealing());
   L.push('', 'EXAMINATION',
     'Break in the skin: ' + ans('ulcer'), 'Depth on probing: ' + ans('depth'), 'Probe-to-bone: ' + ans('ptb'),
@@ -5423,7 +5468,7 @@ function hidePhoto(){
   ['imgCanvas','camCanvas','segCanvas','tissueCanvas','scaleCanvas'].forEach(id => $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height));
   lastPred = null; lastSeg = null; lastBox = null; lastTissue = null; pxPerCm = null; manualMeas = null; manualBox = null;
   if (lastActs){ lastActs.dispose(); lastActs = null; }
-  pubSigns = {}; pubInfected = false; featPred = {}; photoDark = photoDim = darkKept = false; renderDark();
+  pubSigns = {}; pubInfected = false; featPred = {}; photoDark = photoDim = darkKept = false; photoPoor = null; renderPoor(); renderDark();
   $('imgName').textContent = ''; $('pubResult').innerHTML = '';
 }
 function closePhoto(){
@@ -5547,6 +5592,7 @@ function renderCase(){
       + (!hold && !(a.site && a.side) ? `<div class="pick">${sel('side', 'Which foot?', SIDE_DFU, a.side)}${sel('site', 'Where on the foot?', SITE_DFU, a.site)}</div>` : '')
       + (caseKept ? '' : `<p class="warn"><b>Not saved.</b> This browser does not let the app keep your answers. Finish before you close the page.</p>`)
       + (!hold && currentImg && aiOff() ? `<p class="warn" style="margin-top:6px"><b>AI is off.</b> The photo is too dark to read. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
+      + (!hold && currentImg && photoPoor && !aiOff() ? `<p class="warn" style="margin-top:6px"><b>The photo is ${photoPoor.what}.</b> Check the app&rsquo;s findings by eye. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
       + (!hold && !currentImg ? `<div class="wbtns two">${caseBtn('cam', 'Take photo')}${caseBtn('gal', 'Choose from gallery')}</div>` : '');
   }
   show('caseEnd', live && !hold);
@@ -5575,8 +5621,8 @@ const caseActs = {
   noteyes: () => { noteCheck = false; caseRedraw(); }, noteno: () => { noteCheck = false; referReset(); caseRedraw(); },
   finishask: () => { clearAsk = kase.code; renderCase(); }, keep: () => { clearAsk = ''; renderCase(); }, finish: () => { cntDone('finish'); caseFinish(); cntKeep(); },
   nophoto: () => { noPhoto = true; caseRedraw(); window.scrollTo({ top: 0 }); },
-  cam: () => { retake = false; $('caseCam').click(); }, gal: () => { retake = false; $('caseFile').click(); },
-  retake: () => { retake = true; $('caseCam').click(); },    // the same foot again, so its answers stay
+  cam: () => { retake = false; camOK() ? camOpen(caseTake, () => $('caseCam').click()) : $('caseCam').click(); }, gal: () => { retake = false; $('caseFile').click(); },
+  retake: () => { retake = !camOK(); camOK() ? camOpen(f => { retake = true; return caseTake(f); }, () => { retake = true; $('caseCam').click(); }) : $('caseCam').click(); },    // the same foot again, so its answers stay
   darkok: () => { darkKept = true; caseRedraw(); renderDark(); },
   offok: () => { offShow = false; renderOffline(); }
 };
@@ -5590,14 +5636,17 @@ $('caseBar').onchange = e => {
 };
 /* These two buttons stay on Grading: the photograph is read in the background while the
    questions are answered. */
-[$('caseCam'), $('caseFile')].forEach(el => el.onchange = async () => {
-  const f = el.files[0]; if (!f) return;
-  bumpUse('upload'); photoForCase = noPhoto || retake; retake = false; cntOwn = el.id === 'caseCam' ? 'camera capture' : f.name;
-  try { const job = fileToImage(f, el.id === 'caseCam' ? 'camera capture' : f.name);
+async function caseTake(f, name = 'camera capture'){
+  bumpUse('upload'); photoForCase = noPhoto || retake; retake = false; cntOwn = name;
+  try { const job = fileToImage(f, name);
         const t = setInterval(() => { if (currentImg){ clearInterval(t); renderDecide(); } }, 60);
         await job.finally(() => clearInterval(t)); renderDecide(); }
   catch(e){ console.warn(e); }                       // fileToImage has already told the user
-  finally { photoForCase = false; el.value = ''; }
+  finally { photoForCase = false; }
+}
+[$('caseCam'), $('caseFile')].forEach(el => el.onchange = async () => {
+  const f = el.files[0]; if (!f) return;
+  try { await caseTake(f, el.id === 'caseCam' ? 'camera capture' : f.name); } finally { el.value = ''; }
 });
 
 /* ── no internet ── */
@@ -5865,7 +5914,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.82';
+const BUILD = '2026-12-31 \u00b7 v11.83';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7833,7 +7882,7 @@ function captureHealSlot(which){
     photo_date: (slots[which] && slots[which].image === (currentName || '')
                  && slots[which].photo_date) || today(),
     captured: new Date().toISOString(),
-    found: !!lastSeg.found,
+    found: !!lastSeg.found, poor: photoPoor ? photoPoor.what : null,
     px_per_cm: pxPerCm || null,
     /* A hand measurement wins, and carries area_source so the comparison can refuse to put
        it beside a traced one. Without that field the two are indistinguishable downstream,
@@ -8028,6 +8077,7 @@ function renderHealing(){
           <input type="date" value="${s.photo_date}" data-heal-date="${which}"></div>
         <div class="healnum">${s.area_cm2 !== null ? s.area_cm2.toFixed(2) + ' cm²' : '—'}</div>
         <div class="healstate">${state}</div>
+        ${s.poor ? `<div class="poornote">This photo was ${s.poor}. Check its figures by eye.</div>` : ''}
         ${s.tissue ? `<div class="healtis">granulation ${Math.round(s.tissue.gran*100)} %${
              s.area_cm2 ? ` (${(s.area_cm2 * s.tissue.gran).toFixed(1)} cm²)` : ''} ·
              slough ${Math.round(s.tissue.slough*100)} %${
@@ -8035,6 +8085,7 @@ function renderHealing(){
              necrosis ${Math.round(s.tissue.necro*100)} %</div>` : ''}
         ${healViews[which] ? toolsHtml(s, which) : ''}`
       : `<div class="healempty">Nothing captured yet.</div>`}
+      ${camOK() ? `<button class="btn btn-sm healchoose" data-heal-cam="${which}">Take ${s ? 'a new photo' : 'photo'}</button>` : ''}
       <button class="btn btn-sm healchoose" data-heal-file="${which}">${
         s ? 'Choose a different photograph' : 'Choose a photograph'}</button>
       <input type="file" accept="image/*" hidden data-heal-input="${which}">
@@ -8114,11 +8165,16 @@ function renderHealing(){
   }
 
 
-  const SEL = '[data-heal-cap],[data-heal-date],[data-heal-demo],[data-heal-scale],[data-heal-measure],[data-heal-view],[data-heal-file],[data-heal-input],[data-heal-cm]';
+  const SEL = '[data-heal-cam],[data-heal-cap],[data-heal-date],[data-heal-demo],[data-heal-scale],[data-heal-measure],[data-heal-view],[data-heal-file],[data-heal-input],[data-heal-cm]';
   $('healSlotA').querySelectorAll(SEL).forEach(wire);
   $('healSlotB').querySelectorAll(SEL).forEach(wire);
   ['a', 'b'].forEach(drawHealSlot);
   function wire(n){
+    /* The other slot's photograph is the faint copy, when this page still holds it. The name carries
+       the time because a slot keeps its old date when a photograph of the same name replaces it. */
+    if (n.dataset.healCam) n.onclick = () => { const w = n.dataset.healCam;
+      camOpen(f => pickHealPhoto(w, Object.assign(new File([f], 'camera ' + new Date().toLocaleTimeString('en-GB'), { type: f.type }), { poor: f.poor })),
+        () => document.querySelector(`[data-heal-input="${w}"]`).click(), w === 'b' ? healViews.a : null); };
     if (n.dataset.healFile) n.onclick = () => {
       const i = document.querySelector(`[data-heal-input="${n.dataset.healFile}"]`); if (i) i.click();
     };
@@ -11103,6 +11159,195 @@ function renderModelList(){
   $('modelList').innerHTML = rows.map(e => `<div class="model-row"><div class="who"><b>${e.name}</b><small>${e.kind === 'demo' ? 'MobileNetV2 · 2 heads · FUSeg weak labels' : `${e.classes.length} classes: ${e.classes.join(', ')}` + (e.metrics && e.metrics.accuracy !== undefined ? ` · held-out acc ${(e.metrics.accuracy*100).toFixed(0)} %` : '') + (e.when ? ` · ${new Date(e.when).toLocaleDateString()}` : '')}<br>covers: <b>${covers(e)}</b></small></div>${active === e ? '<span class="agree">active</span>' : `<button class="btn btn-ghost btn-sm" data-name="${e.name}">Use</button>`}</div>`).join('') || '<p class="small">No models yet.</p>';
   $('modelList').querySelectorAll('button[data-name]').forEach(b => b.onclick = () => { setActive(registry[b.dataset.name]); toast(`Active: ${b.dataset.name}`); });
 }
+
+/* ═══════════════════════════ guided camera ═══════════════════════════
+   Foot arm only, and only where the browser offers a camera; everywhere else "Take photo" opens the
+   phone's own camera as before, and that is always one tap away here too.
+
+   Four signals. Light is the reading the app already refuses photographs on, so the two cannot
+   disagree. Blur and distance come from the picture. ANGLE IS NOT MEASURED: a phone knows how it is
+   tilted, not how the wound lies, so the screen says "by eye" instead of showing a tick it cannot earn.
+
+   Nothing is stored. The view, the photograph and the faint copy stay in memory until this closes. */
+/* CAM_SHARP and the figures behind it: docs/guided-camera.md. CAM_CELLS is the app's own limit for
+   an outline too small to measure. CAM_GLARE is a working limit. */
+const CAM_SHARP = 0.30, CAM_CELLS = 150, CAM_GLARE = 0.10;
+const CAM_WHY = ['Patient cannot keep still', 'Too painful to move', 'Room light is poor', 'Wound is hard to reach', 'Another reason'];
+let camHas = false, cam = null;
+const camOK = () => camHas && DISEASE === 'dfu';
+const camLook = () => navigator.mediaDevices && navigator.mediaDevices.getUserMedia && navigator.mediaDevices.enumerateDevices
+  ? navigator.mediaDevices.enumerateDevices().then(l => { const was = camHas; camHas = l.some(d => d.kind === 'videoinput'); if (camHas !== was) renderHealing(); }).catch(() => {}) : null;
+
+/* How much of the fine detail an extra blur would remove. A sharp picture loses most of its
+   detail; a blurred one has little left to lose. Being a proportion, it does not depend on how
+   much detail the wound has, and the lower of the two directions catches a moving hand. */
+function camSharp(d, N){
+  const g = new Float32Array(N * N), m = N >> 3;
+  for (let i = 0; i < g.length; i++) g[i] = .299 * d[4*i] + .587 * d[4*i+1] + .114 * d[4*i+2];
+  const along = st => { let all = 0, lost = 0;
+    for (let y = m; y < N - m; y++) for (let x = m; x < N - m; x++){ const i = y * N + x, a = Math.abs(g[i] - g[i - st]);
+      all += a; lost += Math.max(0, a - Math.abs(g[i + 4*st] - g[i - 5*st]) / 9); }
+    return all ? lost / all : 0; };
+  return Math.min(along(1), along(N));
+}
+const camPad = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function camRead(src, w, h){                             // light, blur and glare of one frame
+  const v = camPad(VIEW, VIEW), sc = Math.min(VIEW / w, VIEW / h), dw = Math.round(w * sc), dh = Math.round(h * sc);
+  const f = { ox: Math.round((VIEW - dw) / 2), oy: Math.round((VIEW - dh) / 2), dw, dh }, x = v.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#000'; x.fillRect(0, 0, VIEW, VIEW);
+  if (src === $('camStill')) drawReducedRect(x, src, 0, 0, w, h, f.ox, f.oy, dw, dh); else x.drawImage(src, f.ox, f.oy, dw, dh);
+  const N = 256, a = camPad(2 * N, 2 * N), b = camPad(N, N), s = Math.min(w, h), y = b.getContext('2d', { willReadFrequently: true });
+  a.getContext('2d').drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 2 * N, 2 * N); drawReducedRect(y, a, 0, 0, 2 * N, 2 * N, 0, 0, N, N);
+  const d = y.getImageData(0, 0, N, N).data; let hot = 0;
+  for (let j = N / 4; j < N * 3 / 4; j++) for (let i = N / 4; i < N * 3 / 4; i++){ const o = (j * N + i) * 4; if (d[o] >= 250 && d[o+1] >= 250 && d[o+2] >= 250) hot++; }
+  return { light: lightOf(v, f), sharp: camSharp(d, N), glare: hot / (N * N / 4) };
+}
+/* 'ok', 'fit', or '' when no wound was found. It does not say nearer or further: a wound photographed
+   too close breaks into small pieces in the outline and looks the same as one too far away. */
+async function camSize(src, w, h){
+  if (!segModel) return '';
+  const c = camPad(SEG, SEG), s = Math.min(w, h); c.getContext('2d').drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, SEG, SEG);
+  const t = tf.tidy(() => segModel.predict(tf.browser.fromPixels(c).toFloat().div(127.5).sub(1).expandDims(0))), q = await t.data(); t.dispose();
+  const b = largestBlob(q); if (!b.found) return '';
+  const [x0, y0, x1, y1] = b.bbox.map(v => v / SEG), e = .035, off = ((x0 + x1) / 2 - .5) ** 2 / .33 ** 2 + ((y0 + y1) / 2 - .42) ** 2 / .28 ** 2;      // the oval drawn in camFit
+  return b.sizePx < CAM_CELLS || x0 < e || y0 < e || x1 > 1 - e || y1 > 1 - e || off > .64 ? 'fit' : 'ok';
+}
+const camLow = (m, dark, blur) => ({ dark: m.light < dark, blur: m.sharp < blur, glare: m.glare > CAM_GLARE });
+const camSigns = (q, size) => [['Light', q ? (q.dark ? 'too dark' : q.glare ? 'shiny spot' : 'good') : 'checking', !!q && !q.dark && !q.glare],
+  ['Focus', q ? (q.blur ? 'blurred' : 'good') : 'checking', !!q && !q.blur],
+  ['Distance', { ok: 'good', fit: 'check' }[size] || 'by eye', size === 'ok' ? true : size ? false : null],
+  ['Angle', cam.ghost ? 'match photo' : 'by eye', null]]
+  .map(([n, t, ok]) => `<div class="${q || n === 'Angle' ? ok === null ? '' : ok ? 'ok' : 'bad' : ''}"><b>${n}</b>${ok ? '&#10003; ' : ok === false && q ? '! ' : ''}${t}</div>`).join('');
+/* One tip, the one that matters most: without light nothing else can be judged. */
+const camTip = (q, size) => !q ? 'Hold the phone over the wound.' : q.dark ? 'Turn on a light near the foot.' : q.blur ? 'Hold still.' : q.glare ? 'Move the light to the side.'
+  : size === 'fit' ? 'Fit the whole wound in the oval.' : cam.ghost ? 'Match the faint photo, then press the button.' : 'Ruler in the box, phone flat to the wound. Then press the button.';
+
+function camOpen(done, own, last){
+  cam = { done, own, ghost: false, was: document.activeElement, size: '', n: 0 };
+  $('camRun').classList.remove('hidden'); document.body.classList.add('camon'); document.body.style.overflow = 'hidden';
+  $('camLast').classList.add('hidden'); camGhostSet(null);
+  if (last) camGhostSet(camTrim(last));
+  camStart(); $('camClose').focus();
+}
+function camStop(){ if (!cam) return; clearTimeout(cam.t); if (cam.stream) cam.stream.getTracks().forEach(t => t.stop()); cam.stream = null; $('camVideo').srcObject = null; }
+function camClose(){ if (!cam) return; camStop(); const w = cam.was; cam = null; camGhostSet(null);
+  $('camStill').width = $('camStill').height = 0; $('camRun').classList.add('hidden'); document.body.classList.remove('camon'); document.body.style.overflow = ''; if (w && w.focus) w.focus(); }
+async function camStart(){
+  const me = cam; camStop(); me.live = true; me.q = me.raw = null; me.size = ''; me.file = null;
+  $('camVideo').classList.remove('hidden'); $('camStill').classList.add('hidden'); $('camGuide').classList.remove('hidden');
+  $('camLow').innerHTML = `<div class="camsig" id="camSig">${camSigns(null, '')}</div><p id="camTip" aria-live="polite">Starting the camera\u2026</p>
+    <button id="camShoot" aria-label="Take the photo" disabled></button><div class="camalt"><button id="camTorch" class="hidden">Phone light</button><button id="camOwn">Use the phone&rsquo;s own camera</button></div>`;
+  $('camShoot').onclick = camShoot; $('camOwn').onclick = camOwn;
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } }); }
+  catch(e){ if (cam === me) camFail(e); return; }
+  if (cam !== me || !me.live || document.hidden){ st.getTracks().forEach(t => t.stop()); return; }      // closed while the browser was asking
+  me.stream = st; const v = $('camVideo'), tr = st.getVideoTracks()[0]; v.srcObject = st;
+  tr.onended = () => { if (cam === me && me.live && me.stream === st) camFail({ name: 'ended' }); };
+  try { await v.play(); } catch(e){}
+  if (cam !== me || me.stream !== st) return;
+  $('camLast').classList.remove('hidden');
+  const can = tr.getCapabilities ? tr.getCapabilities() : {};
+  if (can.torch){ const b = $('camTorch'); b.classList.remove('hidden'); b.onclick = () => { const on = !b.classList.contains('on'); tr.applyConstraints({ advanced: [{ torch: on }] }).then(() => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }).catch(() => toast('The phone light did not switch on')); }; }
+  camFit(); camLoop(me);
+}
+function camOwn(){ const f = cam.own; camClose(); f(); }
+function camFail(e){
+  camStop(); cam.live = false; $('camGuide').classList.add('hidden'); $('camLast').classList.add('hidden');
+  const no = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+  $('camLow').innerHTML = `<div class="camsay"><h3>${no ? 'The camera is blocked' : 'The camera did not start'}</h3><p>${no ? 'This browser was not allowed to use the camera. You can allow it in the browser settings for this site.' : 'Another app may be using it.'} The phone&rsquo;s own camera still works.</p>
+    <button class="btn btn-teal" id="camOwn">Use the phone&rsquo;s own camera</button><button class="btn btn-ghost" id="camAgain">Try again</button></div>`;
+  $('camOwn').onclick = camOwn; $('camAgain').onclick = camStart;
+}
+/* A signal changes only when two readings in a row agree, or the words would flicker. */
+async function camLoop(me){
+  const v = $('camVideo'); if (cam !== me || !me.live || !me.stream) return;
+  if (v.videoWidth && v.readyState >= 2){
+    if (me.fw !== v.videoWidth || me.fh !== v.videoHeight) camFit();
+    const q = camLow(camRead(v, v.videoWidth, v.videoHeight), LIGHT_MIN, CAM_SHARP), key = JSON.stringify(q);
+    if (!me.q || key === me.raw) me.q = q;
+    me.raw = key; $('camShoot').disabled = false;
+    /* The outline costs far more than the rest, so it waits for a frame worth reading. */
+    if (!q.dark && !q.blur && Date.now() - (me.sizeAt || 0) > 1500){
+      const z = await camSize(v, v.videoWidth, v.videoHeight).catch(() => ''); if (cam !== me || !me.live) return;
+      me.size = z; me.sizeAt = Date.now(); }
+    $('camSig').innerHTML = camSigns(me.q, me.size); const t = camTip(me.q, me.size); if ($('camTip').textContent !== t) $('camTip').textContent = t;
+    $('camShoot').classList.toggle('ready', !me.q.dark && !me.q.blur && !me.q.glare && (me.size === 'ok' || !me.size));
+  }
+  me.t = setTimeout(() => camLoop(me), 350);
+}
+/* The frame takes the camera's own shape, so what is seen is what is kept. The guide sits in the
+   middle square, which is the part the outline model reads. */
+function camFit(){
+  if (!cam) return;
+  const st = $('camStage'), v = $('camVideo'), c = $('camStill'), w = cam.live ? v.videoWidth : c.width, h = cam.live ? v.videoHeight : c.height; if (!w || !h) return;
+  cam.fw = w; cam.fh = h; const k = Math.min(st.clientWidth / w, st.clientHeight / h);
+  $('camFrame').style.width = w * k + 'px'; $('camFrame').style.height = h * k + 'px';
+  const s = Math.min(w, h), X = (w - s) / 2, Y = (h - s) / 2, u = s / 100, g = $('camGuide'); g.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const two = d => `<g fill="none" stroke="#000" stroke-opacity=".55" stroke-width="${1.5 * u}">${d}</g><g fill="none" stroke="#fff" stroke-width="${.7 * u}" stroke-dasharray="${3 * u} ${2 * u}">${d}</g>`;
+  g.innerHTML = two(`<ellipse cx="${X + 50 * u}" cy="${Y + 42 * u}" rx="${33 * u}" ry="${28 * u}"/><rect x="${X + 17 * u}" y="${Y + 78 * u}" width="${66 * u}" height="${12 * u}" rx="${2 * u}"/>`)
+    + `<g fill="#fff" stroke="#000" stroke-opacity=".7" stroke-width="${u}" paint-order="stroke" font-family="sans-serif" font-weight="700" text-anchor="middle" font-size="${4.6 * u}"><text x="${X + 50 * u}" y="${Y + 10 * u}">Wound here</text><text x="${X + 50 * u}" y="${Y + 85.7 * u}">Ruler here</text></g>`;
+  camGhostDraw();
+}
+/* ── the faint copy ── */
+function camTrim(view){                                  // the healing view is a square with black bars; take them off
+  const N = view.width, d = view.getContext('2d').getImageData(0, 0, N, N).data; let a = N, b = N, c = -1, e = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){ const o = (y * N + x) * 4; if (d[o] + d[o+1] + d[o+2] > 12){ a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); e = Math.max(e, y); } }
+  if (c < a) return null;
+  const t = camPad(c - a + 1, e - b + 1); t.getContext('2d').drawImage(view, a, b, t.width, t.height, 0, 0, t.width, t.height); return t;
+}
+function camGhostSet(img){ if (cam) cam.ghostImg = img; camGhostShow(!!img); }
+function camGhostShow(on){
+  if (cam) cam.ghost = on && !!cam.ghostImg;
+  $('camGhost').classList.toggle('hidden', !on); $('camSame').classList.toggle('hidden', !on);
+  $('camLast').textContent = on ? 'Hide last photo' : 'Match last photo'; $('camLast').classList.toggle('on', on); camGhostDraw();
+  if (!on && !cam){ $('camGhost').width = $('camGhost').height = 0; }
+}
+function camGhostDraw(){
+  const m = cam && cam.ghost && cam.ghostImg, g = $('camGhost'); if (!m || !cam.fw) return;
+  const z = Math.min(1, 900 / Math.max(cam.fw, cam.fh)); g.width = Math.round(cam.fw * z); g.height = Math.round(cam.fh * z);
+  const k = Math.min(g.width / m.width, g.height / m.height); g.getContext('2d').drawImage(m, (g.width - m.width * k) / 2, (g.height - m.height * k) / 2, m.width * k, m.height * k);
+}
+$('camLast').onclick = () => { if (cam.ghostImg) camGhostShow(!cam.ghost); else $('camLastFile').click(); };
+$('camLastFile').onchange = async () => { const f = $('camLastFile').files[0], me = cam; $('camLastFile').value = ''; if (!f || !me) return;
+  try { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); if (cam === me) camGhostSet(b); } catch(e){ toast('That file could not be read as an image'); } };
+
+/* ── after the button ── */
+function camShoot(){
+  const v = $('camVideo'), c = $('camStill'); if (!cam || !v.videoWidth) return;
+  c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  cam.live = false; camStop(); v.classList.add('hidden'); c.classList.remove('hidden'); $('camGuide').classList.add('hidden'); $('camLast').classList.add('hidden'); $('camGhost').classList.add('hidden'); $('camSame').classList.add('hidden');
+  const q = camLow(camRead(c, c.width, c.height), LIGHT_MIN, CAM_SHARP); cam.q = q;
+  const bad = [q.dark && 'too dark', q.blur && 'blurred'].filter(Boolean).join(' and '); cam.bad = bad;
+  const soft = q.glare ? 'There is a shiny spot on the wound.' : cam.size === 'fit' ? 'Is the whole wound in view?' : '';
+  $('camLow').innerHTML = `<div class="camsay" role="status">${bad
+    ? `<h3>Not clear enough: ${bad}</h3><p>${q.dark ? 'Turn on a light near the foot.' : 'Rest your elbows, hold still, then press.'}</p><button class="btn btn-teal" id="camRe">Take again</button><button class="btn btn-ghost" id="camCant">I cannot get a better one</button>`
+    : `<h3>${soft || 'The photo is clear'}</h3><p>Check by eye: whole wound in the photo, ruler beside it, phone flat to the wound.</p><div class="two"><button class="btn btn-ghost" id="camRe">Take again</button><button class="btn btn-teal" id="camUse">Use this photo</button></div>`}</div>`;
+  $('camRe').onclick = () => { camGhostShow(!!cam.ghostImg); camStart(); };
+  if (bad) $('camCant').onclick = camCant; else $('camUse').onclick = () => camUse(null);
+  camFit(); (bad ? $('camRe') : $('camUse')).focus();
+}
+function camCant(){
+  $('camLow').innerHTML = `<div class="camsay"><h3>What stopped you?</h3><p>${cam.q.dark ? 'You can carry on. The AI stays off for this photo.' : 'You can carry on. The app will warn that this photo is blurred.'}</p>
+    <div class="two">${CAM_WHY.map(w => `<button class="btn btn-ghost" data-why="${w}">${w}</button>`).join('')}<button class="btn btn-teal" id="camRe">Take again</button></div></div>`;
+  $('camLow').querySelectorAll('[data-why]').forEach(b => { b.onclick = () => camUse({ what: cam.bad, why: b.dataset.why }); });
+  $('camRe').onclick = () => { camGhostShow(!!cam.ghostImg); camStart(); }; camFit();
+}
+async function camUse(poor){
+  const me = cam; if (me.using) return; me.using = true;
+  const blob = await new Promise(k => $('camStill').toBlob(k, 'image/jpeg', .95)); if (cam !== me) return;
+  if (!blob){ me.using = false; return toast('The photo could not be read. Take it again'); }
+  const f = new File([blob], 'camera capture', { type: 'image/jpeg' }); if (poor) f.poor = poor;
+  camClose(); me.done(f);
+}
+$('camClose').onclick = camClose;
+/* The file box stays inside the label, so a tap that comes from it is the phone's own camera. */
+$('camBtn').addEventListener('click', e => { if (e.target === $('camInput') || !camOK()) return; e.preventDefault(); camOpen(camTaken, () => $('camInput').click()); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && cam) camClose(); });
+document.addEventListener('visibilitychange', () => { if (!cam || !cam.live) return; if (document.hidden) camStop(); else camStart(); });
+window.addEventListener('resize', camFit);
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', camLook);
+camLook();
 
 /* ═══════════════════════════ fair grading ═══════════════════════════
    What makes a grade worth having is what the grader did NOT see. So this screen never runs the model,

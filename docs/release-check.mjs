@@ -1324,7 +1324,7 @@ const main = async () => {
   await pg3.waitForTimeout(400)
 
   for (const [sel, label] of [['#tabHome', 'home'], ['#tabFindings', 'findings'],
-                              ['#tabGrading', 'grading'], ['#tabHealing', 'healing'],
+                              ['#tabGrading', 'grading'], ['#tabReferral', 'referral'], ['#tabHealing', 'healing'],
                               ['#tabTrain', 'study team'], ['#tabUsage', 'usage'],
                               ['#tabData', 'dashboard']]) {
     try { await pg3.click(sel) } catch (e) { continue }
@@ -1460,8 +1460,9 @@ const main = async () => {
   /* Healing is a clinical screen, so it sits with the clinical ones and before the locked
      pair, not stranded between them. */
   const tabOrder = await pg5.evaluate(`[...document.querySelectorAll('.tabs button')].map(b => b.dataset.tab)`)
-  check('healing sits after grading and before the study-team tabs',
-        tabOrder.indexOf('healing') === tabOrder.indexOf('grading') + 1
+  check('the note sits after grading, then healing, before the study-team tabs',
+        tabOrder.indexOf('referral') === tabOrder.indexOf('grading') + 1
+          && tabOrder.indexOf('healing') === tabOrder.indexOf('referral') + 1
           && tabOrder.indexOf('healing') < tabOrder.indexOf('train'),
         tabOrder.join(' | '))
 
@@ -2229,6 +2230,8 @@ const main = async () => {
   const stored = () => J(`JSON.parse(localStorage.getItem('wv_cases_v1') || '[]')`)
   const loadU = (file, name) => J(`(async () => { const i = new Image(); i.src = 'samples/${file}'; await i.decode(); await useImage(i, '${name}') })()`)
   const goG = () => pgU.click('#tabGrading')
+  /* Looked for on its own tab, and then back: from Grading it is out of sight either way. */
+  const noNoteU = async () => { await pgU.click('#tabReferral'); const r = !(await pgU.isVisible('#referCard')) && await pgU.isVisible('#referWait'); await goG(); return r && !(await pgU.isVisible('#referGo')) }
   const same = (x, y) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort())
 
   await openU(); await goG()
@@ -2259,7 +2262,7 @@ const main = async () => {
   const ask = await txt('tab-grading')
   check('it names the case, and says what was not kept', ask.includes(code) && /left heel/.test(ask) && /3 of 9 answers/.test(ask) && /photo.*Findings.*referral note were not kept/.test(ask))
   check('no answer is shown or used until the patient is confirmed',
-        !/tendon|Ulcer present/i.test(ask) && await J(`Object.keys(answers.dfu).length === 0`) && !(await pgU.isVisible('#gradeCard')) && !(await pgU.isVisible('#referCard')))
+        !/tendon|Ulcer present/i.test(ask) && await J(`Object.keys(answers.dfu).length === 0`) && !(await pgU.isVisible('#gradeCard')) && await noNoteU())
   await press('open', code)
   check('confirming brings every answer back', same(await J(`answers.dfu`), st1[0].a) && await pgU.isVisible('#gradeCard'))
 
@@ -2273,7 +2276,7 @@ const main = async () => {
   const split = await stored(), old = split.find(c => c.code === code), fresh = split.find(c => c.code !== code)
   check('the first case goes back to exactly how it was opened', old && same(old.a, st1[0].a), JSON.stringify(old))
   check('only what was added moves, and none of it is in use',
-        fresh && fresh.check.length === 2 && await J(`Object.keys(answers.dfu).length === 0`) && !(await pgU.isVisible('#gradeCard')) && !(await pgU.isVisible('#referCard')))
+        fresh && fresh.check.length === 2 && await J(`Object.keys(answers.dfu).length === 0`) && !(await pgU.isVisible('#gradeCard')) && await noNoteU())
   await openU()
   check('a flat battery at that point loses neither case', (await stored()).length === 2 && /2 cases/.test(await txt('casePanel')))
   const other = fresh.code
@@ -2530,7 +2533,14 @@ const main = async () => {
         /CONFLICTING FINDINGS/.test(clash) && !/Infection: Uninfected/.test(clash))
 
   /* Edits belong to the clinician. */
+  /* The note has its own tab, but a same-day sign must be seen where it was answered. */
+  await setR({ ...clear, gangrene: 'local' })
+  check('a same-day sign is announced on Grading, without opening the note',
+        await pgR.isVisible('#goUrg') && /SAME DAY/.test(await pgR.innerText('#goUrg')) && !(await pgR.isVisible('#referCard')))
   await setR(clear)
+  await pgR.click('#goRefer')
+  check('the button on Grading opens the note, at the top', await pgR.isVisible('#referCard') && await pgR.evaluate(`scrollY`) === 0 && await pgR.evaluate(`document.querySelector('.tabs .on').id`) === 'tabReferral')
+  check('the note names the case it was written from', await pgR.evaluate(`document.getElementById('refCase').textContent.includes(kase.code)`))
   await pgR.fill('#refHx', 'HISTORY-MARKER')
   check('what is typed reaches the note', /History: HISTORY-MARKER/.test(await note()))
   await pgR.fill('#refText', 'MY OWN WORDING')
@@ -2559,7 +2569,8 @@ const main = async () => {
         await pgR.evaluate(`ruleWagner(answers.dfu).label`) === 'Wagner 5')
   await loadR('plantar_granulating_ulcers.jpg', 'next photo')
   check('a new photograph asks whose findings these are, and shows no note until answered',
-        await pgR.isVisible('#refGate') && !(await pgR.isVisible('#referCard')))
+        await pgR.isVisible('#refGate') && !(await pgR.isVisible('#referGo')) && await (async () => { await pgR.click('#tabReferral')
+          const r = !(await pgR.isVisible('#referCard')) && /question first/.test(await pgR.innerText('#referWait')); await pgR.click('#referWait .refBack'); return r && await pgR.isVisible('#refGate') })())
   check('no grade or antibiotic is on screen while that is unanswered',
         !(await pgR.isVisible('#gradeBody')))
   /* Read off every screen, because Findings and the progress strip use the same answers. */
@@ -2588,6 +2599,11 @@ const main = async () => {
   await pgR.evaluate(`pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg); renderDecide()`)
   check('a scaled photograph puts its size on the note, and says how it was measured',
         /Size: 38\.0 cm2.*outline traced by the app/.test(await note()), (await note()).match(/Size:.*/)[0])
+  await pgR.setViewportSize({ width: 390, height: 844 })
+  const rows = await pgR.evaluate(`[...document.querySelectorAll('.tabs button')].map(b => [b.id, b.offsetHeight, b.scrollWidth - b.clientWidth])`)
+  check('on a phone the eight tabs are two even rows, each name on one line', rows.length === 8 && rows.every(r => r[1] <= 42 && r[2] <= 0), JSON.stringify(rows))
+  await pgR.click('#tabReferral')
+  check('a reload from the note would open Grading, where the answers are', await pgR.evaluate(`localStorage.getItem('wv_last_tab_v1:dfu')`) === 'grading')
   check('no page error while writing the note', rErrs.length === 0, rErrs.join(' | '))
   await pgR.goto(`${APP}?arm=pi`, { waitUntil: 'domcontentloaded' })
   await pgR.waitForFunction(`!/Preparing/.test((document.getElementById('modelPill') || {}).textContent || '')`,
@@ -2595,11 +2611,13 @@ const main = async () => {
   await loadR('pi_cavity.jpg', 'pi one')
   check('the first photograph of a session asks nothing',
         await pgR.isVisible('#gradeBody') && !(await pgR.isVisible('#refGate')))
-  check('the pressure-injury arm does not offer a diabetic foot note', !(await pgR.isVisible('#referCard')))
+  check('the pressure-injury arm does not offer a diabetic foot note', !(await pgR.isVisible('#referCard')) && !(await pgR.$('#tabReferral')) && !(await pgR.isVisible('#referGo')))
   await pgR.evaluate(`answers.pi = { deepest: 'deep' }; renderDecide()`)
   await loadR('pi_sloughy.jpg', 'pi two')
   check('a pressure injury stage does not carry over to the next photograph',
         await pgR.isVisible('#refGate') && await pgR.evaluate(`ruleNpiap(answers.pi).label`) === null)
+  await pressR('refSame')
+  check('"same patient" still works on the pressure-injury side', !(await pgR.isVisible('#refGate')) && await pgR.evaluate(`answers.pi.deepest`) === 'deep' && rErrs.length === 0, rErrs.join(' | '))
   await ctxR.close()
 
   } // end: refer

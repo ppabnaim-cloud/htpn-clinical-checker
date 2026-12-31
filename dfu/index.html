@@ -26,6 +26,7 @@ code{font-family:var(--mono);font-size:.9em}
 /* ── referral note ── */
 .refgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 @media (max-width:430px){.refgrid{grid-template-columns:1fr}}
+.refgrid input,.refgrid select{height:44px;box-sizing:border-box}      /* Safari drew the lists shorter than the boxes beside them */
 .refurg{border-left:4px solid var(--amber);background:var(--cloud);border-radius:0 10px 10px 0;padding:10px 13px;font-size:13px;line-height:1.5}
 .refurg.crit{border-left-color:var(--rose)}
 .refurg b{display:block;font-size:15px;color:var(--navy)}
@@ -181,6 +182,13 @@ header small{display:block;font-size:11.5px;opacity:.7;margin-top:1px}
 }
 @media (max-width:359px){.tabs{overflow-x:auto}}
 @media (min-width:600px){.tabs button{flex:1 1 auto;white-space:nowrap}}
+/* Eight tabs on the foot side since v11.78: two rows of four until one row has the room. */
+@media (max-width:639px){
+  .tabs.eight{display:grid;grid-template-columns:repeat(4,1fr);gap:0 4px;overflow:visible}
+  .tabs.eight button{font-size:13px;padding:9px 0 7px;min-height:40px;white-space:nowrap}
+  .tabs.eight .lock{position:static;font-size:6px;margin-left:1px;vertical-align:2px}
+}
+@media (max-width:374px){.tabs.eight{gap:0 2px}.tabs.eight button{font-size:11.5px;letter-spacing:-.2px}}
 #passGate{position:fixed;inset:0;background:rgba(10,20,34,.72);display:grid;place-items:center;
   padding:20px;z-index:900;overflow-y:auto}
 #passGate.hidden{display:none}
@@ -1114,10 +1122,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <button class="pill lockpill hidden" id="detailBtn" title="Show or hide the technical detail: Grad-CAM, the overlay readouts, timings">Technical detail: off</button>
     <button class="pill lockpill hidden" id="lockBtn" title="Return to the tester's view">Study team · lock</button>
   </div>
-  <nav class="tabs">
+  <nav class="tabs eight">
     <button class="on" data-tab="home" id="tabHome">Home</button>
     <button data-tab="findings" id="tabFindings">Findings</button>
     <button data-tab="grading" id="tabGrading">Grading</button>
+    <button data-tab="referral" id="tabReferral">Referral</button>
     <button data-tab="healing" id="tabHealing">Healing</button>
     <button data-tab="train" id="tabTrain">Study team <span class="lock" id="tabLock">&#9679;</span></button>
     <button data-tab="data" id="tabData">Dashboard <span class="lock" id="tabLock2">&#9679;</span></button>
@@ -1606,51 +1615,13 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     </div>
   </section>
 
-  <!-- The referral note. It lives under the examination because it is written from it: every
-       clinical line below is an answer given above, and nothing here is a model's opinion. -->
-  <section class="card hidden only-dfu" id="referCard">
+  <!-- The note has its own tab. Its urgency stays here as well: a same-day sign must be seen where
+       it was answered, and not only by someone who opens the note. -->
+  <section class="card hidden only-dfu" id="referGo">
     <div class="step"><span class="n">4</span><h3>Referral note</h3>
-      <span class="hint">from your examination</span></div>
-    <p class="small" style="margin:0 0 10px">Written from what you answered above. Check it, change
-      anything, then copy or print it. The patient&rsquo;s name and I.C. are left blank to complete by
-      hand or in the hospital record. <b>What you type in this note is not
-      saved or sent.</b> Your Grading answers, the foot and the site stay on this device until you finish
-      the case, or for up to 12 hours.</p>
-
-    <div id="refBody">
-      <div class="refurg" id="refUrg"></div>
-      <div class="refgrid">
-        <div class="field"><label for="refTo">Refer to</label>
-          <input id="refTo" list="refToList" autocomplete="off" placeholder="Choose or type">
-          <datalist id="refToList"><option value="Orthopaedic / foot surgery"></option>
-            <option value="Emergency department"></option><option value="Vascular surgery"></option>
-            <option value="Wound care team"></option><option value="Family Medicine Specialist"></option></datalist></div>
-        <div class="field"><label for="refSite">Site</label><select id="refSite"></select></div>
-        <div class="field"><label for="refSide">Side</label><select id="refSide"></select></div>
-        <div class="field"><label for="refDur">How long present</label>
-          <input id="refDur" autocomplete="off" placeholder="e.g. 3 weeks"></div>
-      </div>
-      <div class="field"><label for="refWhy">Reason for referral</label>
-        <input id="refWhy" autocomplete="off" placeholder="What you are asking for"></div>
-      <div class="field"><label for="refHx">Relevant history</label>
-        <textarea id="refHx" placeholder="Diabetes duration, HbA1c, renal disease, previous ulcer or amputation"></textarea></div>
-      <div class="field"><label for="refTx">Treatment so far</label>
-        <textarea id="refTx" placeholder="Dressings, debridement, antibiotic and date started, offloading"></textarea></div>
-      <label class="refheal hidden" id="refHealRow"><input type="checkbox" id="refHeal">
-        <span id="refHealTxt"></span></label>
-
-      <div class="field"><label for="refText">The note <em class="opt">you can edit this</em></label>
-        <textarea id="refText" spellcheck="false"></textarea></div>
-      <div class="refstale hidden" id="refStale">The findings have changed since you edited this note.
-        <button class="btn btn-ghost btn-sm" id="refRebuild">Rebuild and discard my edits</button></div>
-      <div class="row">
-        <button class="btn btn-teal btn-sm" id="refCopy">Copy note</button>
-        <button class="btn btn-ghost btn-sm" id="refPrint">Print or save as PDF</button>
-      </div>
-      <p class="small" style="margin:10px 0 0;color:var(--faint)"><b>Decision support.</b> The urgency
-        is a suggestion from your findings, never from the photograph. Your judgement and the local
-        referral pathway take precedence.</p>
-    </div>
+      <span class="hint">in its own tab</span></div>
+    <div class="refurg" id="goUrg"></div>
+    <button class="btn btn-teal" id="goRefer" style="margin-top:12px;min-height:44px">Open the referral note</button>
   </section>
   <section class="card only-dfu hidden" id="caseEnd"></section>
   <section class="card" id="gradeWait">
@@ -1688,6 +1659,61 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   </section>
 </div>
 
+</div>
+
+<!-- ═══════════════════════════ REFERRAL TAB ═══════════════════════════ -->
+<!-- Written from the examination: every clinical line is an answer given under Grading, and nothing
+     here is a model's opinion. -->
+<div id="tab-referral" class="hidden">
+  <section class="card" id="referWait"><div class="wmsg" style="margin:0"><h4 id="referWaitH"></h4><p id="referWaitP"></p>
+    <div class="wbtns"><button class="btn btn-teal refBack">Open Grading</button></div></div></section>
+  <section class="card hidden only-dfu" id="referCard">
+    <div class="step"><span class="n">&#9998;</span><h3>Referral note</h3>
+      <span class="hint">from your examination</span></div>
+    <p class="small" style="margin:0 0 10px">Written from your answers under Grading. Check it, change
+      anything, then copy or print it. The patient&rsquo;s name and I.C. are left blank to complete by
+      hand or in the hospital record. <b>What you type in this note is not
+      saved or sent.</b> Your Grading answers, the foot and the site stay on this device until you finish
+      the case, or for up to 12 hours.</p>
+
+    <p id="refCase" style="margin:0 0 10px;font-weight:600"></p>
+    <div id="refBody">
+      <div class="refurg" id="refUrg"></div>
+      <div class="refgrid">
+        <div class="field"><label for="refTo">Refer to</label>
+          <input id="refTo" list="refToList" autocomplete="off" placeholder="Choose or type">
+          <datalist id="refToList"><option value="Orthopaedic / foot surgery"></option>
+            <option value="Emergency department"></option><option value="Vascular surgery"></option>
+            <option value="Wound care team"></option><option value="Family Medicine Specialist"></option></datalist></div>
+        <div class="field"><label for="refSite">Site</label><select id="refSite"></select></div>
+        <div class="field"><label for="refSide">Side</label><select id="refSide"></select></div>
+        <div class="field"><label for="refDur">How long present</label>
+          <input id="refDur" autocomplete="off" placeholder="e.g. 3 weeks"></div>
+      </div>
+      <div class="field"><label for="refWhy">Reason for referral</label>
+        <input id="refWhy" autocomplete="off" placeholder="What you are asking for"></div>
+      <div class="field"><label for="refHx">Relevant history</label>
+        <textarea id="refHx" placeholder="Diabetes duration, HbA1c, renal disease, previous ulcer or amputation"></textarea></div>
+      <div class="field"><label for="refTx">Treatment so far</label>
+        <textarea id="refTx" placeholder="Dressings, debridement, antibiotic and date started, offloading"></textarea></div>
+      <label class="refheal hidden" id="refHealRow"><input type="checkbox" id="refHeal">
+        <span id="refHealTxt"></span></label>
+
+      <div class="field"><label for="refText">The note <em class="opt">you can edit this</em></label>
+        <textarea id="refText" spellcheck="false"></textarea></div>
+      <div class="refstale hidden" id="refStale">The findings have changed since you edited this note.
+        <button class="btn btn-ghost btn-sm" id="refRebuild">Rebuild and discard my edits</button></div>
+      <div class="row">
+        <button class="btn btn-teal btn-sm" id="refCopy">Copy note</button>
+        <button class="btn btn-ghost btn-sm" id="refPrint">Print or save as PDF</button>
+      </div>
+      <p class="small" style="margin:10px 0 0;color:var(--faint)"><b>Decision support.</b> The urgency
+        is a suggestion from your findings, never from the photograph. Your judgement and the local
+        referral pathway take precedence.</p>
+      <p class="small" style="margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)">To change an answer or finish the case, go back to Grading.
+        <button class="btn btn-ghost btn-sm refBack" style="margin-left:6px;min-height:44px">Back to Grading</button></p>
+    </div>
+  </section>
 </div>
 
 <!-- ═══════════════════════════ TRAIN TAB ═══════════════════════════ -->
@@ -2556,6 +2582,7 @@ function openTab(name){
   if (name === 'data' && typeof renderDashboard === 'function'){ renderDashboard(); renderAttrBox(); }
   if (name === 'healing' && typeof renderHealing === 'function') renderHealing();
   if (name === 'usage') openUsage();
+  if (name === 'referral') renderRefer();
   /* The grading pane reads the same answers as the findings pane, so it is rebuilt on arrival
      rather than left showing whatever was true when the photograph was first analysed. */
   if (name === 'grading' && typeof renderDecide === 'function' && typeof currentImg !== 'undefined'){
@@ -2596,7 +2623,7 @@ $('lockBtn') && ($('lockBtn').onclick = leaveStudyMode);
 
 /* Two assessment tabs, ONE assessment pane. Two panes would be two copies of the same markup
    to fix twice and drift apart; the tab chooses how much of the one pane is shown. */
-const TABS = ['home', 'findings', 'grading', 'healing', 'train', 'data', 'usage'];
+const TABS = ['home', 'findings', 'grading', 'referral', 'healing', 'train', 'data', 'usage'];
 /* Where this browser was last working. Home earns its place on a first visit, when nobody
    knows what the five screens are; it does not earn one more tap before every photograph
    thereafter. Remembered per arm, because the two arms are different studies. */
@@ -2614,7 +2641,7 @@ function restoreTab(){
   openTab(want);
   return true;
 }
-const PANE = { home: 'home', findings: 'findings', grading: 'grading', healing: 'healing', train: 'train', data: 'data', usage: 'usage' };
+const PANE = { home: 'home', findings: 'findings', grading: 'grading', referral: 'referral', healing: 'healing', train: 'train', data: 'data', usage: 'usage' };
 /* Technical detail used to be a tab of its own, "Assess (full)". With the audience settled as
    clinicians, a whole tab to say the same thing twice stopped earning its place: it is a
    SWITCH now, shown only to the study team, over whichever clinical tab you are on. Everything
@@ -2632,7 +2659,7 @@ function setDetail(on){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   /* The two clinical panes are open; the study team's two sit behind the switch. */
-  if (b.dataset.tab !== 'home' && b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && b.dataset.tab !== 'usage' && !studyMode){
+  if (b.dataset.tab !== 'home' && b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && b.dataset.tab !== 'usage' && b.dataset.tab !== 'referral' && !studyMode){
     $('passGate').classList.remove('hidden');
     setTimeout(() => $('passInput').focus(), 50);
     return;
@@ -2645,8 +2672,8 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
      Findings when study mode is left and when a training run finishes, and how the passcode
      dialog drops you on Study team — none of which is anyone choosing a tab. Counting there
      would quietly add a Findings visit to every training run. */
-  if (b.dataset.tab !== 'usage') bumpUse('tab.' + b.dataset.tab);      // the owner's page is not use of the app
-  rememberTab(b.dataset.tab);
+  if (b.dataset.tab !== 'usage' && b.dataset.tab !== 'referral') bumpUse('tab.' + b.dataset.tab);      // the owner's page is not use, and the note is the end of Grading
+  rememberTab(b.dataset.tab === 'referral' ? 'grading' : b.dataset.tab);   // a reload empties the note, so it opens where the answers are
   openTab(b.dataset.tab);
   if (PANE[b.dataset.tab] === 'findings') renderAssessJourney();
 });
@@ -3554,6 +3581,7 @@ function whyAbstain(){
   return bits.length ? ' ' + bits.join(' ') : '';
 }
 function renderClass(){
+  if (lastPred && lastPred.piOnly) return;           // no pressure injury classifier, so no class to draw
   const it = interpret(); if (!it) return;
   if (it.abstain){
     $('texasPanel').classList.add('hidden'); $('wagnerPanel').classList.add('hidden');
@@ -5158,9 +5186,15 @@ function renderRefer(){
   const card = $('referCard'); if (!card) return;
   caseSave();                                        // every answer passes through here
   const off = !(currentImg || noPhoto) || DISEASE !== 'dfu' || referStale || !!caseHold();
-  card.classList.toggle('hidden', off);
-  if (off) return;
+  card.classList.toggle('hidden', off); $('referGo').classList.toggle('hidden', off); $('referWait').classList.toggle('hidden', !off);
+  if (off){
+    const [h, p] = DISEASE !== 'dfu' ? ['For the diabetic foot only', 'There is no referral note for a pressure injury.']
+      : referStale || caseHold() ? ['Grading has a question first', 'It needs to know whose findings these are. Answer it there, and the note will be ready here.']
+      : ['Nothing to refer yet', 'The note is written from your answers under Grading. Start there.'];
+    $('referWaitH').textContent = h; $('referWaitP').textContent = p; return;
+  }
   const a = answers.dfu;
+  $('refCase').textContent = [kase && 'Case ' + kase.code, caseWhere(a)].filter(Boolean).join(' \u00b7 ');
   [['refSite', SITE_DFU, 'site'], ['refSide', SIDE_DFU, 'side']].forEach(([id, list, key]) => {
     const el = $(id);
     if (!el.options.length) el.innerHTML = ['<option value="">\u2014 not recorded</option>']
@@ -5172,6 +5206,7 @@ function renderRefer(){
   el.className = 'refurg' + (u.level === 'same' ? ' crit' : '');
   el.innerHTML = `<b>${u.label}</b><span>${u.why}</span>`
     + (u.level === 'same' && u.open.length ? `<span>Still not recorded: ${u.open.join(', ')}.</span>` : '');
+  $('goUrg').className = el.className; $('goUrg').innerHTML = el.innerHTML;
   const h = referHealing();
   $('refHealRow').classList.toggle('hidden', !h);
   if (!h) $('refHeal').checked = false;
@@ -5190,6 +5225,8 @@ Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referI
   if ($(id).value) answers.dfu[k] = $(id).value; else delete answers.dfu[k];
   renderRefer(); renderCase(); }; });
 $('refHeal').onchange = renderRefer;
+$('goRefer').onclick = () => $('tabReferral').click();
+document.querySelectorAll('.refBack').forEach(b => { b.onclick = () => $('tabGrading').click(); });
 $('refText').oninput = () => { referEdited = true; };
 $('refRebuild').onclick = () => { referEdited = false; renderRefer(); };
 const referSettle = () => {
@@ -5747,7 +5784,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.77';
+const BUILD = '2026-12-31 \u00b7 v11.78';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -9083,7 +9120,8 @@ $('exportCsv').onclick = () => {
 if (ARM === 'pi'){
   const hb = $('tabHome'); if (hb) hb.remove();
   const hp = $('tab-home'); if (hp) hp.remove();
-  $('tabUsage').remove(); $('tab-usage').remove();                    // one page covers both sides; it is on the foot side
+  ['tabUsage', 'tab-usage', 'tabReferral'].forEach(id => $(id).remove());        // the note's own page stays, hidden: "same patient" clears it
+  document.querySelector('.tabs').classList.remove('eight');                    // Usage covers both sides from the foot side; the note is for the foot
   openTab('findings');
 } else {
   try { buildHome(); renderHome(); } catch(e){ console.error('home band', e); }

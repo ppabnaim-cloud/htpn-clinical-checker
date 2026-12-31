@@ -258,6 +258,7 @@ footer{text-align:center;padding:22px;font-size:11.5px;color:var(--faint);font-f
       <span class="htool"><span class="pulse"></span> Analyses: <span class="v" id="an-count">0</span></span>
       <a class="htool" href="dashboard.html" target="_blank">📊 Dashboard</a>
       <span class="htool" onclick="toggleDark()" id="dark-btn">🌙 Dark</span>
+      <button type="button" class="htool" id="staff-out" style="display:none;font-family:inherit" onclick="staffSignOut()">🔒 Staff sign out</button>
       <span class="htool" onclick="showQR()">📷 QR</span>
       <span class="htool">🇲🇾 HTPN</span>
     </div>
@@ -359,12 +360,12 @@ footer{text-align:center;padding:22px;font-size:11.5px;color:var(--faint);font-f
 
     <!-- audio -->
     <div id="m-audio">
-      <div class="alert a-info"><span>🎵</span><span>Upload a pre-recorded note (.mp3 .m4a .wav .ogg, &lt;25MB). Transcribed via Groq Whisper — works on all devices, supports English &amp; Bahasa Malaysia. State age, gender, complaint, and drug doses clearly; never say full name or IC.</span></div>
+      <div class="alert a-info"><span>🎵</span><span>Upload a pre-recorded note (.mp3 .m4a .wav .ogg, up to about 4 MB). Transcribed via Groq Whisper — works on all devices, supports English &amp; Bahasa Malaysia. State age, gender, complaint, and drug doses clearly; never say full name or IC.</span></div>
       <div class="drop" id="aud-drop" onclick="document.getElementById('aud-in').click()" ondragover="dover(event,'aud-drop')" ondragleave="dleave('aud-drop')" ondrop="ddrop(event,'audio')">
         <input type="file" id="aud-in" accept=".mp3,.m4a,.wav,.ogg,.webm" onchange="handleAudio(this.files)">
         <div class="ic">🎙</div>
         <h3>Drop a recording or tap to upload</h3>
-        <p>.mp3 · .m4a · .wav · .ogg — max 25MB</p>
+        <p>.mp3 · .m4a · .wav · .ogg — up to about 4 MB</p>
       </div>
       <div class="flist" id="aud-list"></div>
       <div id="aud-status" class="alert a-info" style="display:none;margin-top:12px"></div>
@@ -523,6 +524,16 @@ Example: 65F, Malay, with T2DM and HPT, presents with 3-day productive cough, fe
     <div style="font-size:13px;color:var(--muted)">This usually takes 15–35 seconds</div>
   </div>
 
+  <div id="an-fail" class="card" style="display:none" role="alert">
+    <div class="ctitle">⚠ The AI analysis did not run</div>
+    <p id="an-fail-why" style="margin:6px 0 10px"></p>
+    <p class="csub">No SOAP note, codes, scores or risk flags were made. What you typed in the SOAP form is kept. If you go on to sign-off, the document uses your own entries and says the AI did not run.</p>
+    <div class="navbtns">
+      <button class="btn btn-outline" onclick="go(4)">← Back to the SOAP form</button>
+      <button class="btn btn-primary" onclick="runAnalysis()">Try again</button>
+    </div>
+  </div>
+
   <div id="an-out" style="display:none">
     <div class="card" id="cpg-align-card" style="display:none;border-left:4px solid var(--violet)">
       <div class="ctitle" style="font-size:17px">🧭 CPG Alignment</div>
@@ -638,6 +649,20 @@ Example: 65F, Malay, with T2DM and HPT, presents with 3-day productive cough, fe
 </main>
 
 <!-- QR MODAL -->
+<div class="modal" id="staff-modal" role="dialog" aria-modal="true" aria-labelledby="staff-title">
+  <form class="modal-box" id="staff-form">
+    <h3 id="staff-title" style="font-family:var(--serif);color:#fff;font-size:20px;margin-bottom:6px">Staff sign-in</h3>
+    <p style="font-size:13px;color:#9fb6cf;margin-bottom:14px">The AI features are for HTPN staff. You stay signed in on this device for 12 hours.</p>
+    <label for="staff-pw" style="display:block;text-align:left;font-size:12px;color:#cfdcea;margin-bottom:4px">Staff password</label>
+    <input type="password" id="staff-pw" autocomplete="current-password" required style="width:100%;font-size:16px">
+    <p id="staff-say" role="alert" style="min-height:20px;font-size:13px;color:#f0bf6a;margin:8px 0"></p>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button type="submit" class="btn btn-primary">Sign in</button>
+      <button type="button" class="btn btn-outline" id="staff-cancel" style="color:#fff;border-color:rgba(255,255,255,.3)">Cancel</button>
+    </div>
+  </form>
+</div>
+
 <div class="modal" id="qr-modal">
   <div class="modal-box">
     <div style="font-family:var(--serif);font-size:20px;color:var(--teal);margin-bottom:6px">📷 Share app</div>
@@ -655,8 +680,8 @@ Example: 65F, Malay, with T2DM and HPT, presents with 3-day productive cough, fe
 
 <script>
 // ════════════ CONFIG ════════════
-const MODEL = 'claude-sonnet-4-6';      // change here if your proxy expects a different id
-const MAX_TOKENS = 3000;                // honoured by your Vercel proxy; capped in the live preview
+const MODEL = 'claude-sonnet-4-6';      // api/claude.js accepts this one only: change both
+const MAX_TOKENS = 3000;                // the most api/claude.js accepts
 const EMAILJS_SERVICE='service_z0rh03y', EMAILJS_TEMPLATE='template_lz0rzuy', FEEDBACK_EMAIL='ppnaim@moh.gov.my';
 
 // ════════════ CURATED MALAYSIAN CPG LIST ════════════
@@ -717,25 +742,51 @@ const LIKERT=[
   ['q6','I would recommend this tool to colleagues']
 ];
 
-// ════════════ API HELPERS (proxy → direct fallback) ════════════
-async function callClaude(messages, maxTokens){
-  const body={model:MODEL,max_tokens:maxTokens||MAX_TOKENS,messages};
-  // 1) same-origin Vercel proxy (production)
-  try{
-    const r=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const ct=r.headers.get('content-type')||'';
-    if(r.ok && ct.includes('application/json')){
-      const d=await r.json();
-      if(d && d.content) return d;
-    }
-    throw new Error('proxy-miss');
-  }catch(e){
-    // 2) direct Anthropic API (works inside the Claude artifact sandbox)
-    const r2=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const d2=await r2.json();
-    if(d2.error) throw new Error(d2.error.message||'API error');
-    return d2;
+// ════════════ API HELPERS ════════════
+/* Both AI addresses need a staff sign-in, checked on the server (api/_staff.js). A refusal is
+   always shown to the person: nothing on this page may pass as an AI result when the AI did not run. */
+const AI_WHY={
+  setup:'The AI is switched off until the staff password has been set up.',
+  limit:'The AI has reached its limit for today. It opens again after midnight.',
+  shape:'The AI could not accept this. The text may be too long or the file of a kind it cannot read.',
+  site:'Open the checker from its own address and try again.',
+  big:'This file is too large to send. Keep it under about 3 MB.'
+};
+function stopErr(msg,why){ const e=new Error(msg); e.why=why; return e; }
+async function askAI(url,make){
+  for(let k=0;;k++){
+    let r; try{ r=await fetch(url,make()); }catch(e){ throw stopErr('No connection to the AI. Check the internet and try again.','net'); }
+    const d=await r.json().catch(()=>null);
+    if(r.ok&&d) return d;
+    if(r.status===401&&k<2){ await staffSignIn(); continue; }
+    const why=r.status===413?'big':(d&&d.why)||'other';
+    throw stopErr(AI_WHY[why]||('The AI service did not answer properly'+(d&&d.error?': '+d.error:'')+'.'),why);
   }
+}
+let staffAsk=null;
+function staffState(on){ document.getElementById('staff-out').style.display=on?'':'none'; }
+/* One dialog, however many requests are waiting for it. */
+function staffSignIn(){
+  if(staffAsk) return staffAsk;
+  const m=document.getElementById('staff-modal'),f=document.getElementById('staff-form'),i=document.getElementById('staff-pw'),say=document.getElementById('staff-say');
+  staffState(false); say.textContent=''; i.value=''; m.classList.add('show'); setTimeout(()=>i.focus(),50);
+  staffAsk=new Promise((ok,no)=>{
+    f.onsubmit=async ev=>{ ev.preventDefault(); say.textContent='Checking…'; let d=null;
+      try{ const r=await fetch('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:i.value})}); d=await r.json(); }catch(e){}
+      i.value='';
+      if(d&&d.ok){ staffState(true); ok(); return; }
+      say.textContent=!d?'No connection. Check the internet and try again.':d.why==='wrong'?'That password is not right.':d.why==='tries'?'Too many tries. Wait ten minutes.':AI_WHY[d.why]||'Sign-in did not work. Try again.'; };
+    document.getElementById('staff-cancel').onclick=()=>no(stopErr('You are not signed in, so the AI was not used.','cancel'));
+  }).finally(()=>{ m.classList.remove('show'); staffAsk=null; });
+  return staffAsk;
+}
+async function staffSignOut(){ try{ const r=await fetch('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"out":true}'}); if(!r.ok) throw 0; staffState(false); }catch(e){ alert('Sign-out did not work. Check the internet and try again.'); } }
+
+async function callClaude(messages, maxTokens){
+  const body=JSON.stringify({model:MODEL,max_tokens:maxTokens||MAX_TOKENS,messages});
+  const d=await askAI('/api/claude',()=>({method:'POST',headers:{'Content-Type':'application/json'},body}));
+  if(!d.content) throw stopErr('The AI sent back nothing.','empty');
+  return d;
 }
 function textOf(d){ try{ return (d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n'); }catch(e){ return ''; } }
 function parseJSON(s){
@@ -750,17 +801,16 @@ function parseJSON(s){
 }
 
 async function transcribeAudio(file){
-  const fd=new FormData();
-  fd.append('file',file); fd.append('model','whisper-large-v3-turbo'); fd.append('response_format','json');
-  // proxy first
+  const form=()=>{ const fd=new FormData(); fd.append('file',file); fd.append('model','whisper-large-v3-turbo'); fd.append('response_format','json'); return fd; };
   try{
-    const r=await fetch('/api/groq',{method:'POST',body:fd});
-    if(r.ok){ const d=await r.json(); if(d.text) return d.text; if(r.status===429) throw new Error('QUOTA'); }
-    throw new Error('proxy-miss');
+    const d=await askAI('/api/groq',()=>({method:'POST',body:form()}));
+    if(d.text) return d.text;
+    throw stopErr('No speech was heard in this recording.','empty');
   }catch(e){
+    if(['cancel','net','empty'].includes(e.why)) throw e;
     const key=localStorage.getItem('htpn_groq_key');
-    if(!key){ document.getElementById('groq-key-box').style.display='flex'; throw new Error('Shared Groq quota unavailable — add your own key below.'); }
-    const r2=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+key},body:fd});
+    if(!key){ document.getElementById('groq-key-box').style.display='flex'; throw new Error(e.message+' You can also add your own Groq key below.'); }
+    const r2=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+key},body:form()});
     const d2=await r2.json(); if(d2.text) return d2.text; throw new Error(d2.error?.message||'Transcription failed');
   }
 }
@@ -851,21 +901,24 @@ async function processInput(){
       document.getElementById('raw').value=text; rawChars();
       status('aud-status','a-info','<span>✅</span><span>Transcribed. Review on the next step.</span>');
       go(3);
-    }catch(err){ status('aud-status','a-warn','<span>⚠</span><span>'+err.message+'</span>'); }
+    }catch(err){ status('aud-status','a-warn','<span>⚠</span><span>'+escapeHtml(err.message)+'</span>'); }
   } else if(active.includes('Image')){
     if(!images.length){ status('img-status','a-warn','<span>⚠</span><span>Upload at least one image.</span>'); return; }
     status('img-status','a-info',`<span class="spin"></span><span>Extracting text from ${images.length} image(s)…</span>`);
     try{
       const b64=await Promise.all(images.map(async im=>({data:await fileToB64(im),media:im.type||'image/jpeg'})));
+      const failed=[];
       const results=await Promise.all(b64.map(im=>callClaude([{role:'user',content:[
         {type:'image',source:{type:'base64',media_type:im.media,data:im.data}},
         {type:'text',text:'Extract ALL text from this clinical document verbatim. Preserve structure, dates, drug names, doses, diagnoses, investigation values. Output plain text only, no commentary.'}
-      ]}],1500).then(textOf).catch(()=>'')));
-      const all=results.map((t,i)=>images.length>1?`--- Page ${i+1} ---\n${t}`:t).filter(Boolean).join('\n\n').trim();
+      ]}],1500).then(textOf).catch(e=>{ failed.push(e); return null; })));
+      if(failed.length===images.length) throw failed[0];
+      const all=results.map((t,i)=>t===null?`--- Page ${i+1} --- COULD NOT BE READ. Check the original.`:images.length>1?`--- Page ${i+1} ---\n${t}`:t).filter(Boolean).join('\n\n').trim();
       document.getElementById('raw').value=all; rawChars();
-      status('img-status','a-info',`<span>✅</span><span>Extracted from ${images.length} image(s).</span>`);
+      if(failed.length){ status('img-status','a-warn',`<span>⚠</span><span>${failed.length} of ${images.length} pages could not be read. ${escapeHtml(failed[0].message)} The pages are marked in the text.</span>`); alert(failed.length+' of '+images.length+' pages could not be read. They are marked in the text.'); }
+      else status('img-status','a-info',`<span>✅</span><span>Extracted from ${images.length} image(s).</span>`);
       go(3);
-    }catch(err){ status('img-status','a-warn','<span>⚠</span><span>OCR error: '+err.message+'</span>'); }
+    }catch(err){ status('img-status','a-warn','<span>⚠</span><span>The text was not extracted. '+escapeHtml(err.message)+'</span>'); }
   } else {
     const t=document.getElementById('manual').value.trim();
     document.getElementById('raw').value=t; rawChars(); go(3);
@@ -902,7 +955,7 @@ drugs (array of {name,dose,route,frequency,duration}).`;
     renderThemes(); st.style.display='none';
   }catch(err){
     themes=localExtract(raw); renderThemes();
-    st.className='alert a-warn'; st.innerHTML='<span>⚠</span><span>AI structuring unavailable ('+err.message+'). Showing a basic local extraction — please verify carefully.</span>';
+    st.className='alert a-warn'; st.innerHTML='<span>⚠</span><span>The AI did not organise this text. '+escapeHtml(err.message)+' Showing a basic local extraction — please verify carefully.</span>';
   }
 }
 function renderThemes(){
@@ -989,6 +1042,8 @@ async function runAnalysis(){
   go(5);
   document.getElementById('an-loading').style.display='block';
   document.getElementById('an-out').style.display='none';
+  document.getElementById('an-fail').style.display='none';
+  analysis={}; ['out-s','out-o','out-a','out-p','out-recs','out-align'].forEach(id=>document.getElementById(id).textContent='');   // never the last patient's
   animateBar();
   const d=collectSOAP();
   const allergyFlag=(!d.allergy||d.allergy==='Not documented')?'ALLERGY STATUS NOT DOCUMENTED — raise as a high medico-legal flag.':'Drug allergy: '+d.allergy;
@@ -1020,11 +1075,13 @@ Always flag undocumented allergy as high. Keep each text field tight.`;
     const resp=await callClaude([{role:'user',content:prompt}],MAX_TOKENS);
     const r=parseJSON(textOf(resp));
     renderAnalysis(r,grounded);
+    incAnalysis();
   }catch(err){
-    renderAnalysis(demoAnalysis(d),grounded);
-    flashErr('AI analysis unavailable ('+err.message+') — showing a template you can edit.');
+    /* No stand-in result. One used to be shown here, with the same two diagnosis codes for every patient. */
+    document.getElementById('an-loading').style.display='none';
+    document.getElementById('an-fail-why').textContent=err.why?err.message:'The AI answer could not be read. Try again.';
+    document.getElementById('an-fail').style.display='block';
   }
-  incAnalysis();
 }
 function animateBar(){
   const bar=document.getElementById('an-bar'),msg=document.getElementById('an-msg');
@@ -1032,7 +1089,6 @@ function animateBar(){
   let i=0,w=0; const iv=setInterval(()=>{w=Math.min(w+4,92);bar.style.width=w+'%';if(i<m.length&&w>i*19)msg.textContent=m[i++];},170);
   setTimeout(()=>clearInterval(iv),9000);
 }
-function flashErr(t){ const e=document.getElementById('theme-status'); }
 function renderAnalysis(r,grounded){
   document.getElementById('an-loading').style.display='none';
   document.getElementById('an-out').style.display='block';
@@ -1047,36 +1103,25 @@ function renderAnalysis(r,grounded){
   document.getElementById('out-p').textContent=r.soap_p||'';
   document.getElementById('out-icd').innerHTML=(r.icd_codes||[]).map(c=>`<div class="icd"><a class="code" href="https://icd.who.int/browse/2024-01/mms/en" target="_blank" rel="noopener">${c.code||''}</a><span class="desc">${c.description||''}</span><div class="cbar"><div class="cfill" style="width:${c.confidence||0}%"></div></div><span class="cpct">${c.confidence||0}%</span><a class="verify" href="https://icd.who.int/browse/2024-01/mms/en" target="_blank" rel="noopener">🔗 Verify</a></div>`).join('')||'<p style="color:var(--muted);font-size:13px">No codes generated.</p>';
   const sc=s=>s>=8?'s-hi':s>=5?'s-mid':'s-lo';
-  const cs=r.completeness_score||7,ls=r.legibility_score||8,ms=r.medico_legal_score||6;
+  const cs=r.completeness_score||'–',ls=r.legibility_score||'–',ms=r.medico_legal_score||'–';   // a missing score is not guessed
   document.getElementById('out-quality').innerHTML=`<div class="qtile"><div class="qv ${sc(cs)}">${cs}/10</div><div class="ql">Completeness</div></div><div class="qtile"><div class="qv ${sc(ls)}">${ls}/10</div><div class="ql">Legibility</div></div><div class="qtile"><div class="qv ${sc(ms)}">${ms}/10</div><div class="ql">Medico-legal</div></div>`;
   document.getElementById('out-flags').innerHTML=(r.flags||[]).map(f=>`<div class="flag f-${f.level||'low'}"><span>${f.level==='high'?'🔴':f.level==='mid'?'🟡':'🟢'}</span><div class="ft"><strong>${f.title||''}</strong><span>${f.detail||''}</span></div></div>`).join('')||'<p style="color:var(--muted);font-size:13px">No flags.</p>';
   document.getElementById('out-recs').textContent=r.recommendations||'';
   analysis=r;
 }
-function demoAnalysis(d){
-  return {soap_s:`Patient presents with ${d.cc||'symptoms as documented'}. ${(d.hopi||'').substring(0,200)} Allergy: ${d.allergy}.`,
-    soap_o:`Vitals: ${d.vitals}.\nBloods: ${d.bloods||'pending'}.\nImaging: ${d.imaging||'nil'}.`,
-    soap_a:d.diagnosis||'To be confirmed by clinician.',
-    soap_p:`Short: ${d.short||'as per plan'}.\nLong: ${d.long||'follow-up as arranged'}.`,
-    icd_codes:[{code:'CA40.0',description:'Pneumonia, organism unspecified',confidence:80},{code:'5A11',description:'Type 2 diabetes mellitus',confidence:74}],
-    completeness_score:7,legibility_score:8,medico_legal_score:(d.allergy==='Not documented')?4:7,
-    flags:[{level:(d.allergy==='Not documented')?'high':'low',title:'Allergy documentation',detail:d.allergy==='Not documented'?'Drug allergy not documented — required before prescribing.':'Allergy status documented.'}],
-    recommendations:'1. Verify allergy status before prescribing.\n2. Document sepsis screen (qSOFA) if infective.\n3. State glycaemic targets explicitly.',
-    cpg_alignment: (ragCPG||ragText)?'Plan broadly consistent with the selected guideline; verify antibiotic choice and duration against the current CPG edition.':''};
-}
-
 // ════════════ EXPORT ════════════
 function buildDoc(){
   const g=id=>document.getElementById(id);
   const d=collectSOAP();
   const allergyLine=d.allergy==='Not documented'?'Drug Allergy: NOT DOCUMENTED ⚠':'Drug Allergy: '+d.allergy;
+  const ran=Object.keys(analysis).length>0, NOT='Not assessed. The AI did not run.';
   const ground=ragCPG?('CPG grounding: '+ragCPG.replace(/&amp;/g,'&')):(ragText?'Reference document uploaded':'No RAG grounding');
   return `HOSPITAL TENGKU PERMAISURI NORASHIKIN (HTPN)
 HEALTHCARE INTELLIGENCE OFFICE — CLINICAL DOCUMENT CHECKER v3
 Specialty: ${d.spec} | ${ground}
 By Dr Naim & AI Team HTPN
 ${'─'.repeat(56)}
-DISCLAIMER: AI-assisted, reviewed and signed off by the treating clinician. Research/educational use; not a standalone record.
+DISCLAIMER: ${ran?'AI-assisted, reviewed':'Written without AI analysis, reviewed'} and signed off by the treating clinician. Research/educational use; not a standalone record.
 
 ${'═'.repeat(56)}
 SOAP NOTE
@@ -1101,16 +1146,16 @@ ${d.drugs||'None documented.'}
 
 ${'─'.repeat(56)}
 ICD-11 (verify at icd.who.int)
-${(analysis.icd_codes||[]).map(c=>`${c.code}  ${c.description}  (${c.confidence}%)`).join('\n')||'None.'}
+${(analysis.icd_codes||[]).map(c=>`${c.code}  ${c.description}  (${c.confidence}%)`).join('\n')||(ran?'None.':NOT)}
 
 ${'─'.repeat(56)}
 QUALITY — Completeness ${analysis.completeness_score||'-'}/10 · Legibility ${analysis.legibility_score||'-'}/10 · Medico-legal ${analysis.medico_legal_score||'-'}/10
 
 RISK FLAGS
-${(analysis.flags||[]).map(f=>`[${(f.level||'').toUpperCase()}] ${f.title}: ${f.detail}`).join('\n')||'None.'}
+${(analysis.flags||[]).map(f=>`[${(f.level||'').toUpperCase()}] ${f.title}: ${f.detail}`).join('\n')||(ran?'None.':NOT)}
 
 RECOMMENDATIONS
-${analysis.recommendations||'-'}
+${analysis.recommendations||(ran?'-':NOT)}
 ${analysis.cpg_alignment?('\nCPG ALIGNMENT\n'+analysis.cpg_alignment):''}
 
 ${'═'.repeat(56)}
@@ -1238,6 +1283,7 @@ async function logBin(count){
 }
 
 // ════════════ INIT ════════════
+fetch('/api/staff').then(r=>r.json()).then(d=>staffState(d.state==='in')).catch(()=>{});
 renderCPG('');
 buildLikert();
 document.getElementById('an-count').textContent=localStorage.getItem('htpn_analyses')||'0';

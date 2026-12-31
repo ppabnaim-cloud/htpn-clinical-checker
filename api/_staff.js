@@ -14,6 +14,7 @@ const WRONG_TRIES = 50                                 // wrong passwords in ten
 const sha = s => createHash('sha256').update(String(s)).digest()
 const pw = () => process.env.STAFF_PASSWORD || ''
 export const ready = () => pw().length >= 12
+export const missing = () => pw() ? 'password too short' : 'no password'      // never the password, nor its length
 export const passwordOk = given => ready() && timingSafeEqual(sha(given), sha(pw()))
 const sign = exp => createHmac('sha256', sha('hcdc-staff:' + pw())).update(String(exp)).digest('hex')
 export const newSession = now => { const exp = now + SESSION * 1000; return exp + '.' + sign(exp) }

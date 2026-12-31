@@ -2,11 +2,11 @@
  * GET   says whether this browser is signed in
  * POST  { password } signs in for 12 hours, { out: true } signs out */
 import { body, cookie, sameSite } from './_counter.js'
-import { SESSION, newSession, passwordOk, ready, signedIn, tooManyTries, wrongTry } from './_staff.js'
+import { SESSION, missing, newSession, passwordOk, ready, signedIn, tooManyTries, wrongTry } from './_staff.js'
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
-  if (req.method === 'GET') return res.status(200).json({ ok: true, state: !ready() ? 'setup' : signedIn(req) ? 'in' : 'out' })
+  if (req.method === 'GET') return res.status(200).json(ready() ? { ok: true, state: signedIn(req) ? 'in' : 'out' } : { ok: true, state: 'setup', found: missing() })
   if (req.method !== 'POST') return res.status(405).json({ ok: false })
   if (!sameSite(req)) return res.status(403).json({ ok: false })
   const b = body(req) || {}

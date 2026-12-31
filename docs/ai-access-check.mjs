@@ -50,7 +50,7 @@ console.log('\n  Who is let in')
   await gate('a made-up pass is refused', { cookie: (Date.now() + 1e8) + '.' + 'a'.repeat(64) }, 401, 'signin')
   const c = await enter(); await gate('a pass with a longer date written in is refused', { cookie: (Date.now() + 9e9) + '.' + c.split('.')[1] }, 401, 'signin')
   shift = 12 * 3600e3 + 1000; await gate('a pass ends after 12 hours', { cookie: c }, 401, 'signin'); shift = 0
-  for (const [n, p] of [['no password', ''], ['a short password', 'short']]) { process.env.STAFF_PASSWORD = p; await gate(`with ${n} in Vercel the addresses are shut`, { cookie: c }, 503, 'setup'); ck(`  and ${n} does not sign anyone in`, (await go('staff', { body: { password: p } })).code === 503) }
+  for (const [n, p] of [['no password', ''], ['a short password', 'short']]) { process.env.STAFF_PASSWORD = p; await gate(`with ${n} in Vercel the addresses are shut`, { cookie: c }, 503, 'setup'); ck(`  and ${n} does not sign anyone in`, (await go('staff', { body: { password: p } })).code === 503); const g = await go('staff', { method: 'GET' }); ck('  and the address says which it is', g.state === 'setup' && g.found === (p ? 'password too short' : 'no password'), g) }
   process.env.STAFF_PASSWORD = 'a changed staff password'; await gate('changing the password signs everyone out', { cookie: c }, 401, 'signin'); process.env.STAFF_PASSWORD = PW
   const w = await go('staff', { body: { password: 'the other long password' } }); ck('the Usage password does not work here', w.code === 401 && w.why === 'wrong' && !w.set)
   const s = await go('staff', { body: { password: PW } }); ck('the right one works, in a cookie the page cannot read', s.ok && /HttpOnly/.test(s.set) && /SameSite=Strict/.test(s.set) && /Max-Age=43200/.test(s.set), s.set)

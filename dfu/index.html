@@ -2072,6 +2072,33 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="step"><span class="n">D</span><h3>Models on this device</h3></div>
     <div id="modelList"></div>
   </section>
+  <!-- Everything a grader has made in this browser, cleared in one go. The backup comes first because
+       nothing else holds it: there is no server copy, and the Sheet has the rows but not the masks. -->
+  <section class="card only-dfu" id="resetCard">
+    <div class="step"><span class="n">&#8635;</span><h3>Start the training data again</h3>
+      <span class="hint">on this device only</span></div>
+    <div class="note teal hidden" id="resetSince" style="margin-bottom:10px"></div>
+    <p class="small" id="resetHave" style="margin:0 0 8px"></p>
+    <details id="resetBox"><summary>Clear it and start from zero</summary>
+      <p style="margin:12px 0 4px"><b>1. What to clear</b></p>
+      <label class="tickrow"><input type="radio" name="resetArm" value="dfu" checked> Diabetic foot only</label>
+      <label class="tickrow"><input type="radio" name="resetArm" value="all"> Diabetic foot and pressure injury</label>
+      <div class="note" style="margin-top:8px"><b>Cleared:</b> <span id="resetWill"></span><br>
+        <b>Kept:</b> your photo files, the models the app came with, the antibiotic formulary, grader names,
+        settings, Healing, any unfinished case, and everything already in the Google Sheet.</div>
+      <p style="margin:14px 0 6px"><b>2. Save a backup</b></p>
+      <button class="btn btn-teal btn-sm" id="resetSave" style="min-height:44px">Save backup file</button>
+      <p class="small" style="margin:6px 0 0">It holds the grades, case numbers, culture results and masks, but no photographs.
+        Keep it as you would a patient record.</p>
+      <label class="tickrow" style="margin-top:8px"><input type="checkbox" id="resetSaved" disabled> I can see the backup file on this device</label>
+      <p style="margin:14px 0 6px"><b>3. Type RESET to confirm</b></p>
+      <input id="resetWord" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type RESET to confirm" style="max-width:180px;height:44px;box-sizing:border-box">
+      <div style="margin-top:10px"><button class="btn btn-ghost danger" id="resetGo" style="min-height:44px" disabled>Clear the training data</button></div>
+      <p class="err hidden" id="resetSay" role="alert"></p>
+    </details>
+    <p class="small" style="margin:10px 0 0">Cleared by mistake?
+      <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin-left:6px">Restore a backup<input type="file" accept=".json,application/json" id="resetBack" hidden></label></p>
+  </section>
   <!-- MODEL CARD -->
   <section class="card" id="modelCardSection">
     <div class="step"><span class="n">i</span><h3>Model card (abridged)</h3></div>
@@ -5770,7 +5797,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.80';
+const BUILD = '2026-12-31 \u00b7 v11.81';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -11007,6 +11034,111 @@ function renderModelList(){
   $('modelList').innerHTML = rows.map(e => `<div class="model-row"><div class="who"><b>${e.name}</b><small>${e.kind === 'demo' ? 'MobileNetV2 · 2 heads · FUSeg weak labels' : `${e.classes.length} classes: ${e.classes.join(', ')}` + (e.metrics && e.metrics.accuracy !== undefined ? ` · held-out acc ${(e.metrics.accuracy*100).toFixed(0)} %` : '') + (e.when ? ` · ${new Date(e.when).toLocaleDateString()}` : '')}<br>covers: <b>${covers(e)}</b></small></div>${active === e ? '<span class="agree">active</span>' : `<button class="btn btn-ghost btn-sm" data-name="${e.name}">Use</button>`}</div>`).join('') || '<p class="small">No models yet.</p>';
   $('modelList').querySelectorAll('button[data-name]').forEach(b => b.onclick = () => { setActive(registry[b.dataset.name]); toast(`Active: ${b.dataset.name}`); });
 }
+
+/* ── starting the training data again ─────────────────────────────────────────
+   The two wound types share every store, so clearing one means choosing rows, not emptying keys.
+   A backup always holds both, whole: putting it back is the only undo there is. */
+const RESET_KEY = 'wv_reset_v1', TRAIN_KEYS = [LABELS_KEY, LOG_KEY, SEEN_KEY, RUNS_KEY, HEADS_KEY, LOG_KEY + '_exported', LOG_KEY + '_sheettrack'];
+const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 8192) t += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(t); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function trainHave(arm){                          // what a reset of this arm removes, and what it leaves
+  const L = loadLabels(), pi = k => !!L[k] && labelArm(L[k]) === 'pi', gone = isPi => arm === 'all' || !isPi;
+  const split = (l, isPi) => ({ go: l.filter(x => gone(isPi(x))), stay: l.filter(x => !gone(isPi(x))) });
+  return { L, labels: split(Object.keys(L), pi), masks: split(await maskKeys(), pi), seen: split(Object.keys(loadSeen()), pi),
+           log: split(loadLog(), r => rowArm(r) === 'pi'), runs: split(loadRuns(), r => r.target === 'npiap' || headDisease(r.classes || []) === 'pi'),
+           heads: split(loadHeadsMeta(), m => headDisease(m.classes || []) === 'pi') };
+}
+const trainSay = h => [[h.labels, 'labelled image'], [h.masks, 'painted mask'], [h.log, 'case log row'], [h.heads, 'trained model'], [h.runs, 'training run']]
+  .map(([x, n]) => count(x.go.length, n)).join(', ');
+const resetArm = () => document.querySelector('[name="resetArm"]:checked').value;
+let resetSaved = '';                                    // what the backup held when it was saved, so later work is not cleared unsaved
+const trainMark = async () => {
+  const m = []; for (const k of await maskKeys()) m.push([k, ((await maskGet(k)) || []).reduce((h, v) => (h * 31 + v) | 0, 7)]);
+  return JSON.stringify([TRAIN_KEYS.slice(0, 5).map(k => localStorage.getItem(k)), m]);
+};
+async function renderReset(){
+  if (!$('resetCard')) return;
+  const all = await trainHave('all'), h = await trainHave(resetArm());
+  $('resetHave').innerHTML = `In this browser now: ${trainSay(all)}.`;
+  $('resetWill').textContent = trainSay(h) + '.';
+  $('resetGo').disabled = !($('resetSaved').checked && $('resetWord').value.trim().toUpperCase() === 'RESET');
+  let m = null; try { m = JSON.parse(localStorage.getItem(RESET_KEY) || 'null'); } catch(e){}
+  $('resetSince').classList.toggle('hidden', !m);
+  if (m) $('resetSince').innerHTML = `<b>Started again on ${new Date(m.when).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}.</b>`
+    + (sheetUrl() ? ' <b>Before you send to the Google Sheet:</b> add a new blank tab and drag it to be the <b>first</b> tab. The sheet skips any image it already has from the same grader, so without this your new grades would be ignored and the old ones kept. Then switch automatic sending on again on the Dashboard.' : '');
+}
+async function trainBackup(){
+  const o = { kind: 'wound-vision-training-backup', v: 1, when: new Date().toISOString(), app: BUILD, keys: {}, masks: {}, heads: {} };
+  TRAIN_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) o.keys[k] = v; });
+  for (const k of await maskKeys()){ const a = await maskGet(k); if (!a) throw new Error('a mask could not be read'); o.masks[k] = b64(Uint8Array.from(a)); }
+  for (const m of loadHeadsMeta()){
+    /* A model that will not load here was already unusable; it must not block the backup of the rest. */
+    try { const head = await tf.loadLayersModel('indexeddb://' + m.key);
+          await head.save(tf.io.withSaveHandler(async a => { o.heads[m.key] = { modelTopology: a.modelTopology, weightSpecs: a.weightSpecs, weightData: b64(new Uint8Array(a.weightData)) }; return { modelArtifactsInfo: { dateSaved: new Date(), modelTopologyType: 'JSON' } }; }));
+    } catch(e){ console.warn('model not in the backup', m.key, e); }
+  }
+  return o;
+}
+async function maskDrop(keys){
+  const db = await idb();
+  await new Promise((res, rej) => { const tx = db.transaction(MASK_STORE, 'readwrite'); keys.forEach(k => tx.objectStore(MASK_STORE).delete(k)); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function trainClear(arm){
+  const h = await trainHave(arm), seen = loadSeen(), pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
+  await maskDrop(h.masks.go);
+  for (const m of h.heads.go) try { await tf.io.removeModel('indexeddb://' + m.key); } catch(e){ /* already gone */ }
+  const put = (k, v, n) => n ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k);
+  put(LABELS_KEY, pick(h.L, h.labels.stay), h.labels.stay.length); put(LOG_KEY, h.log.stay, h.log.stay.length);
+  put(SEEN_KEY, pick(seen, h.seen.stay), h.seen.stay.length); put(RUNS_KEY, h.runs.stay, h.runs.stay.length); put(HEADS_KEY, h.heads.stay, h.heads.stay.length);
+  if (!h.log.stay.length) [LOG_KEY + '_exported', LOG_KEY + '_sheettrack'].forEach(k => localStorage.removeItem(k));
+  localStorage.setItem(SHEET_AUTO, '0');                // old and new grades of one image share a row id in the Sheet
+  localStorage.setItem(RESET_KEY, JSON.stringify({ when: new Date().toISOString(), arm }));
+}
+async function trainRestore(o){
+  if (!o || o.kind !== 'wound-vision-training-backup' || !o.keys || !o.masks) throw new Error('That is not a training backup from this app.');
+  const masks = Object.entries(o.masks).map(([k, v]) => [k, unb64(v)]);      // read before anything is replaced
+  if (masks.some(([, a]) => a.length !== MASKN * MASKN)) throw new Error('The masks in that file are damaged. Nothing was changed.');
+  Object.values(o.keys).forEach(v => JSON.parse(v));
+  await maskDrop(await maskKeys());
+  for (const [k, a] of masks) await maskPut(k, a);
+  for (const [k, h] of Object.entries(o.heads || {})){
+    const m = await tf.loadLayersModel(tf.io.fromMemory({ modelTopology: h.modelTopology, weightSpecs: h.weightSpecs, weightData: unb64(h.weightData).buffer })); await m.save('indexeddb://' + k); m.dispose(); }
+  TRAIN_KEYS.forEach(k => { if (o.keys[k] !== undefined) localStorage.setItem(k, o.keys[k]); else localStorage.removeItem(k); });
+  localStorage.removeItem(RESET_KEY);
+}
+const resetErr = m => { $('resetSay').textContent = m; $('resetSay').classList.toggle('hidden', !m); };
+$('resetSave').onclick = async () => {
+  resetErr('');
+  try {
+    const mark = await trainMark(), o = await trainBackup(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' }));
+    a.download = 'wound-vision-training-backup-' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.json';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    resetSaved = mark; $('resetSaved').disabled = false; toast('Backup sent to your downloads. Check that it is there');
+  } catch(e){ console.error(e); resetErr('The backup could not be made, so nothing can be cleared: ' + e.message); }
+  renderReset();
+};
+$('resetSaved').onchange = $('resetWord').oninput = renderReset;
+document.querySelectorAll('[name="resetArm"]').forEach(x => { x.onchange = renderReset; });
+$('resetGo').onclick = async () => {
+  resetErr(''); $('resetGo').disabled = true;
+  try {
+    if (await trainMark() !== resetSaved){ $('resetSaved').checked = false; $('resetSaved').disabled = true; renderReset(); return resetErr('Something was graded after the backup was saved. Save it again first. Nothing was cleared.'); }
+    await trainClear(resetArm()); location.reload();     // the images in memory go too, and would otherwise save their ticks again
+  } catch(e){ console.error(e); resetErr('It did not finish: ' + e.message + ' Your backup file has everything.'); renderReset(); }
+};
+$('resetBack').onchange = async () => {
+  const f = $('resetBack').files[0]; $('resetBack').value = ''; if (!f) return;
+  resetErr('');
+  try {
+    const o = JSON.parse(await f.text()), h = await trainHave('all');
+    if (h.labels.go.length + h.masks.go.length + h.log.go.length && !confirm(`This replaces what is in this browser now (${trainSay(h)}) with the backup. Continue?`)) return;
+    await trainRestore(o); location.reload();
+  } catch(e){ console.error(e); $('resetBox').open = true; resetErr(e instanceof SyntaxError ? 'That file could not be read. Nothing was changed.' : e.message); }
+};
+$('tabTrain').addEventListener('click', () => setTimeout(renderReset));
+$('resetBox').addEventListener('toggle', renderReset);
+renderReset().catch(e => console.warn('reset card', e));
 
 /* ── last thing of all ────────────────────────────────────────────────────────
    Opening a remembered tab runs that tab's renderer, and the Dashboard's reaches loadUse(),

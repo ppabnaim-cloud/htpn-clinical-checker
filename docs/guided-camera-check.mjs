@@ -37,7 +37,7 @@ const signs = async p => (await T(p, '#camSig')).replace(/\s+/g, ' ')
 async function phone() {
   const p = await open(); await tab(p, 'findings'); await p.click('#camBtn')
   ck('Take photo opens the guided camera, using the back camera and no sound', await p.isVisible('#camRun') && await p.evaluate(`__want.audio === false && __want.video.facingMode.ideal === 'environment'`))
-  ck('a clear view says so, with one tip', await tip(p, 'Ruler in the box'), await T(p, '#camLow')); await p.waitForFunction(`cam.size`, null, { timeout: 20000 }).catch(() => {})
+  ck('a clear view says so, with one tip', await tip(p, 'Ruler in the box', 45000), await T(p, '#camLow')); await p.waitForFunction(`cam.size`, null, { timeout: 20000 }).catch(() => {})
   const s = await signs(p); ck('light, focus and distance are good; angle is never ticked', /Light ✓ good Focus ✓ good Distance ✓ good Angle by eye/.test(s), s)
   const fit = await p.evaluate(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(), f = r('#camFrame'); return { low: r('#camLow').bottom, shoot: r('#camShoot').width, h: f.height, inside: f.left >= -1 && f.right <= innerWidth + 1, small: Math.min(...[...document.querySelectorAll('#camRun button')].filter(b => b.offsetHeight).map(b => b.offsetHeight)), ar: f.width / f.height } })()`)
   ck('everything fits on a phone, in the camera’s own shape', fit.low <= 845 && fit.inside && fit.h > 380 && fit.small >= 44 && Math.abs(fit.ar - .75) < .01, fit); await shot(p, 'cam-phone.png')
@@ -73,7 +73,7 @@ async function rest() {
   ck('on Healing the first photo is the faint copy', await p.isVisible('#camGhost') && /same patient and the same foot/.test(await T(p, '#camSame')) && /Angle match photo/.test(await signs(p)), await signs(p)); await shot(p, 'cam-ghost.png')
   const g = await p.evaluate(`(() => { const t = cam.ghostImg; return t.width / t.height })()`); ck('without the black bars', Math.abs(g - 1600 / 1030) < .03, g)
   await p.click('#camLast'); ck('it can be hidden', !(await p.isVisible('#camGhost')) && /Angle by eye/.test(await signs(p) + (await p.waitForTimeout(700), await signs(p)))); await p.click('#camShoot')
-  if (await p.isVisible('#camUse')) await p.click('#camUse'); await p.waitForFunction('!!loadHealSlots().b', null, { timeout: 60000 }); ck('the photo goes into its own box', await p.evaluate(`/^camera \\d\\d:/.test(loadHealSlots().b.image) && !!healViews.b`))
+  if (await p.isVisible('#camUse')) await p.click('#camUse'); await p.waitForFunction('!!loadHealSlots().b', null, { timeout: 60000 }); ck('the photo goes into its own box', await p.evaluate(`/^camera \\d\\d:/.test(healNames.b) && !loadHealSlots().b.image && !!healViews.b`))
   await tab(p, 'findings'); await scene(p, { src: 'samples/sloughy_heel_ulcer.jpg', zoom: 1 }); await p.click('#camBtn'); await tip(p, 'Ruler in the box'); ck('elsewhere no old photo is shown unasked', !(await p.isVisible('#camGhost')))
   await p.setInputFiles('#camLastFile', join(root, 'samples/large_ankle_ulcer.jpg')); await p.waitForSelector('#camGhost:not(.hidden)'); ck('but the last one can be chosen', await tip(p, 'Match the faint')); await p.click('#camClose')
   ck('and is gone when the camera closes', await p.evaluate(`document.getElementById('camGhost').width`) === 0)
@@ -99,6 +99,10 @@ async function real() {
   const small = await p.evaluate(`[...document.querySelectorAll('input,select,textarea')].filter(x => !/checkbox|radio|range|file|hidden/.test(x.type) && parseFloat(getComputedStyle(x).fontSize) < 16).map(x => x.id || x.className || x.type)`)
   ck('no field is small enough to make an iPhone zoom', small.length === 0, small); await tab(p, 'findings')
   const cdp = await c.newCDPSession(p), zoom = async z => { await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: z }); await p.waitForTimeout(400) }
+  /* A slow phone: the first outline takes long, and the signals must not wait for it. */
+  await p.evaluate(`window.__size = camSize; camSize = () => new Promise(r => { window.__go = () => r('ok') }); document.getElementById('camBtn').click()`)
+  ck('light and focus show before the first outline is ready', await tip(p, 'Hold the phone over the wound') && await p.waitForFunction(`/Light\\s*✓ good\\s*Focus\\s*✓ good\\s*Distance\\s*checking/.test(document.getElementById('camSig').innerText)`, null, { timeout: 8000 }).then(() => true, () => false) && await p.evaluate(`!document.getElementById('camShoot').disabled && !document.getElementById('camShoot').classList.contains('ready')`), await T(p, '#camLow'))
+  await p.evaluate(`__go()`); ck('and distance follows', await tip(p, 'Ruler in the box')); await p.evaluate(`camSize = __size; document.getElementById('camClose').click()`)
   await zoom(1.143); await p.evaluate(`document.getElementById('camBtn').click()`); await tip(p, 'Ruler in the box')
   ck('on a zoomed page every button and signal is in view', await p.evaluate('visualViewport.scale > 1.1') && await cut(p) === '', await cut(p)); await shot(p, 'cam-zoomed.png')
   await zoom(1.6); ck('and when it is zoomed further while open', await cut(p) === '', await cut(p)); await zoom(1); ck('and back at normal size', await cut(p) === '' && await p.evaluate(`!document.getElementById('camRun').style.transform`), await cut(p))

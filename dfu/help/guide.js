@@ -6,7 +6,7 @@
    To approve a language after the paper is signed: put the approver, the pages ticked and the code
    printed at the foot of that PDF into APPROVED. The code is made from the words themselves, so if any
    word changes later the approval no longer counts and the bubble goes back into hiding. */
-export const VERSION = '0.2'
+export const VERSION = '0.3'
 export const APPROVED = {
   en: { by: '', pages: [], words: '' },
   ms: { by: '', pages: [], words: '' } }
@@ -75,7 +75,7 @@ const en = {
         ['Wound photos', 'Not saved by the app and not sent', 'Gone when you close the page'],
         ['Your Grading answers, the foot and the site', 'On this device only', 'Until you press **Finish this case**, or 12 hours after the last change'],
         ['What you type in the referral note', 'Not saved and not sent', 'Gone when you close the page. Copy or print it first'],
-        ['Healing results: sizes, dates and the photo’s file name', 'On this device only', 'Until you press **Clear both**'],
+        ['Healing results: sizes, tissue and dates. Not the photo or its file name', 'On this device only', 'Until you press **Clear both**'],
         ['Counts of visits and of the steps done in an assessment, type of device, language', 'Sent to the app’s counter', 'Kept as totals. Each browser gets a random number, not linked to a person. No names, photos or findings']]],
       ['h', 'What is the case code?'],
       ['p', 'A code such as **L4M6** is made at random for each case, so that two cases are not mixed up. It is not the patient’s IC number or RN.'],
@@ -159,7 +159,7 @@ const ms = {
         ['Gambar luka', 'Tidak disimpan oleh aplikasi dan tidak dihantar', 'Hilang apabila anda menutup halaman'],
         ['Jawapan Grading anda, kaki dan lokasi luka', 'Pada peranti ini sahaja', 'Sehingga anda tekan **Finish this case**, atau 12 jam selepas perubahan terakhir'],
         ['Apa yang anda taip dalam nota rujukan', 'Tidak disimpan dan tidak dihantar', 'Hilang apabila anda menutup halaman. Salin atau cetak dahulu'],
-        ['Keputusan Healing: saiz, tarikh dan nama fail gambar', 'Pada peranti ini sahaja', 'Sehingga anda tekan **Clear both**'],
+        ['Keputusan Healing: saiz, tisu dan tarikh. Bukan gambar atau nama failnya', 'Pada peranti ini sahaja', 'Sehingga anda tekan **Clear both**'],
         ['Bilangan lawatan dan langkah penilaian yang dibuat, jenis peranti, bahasa', 'Dihantar ke pengira aplikasi', 'Disimpan sebagai jumlah. Setiap pelayar mendapat nombor rawak yang tidak dikaitkan dengan sesiapa. Tiada nama, gambar atau penemuan klinikal']]],
       ['h', 'Apakah kod kes?'],
       ['p', 'Kod seperti **L4M6** dibuat secara rawak bagi setiap kes, supaya dua kes tidak bercampur. Ia bukan nombor kad pengenalan atau RN pesakit.'],

@@ -36,7 +36,7 @@ try {
     localStorage.setItem('wv_train_runs_v1', JSON.stringify([{ when: '2026-12-01', target: 'wagner', classes: ['wagner_2', 'wagner_3'], accuracy: .5 }, { when: '2026-12-02', target: 'npiap', classes: ['npiap_2', 'npiap_3'], accuracy: .5 }]))
     localStorage.setItem('wound_vision_formulary_v1', '{"source":"KEEP-ME"}'); localStorage.setItem('wound_vision_grader', 'Grader A')
     localStorage.setItem('wound_vision_sheet_url', 'https://script.google.com/macros/s/TEST/exec'); localStorage.setItem('wound_vision_sheet_auto', '1')
-    localStorage.setItem('wv_healing_slots_v1', '{"a":{"image":"KEEP-HEALING"}}')
+    localStorage.setItem('wv_healing_slots_v1', '{"a":{"photo_date":"KEEP-HEALING"}}')
     await maskPut('foot1.jpg|100', new Uint8Array(MASKN * MASKN).map((_, i) => i % 3)); await maskPut('sacrum1.jpg|300', new Uint8Array(MASKN * MASKN).fill(90))
     const mk = async (key, name, classes) => { const h = tf.sequential({ layers: [tf.layers.dense({ units: 2, inputShape: [8], activation: 'softmax' })] }); await h.save('indexeddb://' + key); return { key, name, classes, metrics: {}, when: 'x' } }
     localStorage.setItem('dfu_vision_heads_v1', JSON.stringify([await mk('dfu-head-1', 'Foot', ['wagner_2', 'wagner_3']), await mk('dfu-head-2', 'Sacrum', ['npiap_2', 'npiap_3'])]))

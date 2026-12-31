@@ -1600,7 +1600,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            variable and go when the page does, which is also why a slot captured weeks ago shows
            the placeholder instead. That is a cost of the rule, not a fault, and it is said here
            rather than discovered. -->
-      <p class="small" style="margin:8px 0 0;color:var(--faint)">No image is written to this
+      <p class="small" style="margin:8px 0 0;color:var(--faint)">No image or file name is written to this
         device, and no image or measurement leaves it. The photographs below are held only while this page is
         open, so a slot captured before the page was last closed shows its figures without
         its photograph.</p>
@@ -5951,7 +5951,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.87';
+const BUILD = '2026-12-31 \u00b7 v11.88';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7724,7 +7724,13 @@ const isoDaysAgo = n => {
 };
 
 const loadHealSlots = () => { try { return JSON.parse(localStorage.getItem(HEAL_SLOT_KEY) || '{}'); } catch(e){ return {}; } };
-const saveHealSlots = o => { try { localStorage.setItem(HEAL_SLOT_KEY, JSON.stringify(o)); } catch(e){} };
+/* A photograph's file name can hold a patient's name, and a slot outlives the person who filled it on
+   a shared ward device. So the name is dropped here, the one place a slot is written, and is held in
+   healNames only while the page is open. The app's own demo names stay: they mark a slot as a demo. */
+const saveHealSlots = o => { try { localStorage.setItem(HEAL_SLOT_KEY, JSON.stringify(o, (k, v) => k === 'image' && !referIsDemo(v) ? undefined : v)); } catch(e){} };
+const healNames = { a: '', b: '' };
+/* Names written by versions before 11.88 are wiped when the app is next opened. */
+{ const o = loadHealSlots(); if ([o.a, o.b].some(s => s && s.image && !referIsDemo(s.image))) saveHealSlots(o); }
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -7916,7 +7922,7 @@ function captureHealSlot(which){
        Carried over only when the same photograph is captured again, which is what happens
        after fixing a scale or redrawing an outline, and is the one case where a hand-set date
        was meant for the image still in the slot. */
-    photo_date: (slots[which] && slots[which].image === (currentName || '')
+    photo_date: (slots[which] && currentName && healNames[which] === currentName
                  && slots[which].photo_date) || today(),
     captured: new Date().toISOString(),
     found: !!lastSeg.found, poor: photoPoor ? photoPoor.what : null,
@@ -7950,7 +7956,7 @@ function captureHealSlot(which){
     seg_arm: segArm(), arm: DISEASE,
     app_build: BUILD, model_sha: (segMetrics && segMetrics.weights_sha256) || ''
   };
-  saveHealSlots(slots);
+  saveHealSlots(slots); healNames[which] = currentName || '';
   bumpUse('heal.capture');
   /* The comparison is counted when a capture completes a measurable pair, not inside
      renderHealing(), which runs on every visit to the tab and would turn one comparison into
@@ -8109,7 +8115,7 @@ function renderHealing(){
         : healThumbs[which]
           ? `<img class="healshot" src="${healThumbs[which]}" alt="The photograph captured as the ${label.toLowerCase()}">`
           : `<div class="healgone">This photograph is not kept.<br>Figures below were measured from it.</div>`}
-        <div class="healname">${s.image}</div>
+        ${healNames[which] || s.image ? `<div class="healname">${(healNames[which] || s.image).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>` : ''}
         <div class="field"><label>Date of this photograph</label>
           <input type="date" value="${s.photo_date}" data-heal-date="${which}"></div>
         <div class="healnum">${s.area_cm2 !== null ? s.area_cm2.toFixed(2) + ' cm²' : '—'}</div>
@@ -8247,7 +8253,7 @@ $('healDemo') && ($('healDemo').onclick = loadHealDemo);
 $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs?')) return;
   const o = loadHealSlots(); delete o.a; delete o.b; saveHealSlots(o);
-  healThumbs.a = healThumbs.b = null;
+  healThumbs.a = healThumbs.b = null; healNames.a = healNames.b = '';
   healViews.a = healViews.b = null; healPick = null; healMeas = null;
   renderHealing();
 });
@@ -11252,13 +11258,13 @@ async function camSize(src, w, h){
 const camLow = (m, dark, blur) => ({ dark: m.light < dark, blur: m.sharp < blur, glare: m.glare > CAM_GLARE });
 const camSigns = (q, size) => [['Light', q ? (q.dark ? 'too dark' : q.glare ? 'shiny spot' : 'good') : 'checking', !!q && !q.dark && !q.glare],
   ['Focus', q ? (q.blur ? 'blurred' : 'good') : 'checking', !!q && !q.blur],
-  ['Distance', { ok: 'good', fit: 'check', none: 'no wound yet' }[size] || 'by eye', size === 'ok' ? true : size === 'fit' ? false : null],
+  ['Distance', { ok: 'good', fit: 'check', none: 'no wound yet', wait: 'checking' }[size] || 'by eye', size === 'ok' ? true : size === 'fit' ? false : null],
   ['Angle', cam.ghost ? 'match photo' : 'by eye', null]]
   .map(([n, t, ok]) => `<div class="${q || n === 'Angle' ? ok === null ? '' : ok ? 'ok' : 'bad' : ''}"><b>${n}</b>${ok ? '&#10003; ' : ok === false && q ? '! ' : ''}${t}</div>`).join('');
 /* One tip, the one that matters most: without light nothing else can be judged. */
 const camTip = (q, size) => !q ? 'Hold the phone over the wound.' : q.dark ? 'Turn on a light near the foot.' : q.blur ? 'Hold still.' : q.glare ? 'Move the light to the side.'
   /* The model can miss a real wound, so this never stops the photograph. */
-  : size === 'fit' ? 'Fit the whole wound in the oval.' : size === 'none' ? 'No wound found. If you can see it in the oval, press the button.' : cam.ghost ? 'Match the faint photo, then press the button.' : 'Ruler in the box, phone flat to the wound. Then press the button.';
+  : size === 'wait' ? 'Hold the phone over the wound.' : size === 'fit' ? 'Fit the whole wound in the oval.' : size === 'none' ? 'No wound found. If you can see it in the oval, press the button.' : cam.ghost ? 'Match the faint photo, then press the button.' : 'Ruler in the box, phone flat to the wound. Then press the button.';
 
 function camOpen(done, own, last){
   cam = { done, own, ghost: false, was: document.activeElement, size: '', n: 0 };
@@ -11305,12 +11311,15 @@ async function camLoop(me){
     const q = camLow(camRead(v, v.videoWidth, v.videoHeight), LIGHT_MIN, CAM_SHARP), key = JSON.stringify(q);
     if (!me.q || key === me.raw) me.q = q;
     me.raw = key; $('camShoot').disabled = false;
-    /* The outline costs far more than the rest, so it waits for a frame worth reading. */
+    const tell = z => { $('camSig').innerHTML = camSigns(me.q, z); const t = camTip(me.q, z); if ($('camTip').textContent !== t) $('camTip').textContent = t;
+      $('camShoot').classList.toggle('ready', !me.q.dark && !me.q.blur && !me.q.glare && (z === 'ok' || !z)); };
+    /* The outline costs far more than the rest, so it waits for a frame worth reading. On a slow phone
+       the first one takes seconds, and light and focus must not wait for it. */
+    tell(segModel && !me.sizeAt ? 'wait' : me.size);
     if (!q.dark && !q.blur && Date.now() - (me.sizeAt || 0) > 1500){
       const z = await camSize(v, v.videoWidth, v.videoHeight).catch(() => ''); if (cam !== me || !me.live) return;
       me.size = z; me.sizeAt = Date.now(); }
-    $('camSig').innerHTML = camSigns(me.q, me.size); const t = camTip(me.q, me.size); if ($('camTip').textContent !== t) $('camTip').textContent = t;
-    $('camShoot').classList.toggle('ready', !me.q.dark && !me.q.blur && !me.q.glare && (me.size === 'ok' || !me.size));
+    if (me.sizeAt) tell(me.size);
   }
   me.t = setTimeout(() => camLoop(me), 350);
 }

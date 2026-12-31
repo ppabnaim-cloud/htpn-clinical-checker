@@ -1566,7 +1566,7 @@ const main = async () => {
      check follows the claim rather than the old wording, and section D3 below proves the
      claim is true rather than merely printed. */
   check('the healing screen says no image is written to the device',
-        /no image is written to this device/i.test(healText),
+        /no image or file name is written to this device/i.test(healText),
         healText.slice(0, 140).replace(/\s+/g, ' '))
   check('the healing screen says the photographs it shows are not kept',
         /held only while this page is open/i.test(healText))
@@ -2231,6 +2231,15 @@ const main = async () => {
     return { captured: true, image: s.image, size_px: s.size_px, state: s.area_state,
              view: !!healViews.a, btn: document.querySelector('[data-heal-file="a"]').textContent.trim(),
              tab: [...document.querySelectorAll('[id^=tab-]')].filter(e => !e.classList.contains('hidden')).map(e => e.id).join(',') } })()`)
+  /* The file name can be a patient's name, and the slot stays on a shared device. */
+  await pgS.setInputFiles('[data-heal-input="a"]', { name: 'AHMAD 900101-14-5555.jpg', mimeType: 'image/jpeg', buffer: readFileSync('dfu/samples/heal_dfu_day0.jpg') })
+  await pgS.waitForFunction(`healNames.a.startsWith('AHMAD') && lastSeg`, null, { timeout: 60000 }); await pgS.waitForTimeout(300)
+  const nm = () => pgS.evaluate(`({ kept: /AHMAD|900101/.test(JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })), shown: /AHMAD/.test(document.getElementById('healSlotA').textContent), figures: (loadHealSlots().a || {}).size_px > 0 })`)
+  const nm1 = await nm(); check('a photograph’s file name is shown while the page is open and never stored', nm1.shown && !nm1.kept && nm1.figures, JSON.stringify(nm1))
+  await pgS.evaluate(`(() => { const o = loadHealSlots(); o.a.photo_date = '2026-03-13'; saveHealSlots(o); const r = JSON.parse(localStorage.wv_healing_slots_v1); r.a.image = 'AHMAD 900101-14-5555.jpg'; r.b = { ...r.a, image: 'Sample I (healing, 3 weeks on)' }; localStorage.wv_healing_slots_v1 = JSON.stringify(r) })()`)
+  { const p2 = await pgS.context().newPage(); await p2.goto(pgS.url(), { waitUntil: 'domcontentloaded' }); await p2.waitForTimeout(800)
+    const old = await p2.evaluate(`({ raw: localStorage.wv_healing_slots_v1, a: loadHealSlots().a, b: loadHealSlots().b, all: JSON.stringify({ ...localStorage }) })`)
+    check('a name stored by an older version is wiped on opening, and the figures and date are kept', !/AHMAD|900101/.test(old.all) && old.a.size_px > 0 && old.a.photo_date === '2026-03-13' && old.b.image === 'Sample I (healing, 3 weeks on)', old.raw.slice(0, 300)); await p2.close() }
   check('choosing a file analyses it and captures it into the slot it was chosen on',
         picked.captured && picked.size_px > 0 && picked.view === true, JSON.stringify(picked))
   check('choosing a file leaves the clinician on the healing tab',
@@ -2493,7 +2502,7 @@ const main = async () => {
 
   /* A dark photograph on a Healing slot. */
   await J(`pickHealPhoto('a', new File([new Uint8Array(${JSON.stringify([...(await pngOf('sloughy_heel_ulcer.jpg', 4, 'h')).buffer])})], 'slot.png', { type: 'image/png' }))`)
-  check('Healing takes no outline, area or tissue figure from it', await J(`(s => s && s.image === 'slot.png' && !s.found && !s.area_cm2 && !s.tissue)(loadHealSlots().a)`))
+  check('Healing takes no outline, area or tissue figure from it', await J(`(s => s && healNames.a === 'slot.png' && !s.image && !s.found && !s.area_cm2 && !s.tissue)(loadHealSlots().a)`))
 
   /* The other arm. */
   await openD('pi'); await tabF()

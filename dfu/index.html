@@ -5951,7 +5951,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.86';
+const BUILD = '2026-12-31 \u00b7 v11.87';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -11751,6 +11751,9 @@ renderReset().catch(e => console.warn('reset card', e));
    order: what the browser remembers first, then an explicit link, which must win over it. */
 try { restoreTab(); caseStart(); } catch(e){ console.error('restore tab', e); }
 try { if ($('gate') && $('gate').classList.contains('hidden')) openHashTab(); } catch(e){}
+/* The help bubble on Home. It shows only the user guide's approved words, and stays hidden until a
+   language is approved in help/guide.js. If it cannot load, the app is the same without it. */
+if (DISEASE === 'dfu') import('./help/help.js').then(m => m.start(new URLSearchParams(location.search).get('help') === 'draft')).catch(() => {});
 </script>
 </body>
 </html>

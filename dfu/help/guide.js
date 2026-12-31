@@ -1,10 +1,15 @@
-/* The words of the Wound Vision user guide, English and Malay, page for page the same.
-   docs/make-user-guide.mjs prints them. They are kept apart so that whatever quotes the guide later
-   quotes the approved wording. Clinical advice does not belong here unless it names its source.
-   Words in **bold** that name a button are the app's own, and are left in English in the Malay text,
-   because the app is in English. */
-export const VERSION = '0.1'
-export const APPROVED = { en: '', ms: '' }          // name, post and date, once page 5 is signed
+/* The words of the Wound Vision user guide, English and Malay, page for page the same. Two things read
+   this file: docs/make-user-guide.mjs, which prints it, and help.js, the help bubble, which quotes it.
+   Clinical advice does not belong here unless it names its source. Words in **bold** that name a button
+   are the app's own, and stay in English in the Malay text, because the app is in English.
+
+   To approve a language after the paper is signed: put the approver, the pages ticked and the code
+   printed at the foot of that PDF into APPROVED. The code is made from the words themselves, so if any
+   word changes later the approval no longer counts and the bubble goes back into hiding. */
+export const VERSION = '0.2'
+export const APPROVED = {
+  en: { by: '', pages: [], words: '' },
+  ms: { by: '', pages: [], words: '' } }
 
 const en = {
   lang: 'en-GB', name: 'Wound Vision User Guide', sub: 'For doctors and nurses. Diabetic foot wounds only.',
@@ -87,7 +92,8 @@ const en = {
     gaps: 'Not in this guide, because it needs an approved source', gapCols: ['Question', 'Answer and source (title, year, page)'],
     gapRows: ['How far should the phone be from the wound?', 'Which ruler should be used?', 'How should the foot be positioned?', 'Should the wound be cleaned before the photo?', 'Who should staff contact for help with the app?'],
     who: ['Contents approved by', 'Data and privacy checked by'], whoCols: ['', 'Name and post', 'Signature', 'Date'],
-    foot: 'If the app changes in a way that affects a page, that page needs approval again.' } }
+    help: 'Help window', helpLead: 'Besides quoting pages 1 to 4, the help window says only these words.', helpRows: ['On screen at all times', 'What it can do', 'When the answer is not in the guide', 'When asked for a diagnosis, grade or medicine', 'When a name or IC number may have been typed'],
+    foot: 'If any wording changes after signing, that language is switched off in the app until it is approved again.' } }
 
 const ms = {
   lang: 'ms', name: 'Panduan Pengguna Wound Vision', sub: 'Untuk doktor dan jururawat. Luka kaki diabetes sahaja.',
@@ -170,6 +176,24 @@ const ms = {
     gaps: 'Tiada dalam panduan ini, kerana memerlukan sumber yang diluluskan', gapCols: ['Soalan', 'Jawapan dan sumber (tajuk, tahun, muka surat)'],
     gapRows: ['Berapa jauh telefon daripada luka?', 'Pembaris jenis apa perlu digunakan?', 'Bagaimana kedudukan kaki?', 'Perlukah luka dibersihkan sebelum gambar diambil?', 'Siapa perlu dihubungi untuk bantuan aplikasi?'],
     who: ['Kandungan diluluskan oleh', 'Data dan privasi disemak oleh', 'Bahasa Melayu disemak oleh'], whoCols: ['', 'Nama dan jawatan', 'Tandatangan', 'Tarikh'],
-    foot: 'Jika aplikasi berubah sehingga menjejaskan sesuatu muka surat, muka surat itu perlu diluluskan semula.' } }
+    help: 'Tetingkap bantuan', helpLead: 'Selain memetik muka surat 1 hingga 4, tetingkap bantuan hanya menyebut perkataan ini.', helpRows: ['Sentiasa pada skrin', 'Apa yang boleh dilakukan', 'Apabila jawapan tiada dalam panduan', 'Apabila ditanya tentang diagnosis, gred atau ubat', 'Apabila nama atau nombor kad pengenalan mungkin ditaip'],
+    foot: 'Jika ada perkataan yang berubah selepas ditandatangani, bahasa itu dimatikan dalam aplikasi sehingga diluluskan semula.' } }
+
+/* What the help window itself says. Page 6 of the guide, approved with the rest. */
+en.ui = { open: 'Help', title: 'Help with this app', close: 'Close', pick: 'Choose a question', ph: 'Type a question about the app', ask: 'Ask', back: 'All questions', source: 'Source', version: 'version', whole: 'Show the whole page', pdf: 'Open the guide',
+  warn: 'Do not type patient names or IC numbers.',
+  limit: 'I only quote the user guide. I cannot diagnose, grade a wound or prescribe. Your question is not saved or sent.',
+  none: ['This is not in the approved guide.', 'I will not guess. Please ask the Wound Vision team, or try other words.'],
+  no: ['I cannot diagnose, grade a wound or prescribe.', 'Examine the patient, answer the questions under Grading, and follow your senior or the local guideline.'],
+  id: ['This may contain a patient’s name or number, so I removed it.', 'Nothing was saved or sent. Please ask again without it.'] }
+ms.ui = { open: 'Bantuan', title: 'Bantuan aplikasi ini', close: 'Tutup', pick: 'Pilih soalan', ph: 'Taip soalan tentang aplikasi', ask: 'Tanya', back: 'Semua soalan', source: 'Sumber', version: 'versi', whole: 'Tunjukkan seluruh muka surat', pdf: 'Buka panduan',
+  warn: 'Jangan taip nama pesakit atau nombor kad pengenalan.',
+  limit: 'Saya hanya memetik panduan pengguna. Saya tidak boleh membuat diagnosis, menggred luka atau memberi preskripsi. Soalan anda tidak disimpan atau dihantar.',
+  none: ['Perkara ini tiada dalam panduan yang diluluskan.', 'Saya tidak akan meneka. Sila tanya pasukan Wound Vision, atau cuba perkataan lain.'],
+  no: ['Saya tidak boleh membuat diagnosis, menggred luka atau memberi preskripsi.', 'Periksa pesakit, jawab soalan di Grading, dan ikut nasihat pegawai kanan atau garis panduan tempatan.'],
+  id: ['Ini mungkin mengandungi nama atau nombor pesakit, jadi saya telah memadamkannya.', 'Tiada apa-apa disimpan atau dihantar. Sila tanya semula tanpanya.'] }
 
 export const GUIDE = { en, ms }
+/* A short code for exactly these words (FNV-1a). It guards against a slip, not against an attacker. */
+export const words = l => { let h = 2166136261; for (const c of JSON.stringify([GUIDE[l].name, GUIDE[l].pages, GUIDE[l].ui])) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) } return (h >>> 0).toString(16).padStart(8, '0') }
+export const okPages = l => { const a = APPROVED[l]; return a.by && a.words === words(l) ? a.pages.filter(n => GUIDE[l].pages[n - 1]) : [] }

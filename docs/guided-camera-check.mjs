@@ -87,6 +87,27 @@ async function rest() {
   const q = await open('none', 'dfu', { width: 1280, height: 800 }); await tab(q, 'findings'); const fq = q.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null); await q.click('#camBtn'); ck('a computer without a camera is as it was', !!(await fq) && await q.evaluate('__asked') === 0); await q.context().close()
   const w = await open('cam', 'dfu', { width: 1280, height: 800 }); await tab(w, 'findings'); await w.click('#camBtn'); await tip(w, 'Ruler in the box'); await w.waitForFunction('cam.size', null, { timeout: 15000 }).catch(() => {}); await shot(w, 'cam-computer.png')
   ck('on a computer it fits without scrolling', await w.evaluate(`document.getElementById('camShoot').getBoundingClientRect().bottom <= innerHeight && document.getElementById('camFrame').getBoundingClientRect().height > 600`)); await w.context().close() }
-await Promise.all([phone, rest].map(f => f().catch(e => { console.log('  STOPPED  ' + String(e.stack).slice(0, 500)); n++ })))
+/* A real iPhone had zoomed the page 1.14 times when a 14px field was tapped: the sides and the shutter were cut off. */
+const cut = p => p.evaluate(() => { const v = visualViewport; return [...document.querySelectorAll('#camRun button, .camsig div, #camTip')].filter(x => x.offsetWidth).filter(x => { const r = x.getBoundingClientRect()
+  return r.left < v.offsetLeft - 1 || r.top < v.offsetTop - 1 || r.right > v.offsetLeft + v.width + 1 || r.bottom > v.offsetTop + v.height + 1 }).map(x => x.id || x.textContent).join() })
+async function real() {
+  const c = await b.newContext({ viewport: { width: 393, height: 697 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }), p = await c.newPage(); p.on('pageerror', e => errs.push(String(e)))
+  await p.addInitScript(FAKE, 'cam'); await p.goto(URL_ + '?arm=dfu', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(500)
+  if (await p.isVisible('#ack1')) { await p.check('#ack1'); await p.check('#ack2') }
+  if (await p.isVisible('#enter')) { await p.waitForSelector('#enter:not([disabled])', { timeout: 60000 }); await p.click('#enter') }
+  await p.waitForFunction('modelsDone', null, { timeout: 60000 }); await tab(p, 'grading'); await p.evaluate(`noPhoto = true; caseRedraw()`)
+  const small = await p.evaluate(`[...document.querySelectorAll('input,select,textarea')].filter(x => !/checkbox|radio|range|file|hidden/.test(x.type) && parseFloat(getComputedStyle(x).fontSize) < 16).map(x => x.id || x.className || x.type)`)
+  ck('no field is small enough to make an iPhone zoom', small.length === 0, small); await tab(p, 'findings')
+  const cdp = await c.newCDPSession(p), zoom = async z => { await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: z }); await p.waitForTimeout(400) }
+  await zoom(1.143); await p.evaluate(`document.getElementById('camBtn').click()`); await tip(p, 'Ruler in the box')
+  ck('on a zoomed page every button and signal is in view', await p.evaluate('visualViewport.scale > 1.1') && await cut(p) === '', await cut(p)); await shot(p, 'cam-zoomed.png')
+  await zoom(1.6); ck('and when it is zoomed further while open', await cut(p) === '', await cut(p)); await zoom(1); ck('and back at normal size', await cut(p) === '' && await p.evaluate(`!document.getElementById('camRun').style.transform`), await cut(p))
+  const speck = await p.evaluate(`(() => { const c = document.createElement('canvas'); c.width = c.height = 600; const x = c.getContext('2d'); x.fillStyle = '#a09a94'; x.fillRect(0, 0, 600, 600); x.fillStyle = '#5a5550'; for (let i = 0; i < 40; i++) x.fillRect((i * 137) % 590, (i * 211) % 590, 5, 5); return c.toDataURL() })()`)
+  await scene(p, { src: speck, zoom: 1.4 }); const none = await tip(p, 'No wound found', 20000)
+  ck('a wall is not called ready, and the photo can still be taken', none && /Distance no wound yet/.test(await signs(p)) && await p.evaluate(`!document.getElementById('camShoot').disabled && !document.getElementById('camShoot').classList.contains('ready')`), await T(p, '#camLow')); await shot(p, 'cam-wall.png')
+  await scene(p, { src: 'samples/sloughy_heel_ulcer.jpg', zoom: 1 }); await p.setViewportSize({ width: 734, height: 331 }); await p.waitForTimeout(500)
+  ck('held sideways, the picture is large and nothing is cut off', await cut(p) === '' && await p.evaluate(`document.getElementById('camFrame').offsetHeight > 300`), await cut(p)); await shot(p, 'cam-sideways.png')
+  await p.click('#camShoot'); await p.waitForTimeout(300); ck('and after the photo too', await cut(p) === '', await cut(p)); await c.close() }
+await Promise.all([async () => { await phone(); await real() }, rest].map(f => f().catch(e => { console.log('  STOPPED  ' + String(e.stack).slice(0, 500)); n++ })))
 ck('no page error', errs.length === 0, errs)
 await b.close(); srv.close(); console.log(`  ${ok} of ${n} guided camera checks passed`); process.exit(ok === n ? 0 : 1)

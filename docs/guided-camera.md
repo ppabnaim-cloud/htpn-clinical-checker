@@ -54,3 +54,12 @@ phone or sent. On Healing the faint copy is the first photograph while the page 
 nurse has to choose the last photograph, because the app keeps none.
 
 Checks: `node docs/guided-camera-check.mjs`
+
+## Found on a real iPhone (31 December 2026, fixed in v11.86)
+
+- An iPhone zooms the page in on a field with text under 16px and leaves it zoomed. The camera then ran
+  off both sides and the shutter went under the browser's bar. Fields are now 16px on touch screens, and
+  the camera always covers what is really visible, whatever the zoom.
+- Pointed at a wall it said "press the button". It now says no wound was found. The outline can miss a
+  real wound, so the photograph can still be taken.
+- Held sideways, the picture shrank to a strip. It now sits beside the buttons.

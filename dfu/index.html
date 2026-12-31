@@ -54,6 +54,38 @@ code{font-family:var(--mono);font-size:.9em}
   body.refprint #refSheet{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#000;font:10.5pt/1.45 var(--sans)}
 }
 
+/* ── fair grading: one photograph, its definitions, and nothing else ── */
+#fairRun{position:fixed;inset:0;z-index:700;background:var(--cloud);display:flex;flex-direction:column}
+#fairRun.hidden,#fairStage.hidden{display:none}
+.fairtop{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);font-size:14px}
+.fairprog{flex:1;height:8px;border-radius:4px;background:#dfe7ef;overflow:hidden}.fairprog i{display:block;height:100%;background:var(--teal-dim,#0F8C7A)}
+#fairStage{flex:1;min-height:0;display:grid;grid-template-rows:minmax(150px,1fr) auto}
+.fairpic{position:relative;min-height:0;background:#6f7378}      /* neutral grey, so that the surround does not tint the wound */
+#fairView{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#fairView img{display:block;object-fit:contain}
+.fairzoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.fairzoom button{min-width:46px;height:44px;border-radius:10px;border:1px solid #cfd8e2;background:#fff;font:600 15px var(--sans);color:var(--navy)}
+.fairzoom button.on{background:var(--navy);color:#fff}
+.fairask{background:#fff;padding:10px 12px 12px;overflow:auto;max-height:62vh}
+.fairask h4{margin:0 0 7px;font-size:15px;color:var(--navy)}
+.fairgrades.hidden{display:none}.fairgrades{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fairgrades button{display:flex;gap:9px;align-items:center;text-align:left;min-height:58px;padding:6px 10px;border:1.5px solid #9fb3c8;border-radius:11px;background:#fff;color:var(--text);font:13px/1.3 var(--sans)}
+.fairgrades b{font-size:23px;color:var(--navy);min-width:17px}
+.fairgrades button.on,.fairalt button.on{border-color:var(--teal-dim,#0F8C7A);box-shadow:inset 0 0 0 1.5px var(--teal-dim,#0F8C7A);background:#E6F6F2}
+.fairalt{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+.fairalt button{min-height:46px;border:1.5px solid #9fb3c8;border-radius:11px;background:#fff;color:var(--text);font:600 13.5px var(--sans);padding:4px 8px}
+#fairWhy{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}#fairWhy.hidden{display:none}
+#fairWhy button{min-height:44px;border:1.5px solid #9fb3c8;border-radius:11px;background:#fff;color:var(--text);font:13px/1.25 var(--sans);padding:4px 8px}
+#fairWhy button.on{border-color:var(--teal-dim,#0F8C7A);background:#E6F6F2;font-weight:600}
+.fairend{display:flex;gap:8px;margin-top:9px}.fairend .btn{min-height:50px}.fairend #fairSave{flex:1}
+.fairpause{flex:1;overflow:auto;display:grid;place-items:center;padding:18px}.fairpause.hidden{display:none}
+.fairpause .card{max-width:440px;margin:0;font-size:15px;line-height:1.55}.fairpause h3{margin:0 0 8px}
+.fairpause .btn{width:100%;min-height:50px;margin-top:10px}
+@media (min-width:900px){#fairStage{grid-template-rows:none;grid-template-columns:1fr 400px}.fairask{max-height:none;padding:18px}.fairgrades{grid-template-columns:1fr}.fairgrades button{font-size:14.5px;min-height:62px}}
+.fairrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+#fairOut{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}#fairOut h4{margin:0 0 6px}
+#fairOut table{width:100%;font-size:13px;border-collapse:collapse}#fairOut td{padding:5px 0;border-bottom:1px solid var(--line)}#fairOut td:last-child{text-align:right;font-weight:600}
+
 /* ── the case in hand: what happened, what is saved, what to do next ── */
 .casebar{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 14px 8px;margin-bottom:12px;font-size:14px}
 .casebar .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 14px}
@@ -1744,6 +1776,25 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="small" id="dataSummary" style="margin-top:12px"></div>
   </section>
 
+  <!-- Fair grading. Each grader reads every photograph alone: no AI answer, no other grader's answer, no
+       file name. Step B cannot do that, because it shows what is already on the record. -->
+  <section class="card only-dfu" id="fairCard">
+    <div class="step"><span class="n">&#9878;</span><h3>Fair grading</h3><span class="hint">Wagner, from the photo alone</span></div>
+    <p class="small" style="margin:0 0 8px">Two graders grade the same photos without seeing each other&rsquo;s answers, the AI or the file
+      name. A third person settles the photos where they differ. Do this <b>before</b> step B, which shows grades already recorded.</p>
+    <div class="note" style="margin-bottom:10px"><b>A photo grade is not a bedside grade.</b> Grades 1 to 3 depend on probing. If the photo
+      cannot settle it, choose <b>Cannot be graded</b>. That is a correct answer, not a failure.</div>
+    <div class="field" style="max-width:340px"><label for="fairWho">Who is grading?</label><select id="fairWho"></select></div>
+    <div class="fairrow"><button class="btn btn-teal" id="fairGo" style="min-height:46px" disabled>Start grading</button><span class="small" id="fairHow"></span></div>
+    <div id="fairOut">
+      <h4>Put the two graders together</h4>
+      <p class="small" style="margin:0 0 8px">If they used different devices, each saves a file and you add both here. Both must grade the <b>same original files</b>: a copy sent by WhatsApp counts as a different photo. The file lists photo names, so a name must not identify a patient.</p>
+      <div class="fairrow" style="margin-top:0"><button class="btn btn-ghost btn-sm" id="fairSend" style="min-height:44px">Save my grades file</button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer">Add a grader&rsquo;s file<input type="file" accept=".json,application/json" id="fairAdd" hidden></label></div>
+      <div id="fairRes" style="margin-top:12px"></div>
+    </div>
+  </section>
+
   <!-- B: tick what each image shows -->
 
   <!-- Where graders actually disagree is precedence, not definitions: everyone knows what
@@ -2088,7 +2139,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         settings, Healing, any unfinished case, and everything already in the Google Sheet.</div>
       <p style="margin:14px 0 6px"><b>2. Save a backup</b></p>
       <button class="btn btn-teal btn-sm" id="resetSave" style="min-height:44px">Save backup file</button>
-      <p class="small" style="margin:6px 0 0">It holds the grades, case numbers, culture results and masks, but no photographs.
+      <p class="small" style="margin:6px 0 0">It holds the grades, fair grades, case numbers, culture results and masks, but no photographs.
         Keep it as you would a patient record.</p>
       <label class="tickrow" style="margin-top:8px"><input type="checkbox" id="resetSaved" disabled> I can see the backup file on this device</label>
       <p style="margin:14px 0 6px"><b>3. Type RESET to confirm</b></p>
@@ -2414,6 +2465,23 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
      something odd on a ward still has to be able to say which build they were on. -->
 <div class="toast" id="toast"></div>
 <pre id="refSheet" aria-hidden="true"></pre>
+<div id="fairRun" class="hidden" role="dialog" aria-modal="true" aria-label="Fair grading">
+  <div class="fairtop"><b id="fairN"></b><span class="fairprog"><i id="fairBar"></i></span><button class="btn btn-ghost btn-sm" id="fairStop" style="min-height:44px">Stop</button></div>
+  <div id="fairStage">
+    <div class="fairpic"><div id="fairView" tabindex="0" aria-label="Photo, scroll to move when zoomed"><img id="fairImg" alt="The wound photo to grade"></div>
+      <div class="fairzoom" id="fairZoom"><button data-z="1" aria-label="Whole photo">1&times;</button><button data-z="2" aria-label="Zoom 2 times">2&times;</button><button data-z="4" aria-label="Zoom 4 times">4&times;</button></div></div>
+    <div class="fairask">
+      <h4>Wagner grade, from this photo alone</h4>
+      <div class="fairgrades" id="fairGrades"></div>
+      <div class="fairalt"><button id="fairUnsure" aria-pressed="false">I am not sure</button><button id="fairCant" aria-pressed="false">Cannot be graded</button></div>
+      <div id="fairWhy" class="hidden"></div>
+      <p class="small" id="fairHint" style="margin:8px 0 0;min-height:18px" aria-live="polite"></p>
+      <div class="fairend"><button class="btn btn-ghost" id="fairBack">Back one</button><button class="btn btn-teal" id="fairSave" disabled>Save and next</button></div>
+      <p class="small" style="margin:8px 0 0;color:var(--faint)" id="fairDef"></p>
+    </div>
+  </div>
+  <div class="fairpause hidden" id="fairPause"></div>
+</div>
 
 <script>
 /* ═══════════════════════════ constants ═══════════════════════════ */
@@ -5797,7 +5865,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.81';
+const BUILD = '2026-12-31 \u00b7 v11.82';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -9754,6 +9822,7 @@ function addToPool(items){
     if (prev && prev.t){ rec.wtype = prev.t; rec.typeSet = !!prev.ts; }   // the wound type is remembered even when nothing was ticked
     pool.push(rec);
   });
+  if (typeof renderFair === 'function') setTimeout(renderFair);
   noteSeen(pool);            // uploads are counted once, and the count survives the reload
   const firstUnlabelled = pool.findIndex(it => !labelled(it));
   cur = firstUnlabelled < 0 ? 0 : firstUnlabelled;
@@ -11035,33 +11104,270 @@ function renderModelList(){
   $('modelList').querySelectorAll('button[data-name]').forEach(b => b.onclick = () => { setActive(registry[b.dataset.name]); toast(`Active: ${b.dataset.name}`); });
 }
 
+/* ═══════════════════════════ fair grading ═══════════════════════════
+   What makes a grade worth having is what the grader did NOT see. So this screen never runs the model,
+   never names the file (a name can carry a patient or a grade), never says what anyone else chose, and
+   gives each grader the photographs in a different order.
+
+   One photograph in ten comes back later, unannounced on the day and disclosed at the start: it is the
+   only way to know how far a grader agrees with themselves, and it cannot be added afterwards.
+
+   Answers live apart from the step B labels until two graders have finished, or the second grader
+   could read the first one's work a card further down.                                           */
+const FAIR_KEY = 'wv_fair_v1';
+/* Working limits, chosen here and not taken from a published source. Change them with the study team. */
+const FAIR = { look: 4, quick: 8, quickRun: 5, breakN: 25, breakMin: 20, day: 100, gap: 20, every: 10 };
+const FAIR_SIGNED = '';                                 // who signed the definitions off, and when. Empty: not signed.
+const FAIR_DEFS = [['0', 'No break in the skin, or healed'], ['1', 'Superficial ulcer'], ['2', 'Deep: down to tendon, capsule, joint or bone'],
+  ['3', 'Abscess, pus collection or bone infection'], ['4', 'Gangrene of part of the foot'], ['5', 'Gangrene of the whole foot']];
+const FAIR_WHY = [['probe', 'Depth needs probing'], ['quality', 'Too dark or blurred'], ['part', 'Wound not fully in the photo'], ['covered', 'Covered by dressing or debris'], ['notfoot', 'Not a foot ulcer'], ['other', 'Another reason']];
+const fairLoad = () => { try { const o = JSON.parse(localStorage.getItem(FAIR_KEY) || 'null'); return o && o.graders ? o : { v: 1, graders: {}, settle: {} }; } catch(e){ return { v: 1, graders: {}, settle: {} }; } };
+function fairStore(o){ try { localStorage.setItem(FAIR_KEY, JSON.stringify(o)); return true; } catch(e){ return false; } }
+const fairHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
+const fairPool = () => pool.filter(it => poolArm(it) !== 'pi');
+const fairOrder = who => fairPool().map(labKey).filter((k, i, l) => l.indexOf(k) === i).sort((a, b) => fairHash(who + '|' + a) - fairHash(who + '|' + b));
+/* Only a photograph with enough others after it can come back, or the grader would simply remember it. */
+const fairAgain = (who, order) => order.filter((k, i) => i < order.length - FAIR.gap && fairHash('again|' + who + '|' + k) % FAIR.every === 0);
+let fair = null;                                        // the sitting: who, which photograph, what is chosen
+
+function fairNext(){
+  const mine = fairLoad().graders[fair.who] || {}, o = fairOrder(fair.who);
+  if (fair.settle){ const s = fairLoad().settle, l = fair.list.filter(k => o.includes(k)); return { todo: l.find(k => !s[k]), again: false, done: l.filter(k => s[k]).length, all: l.length }; }
+  const rep = fairAgain(fair.who, o), n = Object.values(mine).reduce((a, x) => a + 1 + (x.again ? 1 : 0), 0);
+  const first = o.find(k => !mine[k]), due = rep.find(k => mine[k] && !mine[k].again && (!first || n - mine[k].seq >= FAIR.gap));
+  return { todo: due || first, again: !!due, done: o.filter(k => mine[k]).length + rep.filter(k => mine[k] && mine[k].again).length, all: o.length + rep.length, seq: n };
+}
+function fairShow(){
+  const nx = fairNext(); fair.nx = nx;
+  $('fairN').textContent = nx.todo ? `Photo ${nx.done + 1} of ${nx.all}` : 'Finished';
+  $('fairBar').style.width = (nx.all ? 100 * nx.done / nx.all : 0) + '%';
+  $('fairBack').disabled = !fair.last;
+  if (!nx.todo) return fairPauseShow('done');
+  Object.assign(fair, { key: nx.todo, g: '', unsure: false, cant: false, why: '', ms: 0, from: 0 });
+  $('fairStage').classList.remove('hidden'); $('fairPause').classList.add('hidden');
+  const im = $('fairImg'); fair.ready = false;
+  im.onload = () => { fair.ready = true; fair.from = Date.now(); fairZoom(1); fairDraw(); };
+  im.onerror = () => { fair.ready = true; fair.from = Date.now(); fair.cant = true; fair.why = 'quality'; fairDraw(); $('fairHint').textContent = 'This photo could not be opened.'; };
+  im.src = ''; im.src = poolUrl(fairPool().find(it => labKey(it) === nx.todo));
+  fairDraw();
+}
+function fairZoom(z){
+  const v = $('fairView'), im = $('fairImg'), old = fair.z || 1, cx = (v.scrollLeft + v.clientWidth / 2) / old, cy = (v.scrollTop + v.clientHeight / 2) / old;
+  fair.z = z; im.style.width = v.clientWidth * z + 'px'; im.style.height = v.clientHeight * z + 'px';
+  v.scrollLeft = cx * z - v.clientWidth / 2; v.scrollTop = cy * z - v.clientHeight / 2;
+  document.querySelectorAll('#fairZoom button').forEach(b => b.classList.toggle('on', +b.dataset.z === z));
+}
+const fairMs = () => fair.ms + (fair.from ? Date.now() - fair.from : 0);
+function fairDraw(){
+  if (!fair) return;
+  document.querySelectorAll('#fairGrades button').forEach(b => { b.classList.toggle('on', b.dataset.g === fair.g); b.setAttribute('aria-pressed', b.dataset.g === fair.g); });
+  $('fairUnsure').classList.toggle('on', fair.unsure); $('fairUnsure').setAttribute('aria-pressed', fair.unsure);
+  $('fairCant').classList.toggle('on', fair.cant); $('fairCant').setAttribute('aria-pressed', fair.cant);
+  $('fairWhy').classList.toggle('hidden', !fair.cant); $('fairGrades').classList.toggle('hidden', fair.cant);     // room for the reasons; a second tap brings the grades back
+  document.querySelectorAll('#fairWhy button').forEach(b => b.classList.toggle('on', b.dataset.w === fair.why));
+  const picked = fair.cant ? !!fair.why : !!fair.g, wait = Math.ceil(FAIR.look - fairMs() / 1000);
+  $('fairSave').disabled = !(picked && fair.ready && wait <= 0);
+  $('fairHint').textContent = !fair.ready ? 'Opening the photo\u2026' : fair.cant && !fair.why ? 'Choose the reason, or tap Cannot be graded again to go back.'
+    : fair.unsure && !fair.g ? 'Choose the closest grade. It is recorded as not sure.' : !picked ? '' : wait > 0 ? `Look once more. You can save in ${wait} s.` : '';
+}
+function fairPick(f){ if (!fair || !fair.key || !$('fairPause').classList.contains('hidden')) return; f(); fairDraw(); }
+function fairSave(){
+  if ($('fairSave').disabled || !fair.key) return;
+  const o = fairLoad(), ms = fairMs(), rec = { g: fair.cant ? '' : fair.g, unsure: !fair.cant && fair.unsure, why: fair.cant ? fair.why : '', ms: Math.round(ms), at: new Date().toISOString(), run: fair.n, app: BUILD.split(' ').pop() };
+  if (fair.was) rec.was = fair.was;
+  if (fair.settle) o.settle[fair.key] = Object.assign({ by: fair.who }, rec);
+  else { const m = o.graders[fair.who] = o.graders[fair.who] || {}; rec.seq = fair.nx.seq + 1; if (fair.nx.again) m[fair.key].again = rec; else m[fair.key] = rec; }
+  if (!fairStore(o)){ $('fairHint').textContent = 'Not saved: this browser is out of space or blocks storage. Save your grades file and tell the study lead.'; return; }
+  fair.last = { key: fair.key, again: fair.nx.again, rec }; fair.was = null; fair.key = '';
+  fair.n++; fair.quick = ms < FAIR.quick * 1000 ? fair.quick + 1 : 0;
+  const today = Object.values(fairLoad().graders[fair.who] || {}).filter(x => new Date(x.at).toDateString() === new Date().toDateString()).length;
+  if (!fairNext().todo) return fairShow();
+  if (fair.quick >= FAIR.quickRun){ fair.quick = 0; return fairPauseShow('quick'); }
+  if (!fair.dayTold && today >= FAIR.day){ fair.dayTold = true; return fairPauseShow('day'); }
+  if (fair.n - fair.restN >= FAIR.breakN || Date.now() - fair.restAt >= FAIR.breakMin * 60000) return fairPauseShow('rest');
+  fairShow();
+}
+/* Only the last answer can be taken back. Older ones are locked: a grader who revises early photographs
+   in the light of later ones is no longer grading them one at a time. The first answer is kept beside it. */
+function fairBack(){
+  if (!fair.last) return;
+  const o = fairLoad(), l = fair.last;
+  if (fair.settle) delete o.settle[l.key]; else if (l.again) delete o.graders[fair.who][l.key].again; else delete o.graders[fair.who][l.key];
+  fairStore(o); fair.last = null; fair.n = Math.max(0, fair.n - 1); fairShow();
+  /* The photograph taken back has to be the one shown, whatever the order now says. */
+  if (fair.key !== l.key){ fair.nx.again = l.again; fair.key = l.key; $('fairImg').src = poolUrl(fairPool().find(it => labKey(it) === l.key)); }
+  fair.was = { g: l.rec.g, why: l.rec.why, unsure: l.rec.unsure }; fairDraw();
+}
+function fairPauseShow(kind){
+  fair.key = ''; $('fairStage').classList.add('hidden'); const p = $('fairPause'); p.classList.remove('hidden');
+  const T = { start: ['Before you start', `<p>You will see one photo at a time. The AI answer, other graders&rsquo; answers and the file name are hidden.</p>
+        <p>Some photos appear twice, on purpose. Grade each as you see it.</p><p>Do not discuss the photos with the other grader until both of you have finished.</p>`, 'Start'],
+    quick: ['You are going quickly', `<p>The last ${FAIR.quickRun} photos took less than ${FAIR.quick} seconds each. Rest your eyes, then carry on when you are ready.</p>`, 'Carry on'],
+    rest: ['Time for a break', `<p>You have done ${fair.n - fair.restN} photos without a break. Take five minutes away from the screen. Your answers are saved.</p>`, 'I have had a break'],
+    day: ['That is enough for today', `<p>You have graded ${FAIR.day} photos today. Tired grades cannot be repaired later. It is better to stop and carry on tomorrow.</p>`, 'Carry on anyway'],
+    done: ['All photos are done', `<p>Thank you. Your answers are saved in this browser${fair.settle ? '' : ' and are now locked'}.</p>${fair.settle ? '' : '<p>If the other grader uses another device, press <b>Save my grades file</b> next and send it to the study lead.</p>'}`, ''] }[kind];
+  p.innerHTML = `<div class="card"><h3>${T[0]}</h3>${T[1]}${T[2] ? `<button class="btn btn-teal" id="fairOn">${T[2]}</button>` : ''}<button class="btn btn-ghost" id="fairOff">${kind === 'done' ? 'Close' : 'Stop for now'}</button></div>`;
+  if (kind === 'done') fair.last = null;                // locked
+  $('fairBack').disabled = !fair.last; fair.pause = kind;
+  if (T[2]) $('fairOn').onclick = () => { if (kind !== 'quick'){ fair.restN = fair.n; fair.restAt = Date.now(); } fairShow(); };
+  $('fairOff').onclick = fairClose; ($('fairOn') || $('fairOff')).focus();
+}
+function fairOpen(who, list){
+  fair = { who, settle: !!list, list: list || [], n: 0, restN: 0, restAt: Date.now(), quick: 0, last: null, z: 1 };
+  $('fairRun').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  $('fairN').textContent = ''; $('fairBar').style.width = '0'; fairNext().todo ? fairPauseShow('start') : fairShow();
+}
+function fairClose(){ fair = null; $('fairRun').classList.add('hidden'); $('fairImg').removeAttribute('src'); document.body.style.overflow = ''; renderFair(); }
+
+/* ── two graders together ── */
+const fairPair = o => Object.keys(o.graders).filter(g => Object.keys(o.graders[g]).length).sort((a, b) => Object.keys(o.graders[b]).length - Object.keys(o.graders[a]).length || (a < b ? -1 : 1)).slice(0, 2).sort();
+/* Quadratic weights: a grade 1 read as 2 is a smaller disagreement than a grade 1 read as 5. */
+function fairKappa(ps){
+  const n = ps.length, K = 6; if (!n) return null;
+  const a = Array(K).fill(0), b = Array(K).fill(0); let o = 0, e = 0;
+  ps.forEach(([x, y]) => { a[x]++; b[y]++; o += (x - y) ** 2; });
+  for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) e += a[i] * b[j] * (i - j) ** 2 / n;
+  return e ? 1 - o / e : null;
+}
+/* The interval resamples patients, not photographs: two views of one foot are not two feet. */
+function fairCI(rows){
+  const by = {}; rows.forEach(r => (by[r.c] = by[r.c] || []).push(r.p)); const g = Object.values(by), out = [];
+  if (g.length < 10) return null;
+  let s = 20260101; const rnd = () => { s = Math.imul(s ^ s >>> 15, 1 | s); s ^= s + Math.imul(s ^ s >>> 7, 61 | s); return ((s ^ s >>> 14) >>> 0) / 4294967296; };
+  for (let i = 0; i < 1000; i++){ const l = []; for (let j = 0; j < g.length; j++) l.push(...g[Math.floor(rnd() * g.length)]); const k = fairKappa(l); if (k !== null) out.push(k); }
+  out.sort((x, y) => x - y); return out.length < 900 ? null : [out[Math.floor(out.length * .025)], out[Math.floor(out.length * .975)]];
+}
+function fairSum(){
+  const o = fairLoad(), [A, B] = fairPair(o); if (!B) return { o, A, B };
+  const a = o.graders[A], b = o.graders[B], keys = [...new Set(Object.keys(a).concat(Object.keys(b)))];
+  const both = keys.filter(k => a[k] && b[k]), same = k => a[k].g === b[k].g, name = k => k.split('|')[0];
+  const ps = both.filter(k => a[k].g && b[k].g).map(k => ({ c: caseIdOf(name(k)), p: [+a[k].g, +b[k].g] }));
+  const agreed = both.filter(k => a[k].g && same(k)), none = both.filter(k => !a[k].g && !b[k].g), diff = both.filter(k => !same(k));
+  const self = [a, b].map(m => { const l = Object.values(m).filter(x => x.again); return [l.filter(x => x.again.g === x.g).length, l.length]; });
+  return { o, A, B, a, b, keys, both, done: both.length === keys.length && keys.length > 0, ps, agreed, none, diff, open: diff.filter(k => !o.settle[k]), self };
+}
+function fairFinal(){                                   // key -> [grade, who stands behind it]
+  const s = fairSum(), f = {}; if (!s.done) return f;
+  s.agreed.forEach(k => { f[k] = [s.a[k].g, `Agreed: ${s.A} + ${s.B}`]; });
+  s.diff.forEach(k => { const x = s.o.settle[k]; if (x && x.g) f[k] = [x.g, `Settled: ${x.by}`]; });
+  return f;
+}
+const fairMid = l => { const x = l.slice().sort((p, q) => p - q); return x.length ? x[x.length >> 1] : 0; };
+function renderFair(){
+  if (!$('fairCard')) return;
+  const sel = $('fairWho'); if (!sel.options.length){ sel.innerHTML = '<option value="">Choose your name\u2026</option>' + GRADERS.map(g => `<option>${g}</option>`).join(''); }
+  const o = fairLoad(), who = sel.value, n = fairPool().length, mine = o.graders[who] || {}, ord = who ? fairOrder(who) : [], left = ord.filter(k => !mine[k]).length;
+  const more = left + (who ? fairAgain(who, ord).filter(k => mine[k] && !mine[k].again).length : 0);
+  $('fairGo').disabled = !who || !n || !more; $('fairGo').textContent = who && n && left < ord.length ? 'Carry on grading' : 'Start grading';
+  $('fairHow').textContent = !n ? 'Add your images in step A first.' : !who ? `${count(n, 'photo')} ready.` : left ? `${left} of ${ord.length} still to grade.` : more ? 'Nearly done.' : `All ${ord.length} graded.`;
+  $('fairSend').disabled = !Object.keys(mine).length;
+  const s = fairSum(), R = $('fairRes'), row = (x, y) => `<tr><td>${x}</td><td>${y}</td></tr>`;
+  if (!s.A){ R.innerHTML = '<p class="small" style="margin:0">No fair grades in this browser yet.</p>'; return; }
+  if (!s.done){
+    /* Progress only. Agreement worked out half way would tell a grader how they are doing against the other. */
+    const all = new Set(Object.values(o.graders).flatMap(m => Object.keys(m)).concat(fairPool().map(labKey))).size;
+    R.innerHTML = '<table>' + Object.keys(o.graders).map(g => row(g, `${Object.keys(o.graders[g]).length} of ${all}`)).join('') + '</table><p class="small" style="margin:8px 0 0">The results stay hidden until two graders have finished the same photos.</p>'; return; }
+  const k = fairKappa(s.ps.map(x => x.p)), ci = fairCI(s.ps), same = s.ps.filter(x => x.p[0] === x.p[1]).length, fin = Object.keys(fairFinal()).length;
+  const secs = m => Math.round(fairMid(Object.values(m).map(x => x.ms)) / 1000) + ' s', who3 = GRADERS.filter(g => g !== s.A && g !== s.B);
+  R.innerHTML = `<table>${row('Photos graded by both', s.both.length)}${row('Both gave a grade', s.ps.length)}${row('Same grade', s.ps.length ? `${same} of ${s.ps.length} (${Math.round(100 * same / s.ps.length)} %)` : '\u2014')}`
+    + row('Weighted \u03ba (quadratic)', k === null ? 'cannot be worked out' : k.toFixed(2) + (ci ? `, 95 % CI ${ci[0].toFixed(2)} to ${ci[1].toFixed(2)}` : ' (too few patients for a CI)'))
+    + [[s.A, s.a, s.self[0]], [s.B, s.b, s.self[1]]].map(([g, m, z]) => row(`${g}: agrees with own repeat`, z[1] ? `${z[0]} of ${z[1]}` : 'no repeats') + row(`${g}: usual time a photo`, secs(m))).join('')
+    + row('Both said it cannot be graded', s.none.length) + row('Different, for a third person', `${s.diff.length}${s.diff.length ? `, ${s.diff.length - s.open.length} settled` : ''}`) + '</table>'
+    + (s.open.length ? `<div class="fairrow"><select id="fairThird" aria-label="Who settles the differences?" style="min-height:44px;max-width:260px"><option value="">Third person\u2026</option>${who3.map(g => `<option>${g}</option>`).join('')}</select><button class="btn btn-teal btn-sm" id="fairSettle" style="min-height:44px">Settle ${count(s.open.length, 'photo')}</button></div><p class="small" style="margin:6px 0 0">They grade the same way, without seeing either answer. Their grade is final.</p>` : '')
+    + `<div class="fairrow"><button class="btn btn-teal btn-sm" id="fairUse" style="min-height:44px"${fin ? '' : ' disabled'}>Use ${count(fin, 'final grade')} for training</button><button class="btn btn-ghost btn-sm" id="fairCsv" style="min-height:44px">Export all grades CSV</button></div>`
+    + `<p class="small" style="margin:6px 0 0">Goes into step B and the case log. A photo already graded in step B, or by its folder name, is left as it is.</p>`;
+  if (s.open.length) $('fairSettle').onclick = () => { const w = $('fairThird').value; if (!w) return toast('Choose the third person first');
+    const here = new Set(fairPool().map(labKey)); if (s.open.some(x => !here.has(x))) return toast('Add the same images in step A first'); fairOpen(w, s.diff); };
+  $('fairUse').onclick = fairUse; $('fairCsv').onclick = fairCsv;
+}
+function fairUse(){
+  const f = fairFinal(), m = loadLabels(); let put = 0, kept = 0;
+  Object.entries(f).forEach(([k, [g, by]]) => {
+    const it = pool.find(x => labKey(x) === k), e = m[k];
+    if ((e && (e.w || e.n)) || (it && (it.wagner || it.npiap))){ kept++; return; }
+    m[k] = Object.assign({ f: [], s: null, q: false, ts: false, e: {}, n: null }, e, { w: g, t: 'dfu', r: Object.assign({}, e && e.r, { grader: by }) });
+    if (it){ it.wagner = g; it.wtype = 'dfu'; it.rec = Object.assign({}, it.rec, { grader: by }); }
+    put++;
+  });
+  try { localStorage.setItem(LABELS_KEY, JSON.stringify(m)); } catch(e){ return toast('Not saved: this browser is out of space'); }
+  syncLabelsToLog(); projectClasses(); renderLabeller(); readinessNote(); renderReadyNow(); renderJourney();
+  toast(`${count(put, 'grade')} added` + (kept ? `, ${kept} already graded in step B and left alone` : ''));
+}
+const fairDown = (name, type, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+function fairCsv(){
+  const o = fairLoad(), f = fairFinal(), L = [['filename', 'case_id', 'grader', 'role', 'reading', 'wagner_photo', 'not_sure', 'cannot_grade_reason', 'seconds', 'position', 'photos_since_start', 'graded_at', 'first_answer_changed_from', 'final_grade', 'final_by', 'app']];
+  const add = (k, g, role, n, x) => L.push([k.split('|')[0], caseIdOf(k.split('|')[0]), g, role, n, x.g, x.unsure ? 1 : 0, (FAIR_WHY.find(w => w[0] === x.why) || ['', ''])[1], (x.ms / 1000).toFixed(1), x.seq || '', x.run, x.at, x.was ? (x.was.g || 'cannot') : '', (f[k] || [''])[0], (f[k] || ['', ''])[1], x.app || '']);
+  Object.entries(o.graders).forEach(([g, m]) => Object.entries(m).forEach(([k, x]) => { add(k, g, 'grader', 1, x); if (x.again) add(k, g, 'grader', 2, x.again); }));
+  Object.entries(o.settle).forEach(([k, x]) => add(k, x.by, 'settled', 1, x));
+  const esc = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  fairDown('fair-grades-' + new Date().toISOString().slice(0, 10) + '.csv', 'text/csv', L.map(l => l.map(esc).join(',')).join('\r\n'));
+}
+$('fairSend').onclick = () => { const w = $('fairWho').value, m = fairLoad().graders[w]; if (!m) return;
+  fairDown(`fair-grades-${w.replace(/[^A-Za-z]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', JSON.stringify({ kind: 'wound-vision-fair-grades', v: 1, who: w, grades: m }));
+  toast('Your grades file is in your downloads. Send it to the study lead only'); };
+$('fairAdd').onchange = async () => {
+  const f = $('fairAdd').files[0]; $('fairAdd').value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()), okRec = x => x && /^[0-5]?$/.test(x.g) && (x.g || FAIR_WHY.some(w => w[0] === x.why)) && Number.isFinite(x.ms);
+    if (d.kind !== 'wound-vision-fair-grades' || !GRADERS.includes(d.who) || !d.grades || !Object.values(d.grades).every(okRec)) return toast('That is not a grades file from this app. Nothing was changed');
+    const o = fairLoad(), m = o.graders[d.who] = o.graders[d.who] || {}; let n = 0, clash = 0;
+    Object.entries(d.grades).forEach(([k, x]) => { if (!m[k]){ m[k] = x; n++; } else if (m[k].at !== x.at) clash++; else if (x.again && !m[k].again) m[k].again = x.again; });
+    if (!fairStore(o)) return toast('Not added: this browser is out of space');
+    toast(`${count(n, 'grade')} added for ${d.who}` + (clash ? `. ${clash} were already here with a different answer and were left alone` : '')); renderFair();
+  } catch(e){ toast('That file could not be read. Nothing was changed'); }
+};
+$('fairGrades').innerHTML = FAIR_DEFS.map(([g, t]) => `<button data-g="${g}"><b>${g}</b><span>${t}</span></button>`).join('');
+$('fairWhy').innerHTML = FAIR_WHY.map(([w, t]) => `<button data-w="${w}">${t}</button>`).join('');
+$('fairDef').textContent = FAIR_SIGNED ? `Definitions signed off by ${FAIR_SIGNED}.` : 'Definitions are from this app\u2019s grading guide and have not been signed off yet.';
+$('fairGrades').onclick = e => { const b = e.target.closest('button'); if (b) fairPick(() => { fair.g = b.dataset.g; fair.cant = false; fair.why = ''; }); };
+$('fairWhy').onclick = e => { const b = e.target.closest('button'); if (b) fairPick(() => { fair.why = b.dataset.w; }); };
+$('fairUnsure').onclick = () => fairPick(() => { fair.unsure = !fair.unsure; if (fair.unsure){ fair.cant = false; fair.why = ''; } });
+$('fairCant').onclick = () => fairPick(() => { fair.cant = !fair.cant; fair.why = ''; if (fair.cant){ fair.g = ''; fair.unsure = false; } });
+$('fairZoom').onclick = e => { const b = e.target.closest('button'); if (b && fair) fairZoom(+b.dataset.z); };
+$('fairSave').onclick = fairSave; $('fairBack').onclick = fairBack; $('fairStop').onclick = () => fairClose();
+$('fairGo').onclick = () => fairOpen($('fairWho').value); $('fairWho').onchange = renderFair;
+setInterval(() => { if (fair && fair.key && fair.ready) fairDraw(); }, 500);
+document.addEventListener('visibilitychange', () => { if (!fair || !fair.from) return; if (document.hidden){ fair.ms = fairMs(); fair.from = 0; } else fair.from = Date.now(); });
+window.addEventListener('resize', () => { if (fair && fair.key) fairZoom(fair.z || 1); });
+document.addEventListener('keydown', e => {
+  if (!fair || !fair.key || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[0-5]$/.test(e.key)) fairPick(() => { fair.g = e.key; fair.cant = false; fair.why = ''; });
+  else if (e.key === 'n') $('fairUnsure').click(); else if (e.key === 'c') $('fairCant').click();
+  else if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') fairSave();
+});
+$('tabTrain').addEventListener('click', () => setTimeout(renderFair));
+renderFair();
+
 /* ── starting the training data again ─────────────────────────────────────────
    The two wound types share every store, so clearing one means choosing rows, not emptying keys.
    A backup always holds both, whole: putting it back is the only undo there is. */
-const RESET_KEY = 'wv_reset_v1', TRAIN_KEYS = [LABELS_KEY, LOG_KEY, SEEN_KEY, RUNS_KEY, HEADS_KEY, LOG_KEY + '_exported', LOG_KEY + '_sheettrack'];
+const RESET_KEY = 'wv_reset_v1', TRAIN_KEYS = [LABELS_KEY, LOG_KEY, SEEN_KEY, RUNS_KEY, HEADS_KEY, FAIR_KEY, LOG_KEY + '_exported', LOG_KEY + '_sheettrack'];
 const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 8192) t += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(t); };
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 async function trainHave(arm){                          // what a reset of this arm removes, and what it leaves
   const L = loadLabels(), pi = k => !!L[k] && labelArm(L[k]) === 'pi', gone = isPi => arm === 'all' || !isPi;
   const split = (l, isPi) => ({ go: l.filter(x => gone(isPi(x))), stay: l.filter(x => !gone(isPi(x))) });
   return { L, labels: split(Object.keys(L), pi), masks: split(await maskKeys(), pi), seen: split(Object.keys(loadSeen()), pi),
+           fair: { go: Object.values(fairLoad().graders).flatMap(m => Object.keys(m)), stay: [] },       // foot only, so it always goes
            log: split(loadLog(), r => rowArm(r) === 'pi'), runs: split(loadRuns(), r => r.target === 'npiap' || headDisease(r.classes || []) === 'pi'),
            heads: split(loadHeadsMeta(), m => headDisease(m.classes || []) === 'pi') };
 }
-const trainSay = h => [[h.labels, 'labelled image'], [h.masks, 'painted mask'], [h.log, 'case log row'], [h.heads, 'trained model'], [h.runs, 'training run']]
+const trainSay = h => [[h.labels, 'labelled image'], [h.masks, 'painted mask'], [h.log, 'case log row'], [h.heads, 'trained model'], [h.runs, 'training run'], [h.fair, 'fair grade']]
   .map(([x, n]) => count(x.go.length, n)).join(', ');
 const resetArm = () => document.querySelector('[name="resetArm"]:checked').value;
 let resetSaved = '';                                    // what the backup held when it was saved, so later work is not cleared unsaved
 const trainMark = async () => {
   const m = []; for (const k of await maskKeys()) m.push([k, ((await maskGet(k)) || []).reduce((h, v) => (h * 31 + v) | 0, 7)]);
-  return JSON.stringify([TRAIN_KEYS.slice(0, 5).map(k => localStorage.getItem(k)), m]);
+  return JSON.stringify([TRAIN_KEYS.slice(0, 6).map(k => localStorage.getItem(k)), m]);
 };
+const resetReady = () => $('resetSaved').checked && $('resetWord').value.trim().toUpperCase() === 'RESET';
 async function renderReset(){
   if (!$('resetCard')) return;
+  $('resetGo').disabled = !resetReady();                // before the counting, which waits on storage: this button must never lag
   const all = await trainHave('all'), h = await trainHave(resetArm());
   $('resetHave').innerHTML = `In this browser now: ${trainSay(all)}.`;
   $('resetWill').textContent = trainSay(h) + '.';
-  $('resetGo').disabled = !($('resetSaved').checked && $('resetWord').value.trim().toUpperCase() === 'RESET');
+  $('resetGo').disabled = !resetReady();
   let m = null; try { m = JSON.parse(localStorage.getItem(RESET_KEY) || 'null'); } catch(e){}
   $('resetSince').classList.toggle('hidden', !m);
   if (m) $('resetSince').innerHTML = `<b>Started again on ${new Date(m.when).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}.</b>`
@@ -11090,6 +11396,7 @@ async function trainClear(arm){
   const put = (k, v, n) => n ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k);
   put(LABELS_KEY, pick(h.L, h.labels.stay), h.labels.stay.length); put(LOG_KEY, h.log.stay, h.log.stay.length);
   put(SEEN_KEY, pick(seen, h.seen.stay), h.seen.stay.length); put(RUNS_KEY, h.runs.stay, h.runs.stay.length); put(HEADS_KEY, h.heads.stay, h.heads.stay.length);
+  localStorage.removeItem(FAIR_KEY);
   if (!h.log.stay.length) [LOG_KEY + '_exported', LOG_KEY + '_sheettrack'].forEach(k => localStorage.removeItem(k));
   localStorage.setItem(SHEET_AUTO, '0');                // old and new grades of one image share a row id in the Sheet
   localStorage.setItem(RESET_KEY, JSON.stringify({ when: new Date().toISOString(), arm }));
@@ -11122,6 +11429,7 @@ $('resetSaved').onchange = $('resetWord').oninput = renderReset;
 document.querySelectorAll('[name="resetArm"]').forEach(x => { x.onchange = renderReset; });
 $('resetGo').onclick = async () => {
   resetErr(''); $('resetGo').disabled = true;
+  if (!resetReady()) return;
   try {
     if (await trainMark() !== resetSaved){ $('resetSaved').checked = false; $('resetSaved').disabled = true; renderReset(); return resetErr('Something was graded after the backup was saved. Save it again first. Nothing was cleared.'); }
     await trainClear(resetArm()); location.reload();     // the images in memory go too, and would otherwise save their ticks again
@@ -11132,7 +11440,7 @@ $('resetBack').onchange = async () => {
   resetErr('');
   try {
     const o = JSON.parse(await f.text()), h = await trainHave('all');
-    if (h.labels.go.length + h.masks.go.length + h.log.go.length && !confirm(`This replaces what is in this browser now (${trainSay(h)}) with the backup. Continue?`)) return;
+    if (h.labels.go.length + h.masks.go.length + h.log.go.length + h.fair.go.length && !confirm(`This replaces what is in this browser now (${trainSay(h)}) with the backup. Continue?`)) return;
     await trainRestore(o); location.reload();
   } catch(e){ console.error(e); $('resetBox').open = true; resetErr(e instanceof SyntaxError ? 'That file could not be read. Nothing was changed.' : e.message); }
 };

@@ -51,6 +51,7 @@ try {
   ck('nor before the user says the file is there', await p.isDisabled('#resetGo'))
   await p.check('#resetSaved'); await p.fill('#resetWord', 'yes'); ck('nor without the word', await p.isDisabled('#resetGo'))
   await p.fill('#resetWord', 'reset'); ck('then it can', !(await p.isDisabled('#resetGo')))
+  ck('taking the word away stops it at once', await p.evaluate(`(() => { const w = document.getElementById('resetWord'); w.value = 'rese'; w.oninput(); const off = document.getElementById('resetGo').disabled; w.value = 'reset'; w.oninput(); return off })()`))
   if (SHOTS) await (await p.$('#resetCard')).screenshot({ path: join(SHOTS, 'reset-ready.png') })
   ck('saving a backup changed nothing', train(await all()) === train(s0))
   const text = await readFile(file, 'utf8'); ck('the backup leaves the Sheet address out', !text.includes('script.google.com') && text.includes('Grader B'))

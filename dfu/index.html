@@ -1409,8 +1409,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            than saying nothing. The advice is now what a clinician can actually act on. -->
       <p class="note hidden" id="segUnsure" style="margin:8px 0 0">The app is unsure where this
       wound begins and ends, and what it has outlined may be only part of it. Check it against
-      the wound and redraw it with <b>Draw the wound area myself</b> if it is wrong &mdash; the
-      tissue percentages and the classification are both read from inside that outline.</p>
+      the wound. <span class="pub-only">If it is wrong, do not rely on the tissue percentages or the AI
+      result: both are read from inside that outline. Take the photo again, or set the scale and use
+      <b>Measure the wound myself</b> for its size.</span><span class="tech">If it is wrong, redraw it with
+      <b>Draw the wound area myself</b>: the tissue percentages and the classification are both read
+      from inside that outline.</span></p>
       <div class="measure tech">
         <div class="mrow"><span>Share of the frame</span><b id="wArea">—</b></div>
         <div class="mrow"><span>Longest dimension</span><b id="wDiam">—</b></div>
@@ -5955,7 +5958,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.92';
+const BUILD = '2026-12-31 \u00b7 v11.93';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report

@@ -2005,6 +2005,13 @@ const main = async () => {
         await pgM.evaluate(`(() => { const b = document.getElementById('measBtn')
           return !!b && b.disabled && /needs a scale/i.test(document.getElementById('measHint').textContent) })()`))
 
+  /* The note about an uncertain outline must name a button the reader can see. */
+  const note = await pgM.evaluate(`(() => { const n = document.getElementById('segUnsure'), was = n.className; n.classList.remove('hidden')
+    const see = () => { const b = [...n.querySelectorAll('b')].filter(e => e.offsetParent).map(e => e.textContent), btn = [...document.querySelectorAll('button')].filter(e => e.offsetParent).map(e => e.textContent.trim()); return { b, ok: b.length === 1 && btn.includes(b[0]), t: n.innerText } }
+    const pub = see(); document.body.classList.add('detail-full'); const label = document.getElementById('boxBtn').textContent, full = see(); document.body.classList.remove('detail-full'); n.className = was; return { pub, full, label } })()`)
+  check('the uncertain-outline note names a button a clinician can see', note.pub.ok && note.pub.b[0] === 'Measure the wound myself' && /do not rely on the tissue percentages/.test(note.pub.t), JSON.stringify(note.pub))
+  check('and the study team still sees the button that redraws the outline', note.full.ok && note.full.b[0] === note.label && !/Take the photo again/.test(note.full.t), JSON.stringify(note.full))
+
   /* The length box has no default: an untouched 1 beside 5 cm of ruler gave an area 25 times too small. */
   const sc = () => pgM.evaluate(`({ v: document.getElementById('scaleCm').value, bad: document.getElementById('scaleCm').getAttribute('aria-invalid'), focus: document.activeElement.id, picking, px: pxPerCm, btn: document.getElementById('scaleBtn').textContent, toast: document.getElementById('toast').textContent })`)
   await pgM.click('#scaleBtn'); let s0 = await sc()

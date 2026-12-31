@@ -858,8 +858,9 @@ const main = async () => {
     await capture(`grading · ${key}`)
     const want = { wagner: 5, texas: 4, abx: 8 }[key]
     if (want) check(`${key} tab asks ${want} questions`, n === want, `asked ${n}`)
-    if (key === 'abx') check('the antibiotic result comes straight after its last question',
-      await page.evaluate(`document.getElementById('askFind').nextElementSibling.id === 'abxBox' && document.getElementById('abxBox').getBoundingClientRect().height > 40 && !/above/.test(document.getElementById('askLead').textContent)`))
+    check(`the ${key} result comes straight after its last question`, await page.evaluate(`(() => {
+      const r = id => document.getElementById(id).getBoundingClientRect(), gap = r('${key === 'abx' ? 'abxBox' : 'ruleLab'}').top - r('askFind').bottom
+      return r('${key === 'abx' ? 'abxBox' : 'ruleOut'}').height > 40 && gap >= 0 && gap < 40 && !/above/.test(document.getElementById('askLead').textContent) })()`))
   }
 
   /* The model card, in the state a reader actually meets it. Nothing in this scan had ever

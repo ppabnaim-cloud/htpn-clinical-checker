@@ -5110,10 +5110,10 @@ function renderDecide(){
      read by the quick view as well, and a hidden panel that stopped updating would be stale
      the moment it reappeared. */
   const isAbx = gk === 'abx';
-  /* On the foot arm the antibiotic follows the questions that decide it: after eight answers it was
-     a scroll back up. Moved only when it is out of place, so an open list is never disturbed. */
-  const box = $('abxBox'), after = DISEASE === 'dfu' ? $('askFind') : $('gradeTabBar');
-  if (box && after && after.nextElementSibling !== box) after.after(box);
+  /* On the foot arm every result follows the questions that decide it: after the last answer it was
+     a scroll back up. Moved only when out of place, so an open list is never disturbed. */
+  const foot = DISEASE === 'dfu', box = $('abxBox'), after = foot ? $('askFind') : $('gradeTabBar'), where = foot ? 'below' : 'above';
+  if (box && after && after.nextElementSibling !== box) after.after(box, $('ruleLab'), $('ruleOut'));
   if ($('abxBox'))  $('abxBox').classList.toggle('hidden', !isAbx);
   if ($('ruleLab')) $('ruleLab').classList.toggle('hidden', isAbx);
   if ($('ruleOut')) $('ruleOut').classList.toggle('hidden', isAbx);
@@ -5137,9 +5137,9 @@ function renderDecide(){
     else st.textContent = tabNeed.length + ' answers outstanding';
   }
   if (lead) lead.textContent = !tabNeed.length
-    ? (isAbx ? `all answered \u2014 the severity ${DISEASE === 'dfu' ? 'below' : 'above'} is yours, not the model\u2019s`
-             : 'all answered \u2014 the classification above is yours, not the model\u2019s')
-    : tabNeed.length === 1 ? `one answer completes the result ${isAbx && DISEASE === 'dfu' ? 'below' : 'above'}`
+    ? (isAbx ? `all answered \u2014 the severity ${where} is yours, not the model\u2019s`
+             : `all answered \u2014 the classification ${where} is yours, not the model\u2019s`)
+    : tabNeed.length === 1 ? `one answer completes the result ${where}`
     : isAbx           ? 'these separate a mild infection from a moderate or a severe one'
     : gk === 'texas'  ? 'depth settles the grade; infection and perfusion settle the stage'
     : gk === 'npiap'  ? 'the first two answers decide whether a stage can be assigned at all'
@@ -5947,7 +5947,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.84';
+const BUILD = '2026-12-31 \u00b7 v11.85';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6741,7 +6741,7 @@ function renderAssessJourney(){
         d: !currentImg ? 'Waiting for a photograph.'
            : (settled.length === rules.length
               ? `${settled.map(([, r]) => r.label).join(' · ')}.`
-              : `Optional. ${answered} of ${spec.length} answered — the grading above the questions fills in as you go.`) }
+              : `Optional. ${answered} of ${spec.length} answered — the grading ${DISEASE === 'dfu' ? 'below' : 'above'} the questions fills in as you go.`) }
     : { k: '2b', s: 'Your findings',
       done: settled.length === rules.length && answered > 0,
       d: !currentImg ? 'Waiting for a photograph.'

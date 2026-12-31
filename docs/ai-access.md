@@ -16,6 +16,9 @@ neither.
 Then redeploy. It is separate from `STATS_PASSWORD`, which opens the private Usage page. Without it, or with a
 shorter one, the AI stays off. Changing it signs everyone out. A sign-in lasts 12 hours on that device.
 
+To see where it stands, open `/api/staff`: `setup` means this deployment has no password, or one that is too
+short; `out` means it is set and you are not signed in; `in` means you are.
+
 It is one shared password, so it cannot say who used the AI. Change it when someone leaves.
 
 ## Limits

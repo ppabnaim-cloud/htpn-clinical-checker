@@ -34,10 +34,10 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r))
 const b = await chromium.launch(), errs = [], raw = readFileSync(join(root, 'help/guide.js'), 'utf8')
 const blank = l => new RegExp(`  ${l}: \\{ by: '[^']*', pages: \\[[^\\]]*\\], words: '[^']*' \\}`)
 const signed = o => Object.entries(o).reduce((s, [l, [by, pages, w]]) => { if (!blank(l).test(s)) throw new Error('APPROVED has changed shape'); return s.replace(blank(l), `  ${l}: { by: '${by}', pages: [${pages}], words: '${w}' }`) }, raw)
-const open = async ({ qs = '', guide, view = { width: 390, height: 844 }, locale = 'en-GB', enter = true } = {}) => { const p = await (await b.newContext({ viewport: view, deviceScaleFactor: SHOTS ? 2 : 1, locale })).newPage(); p.on('pageerror', e => errs.push(String(e))); p.__req = []; p.on('request', r => p.__req.push(r.method() + ' ' + r.url()))
+const open = async ({ qs = '', guide, view = { width: 390, height: 844 }, locale = 'en-GB', enter = true, motion = false } = {}) => { const p = await (await b.newContext({ viewport: view, deviceScaleFactor: SHOTS ? 2 : 1, locale, reducedMotion: motion ? 'no-preference' : 'reduce' })).newPage(); p.on('pageerror', e => errs.push(String(e))); p.__req = []; p.on('request', r => p.__req.push(r.method() + ' ' + r.url()))
   if (guide) await p.route('**/help/guide.js', r => guide === 'gone' ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: guide }))
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html?arm=dfu${qs}`, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(500); if (enter) { await p.check('#ack1'); await p.check('#ack2'); await p.waitForSelector('#enter:not([disabled])', { timeout: 60000 }); await p.click('#enter') }
-  await p.evaluate(`openTab('home'); scrollTo(0, 0)`); await p.waitForTimeout(400); return p }
+  if (enter) await p.evaluate(`openTab('home'); scrollTo(0, 0)`); await p.waitForTimeout(400); return p }
 const seen = p => p.isVisible('#helpBub'), shot = (p, f) => SHOTS ? p.screenshot({ path: join(SHOTS, f) }) : null, txt = (p, s = '#helpWin') => p.innerText(s), done = p => p.context().close()
 const ask = async (p, q) => { await p.fill('#helpWin input', q); await p.keyboard.press('Enter'); await p.waitForTimeout(80) }
 const none = { en: ['', [], ''], ms: ['', [], ''] }, yes = l => ['A Person, 1 January 2027', ALL, words(l)]
@@ -87,10 +87,30 @@ async function use(view, tag) {
   ck(`${tag}: nothing typed is sent or saved`, p.__req.length === before && !/link this|Ahmad|onerror/.test(await p.evaluate(`JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, location.href])`)), p.__req.slice(before))
   await p.click('#helpWin [data-l="ms"]'); await shot(p, `${tag}-6-malay.png`); ck(`${tag}: BM changes every word of it`, await p.getAttribute('#helpWin', 'lang') === 'ms' && /Jangan taip nama pesakit/.test(await txt(p)) && !/Type a question|Do not type/.test(await p.innerHTML('#helpWin')))
   await ask(p, 'berapa lama jawapan disimpan'); ck(`${tag}: and answers in Malay`, /Sumber: Panduan Pengguna Wound Vision, versi .*, muka surat 4/.test(await txt(p, '#helpAns .s')), await txt(p))
-  await p.evaluate(`openTab('findings')`); await p.waitForTimeout(80); ck(`${tag}: it is on Home only`, !(await seen(p)) && !(await p.isVisible('#helpWin')) && !(await p.evaluate(`document.body.classList.contains('helpon')`))); await done(p) }
+  await p.evaluate(`openTab('findings')`); await p.waitForTimeout(80); ck(`${tag}: it is not on the other tabs`, !(await seen(p)) && !(await p.isVisible('#helpWin')) && !(await p.evaluate(`document.body.classList.contains('helpon')`))); await done(p) }
 
-async function first() { const p = await open({ qs: '&help=draft', enter: false }); ck('it waits behind the first screen', !(await seen(p))); await done(p) }
+/* The disclaimer page, before the tool is opened. */
+async function first(view, tag) {
+  const p = await open({ qs: '&help=draft', enter: false, view }); await shot(p, `${tag}-g1-closed.png`)
+  const hit = () => p.evaluate(`(() => { const r = document.getElementById('helpBub').getBoundingClientRect(), v = document.getElementById('helpBub').style.visibility !== 'hidden'; return { v, top: document.elementFromPoint(r.left + 28, r.top + 28)?.closest('#helpBub') != null, over: [...document.querySelectorAll('#gate button,#gate a[href],#gate input,#gate summary,#gate label')].filter(c => { if (c.id === 'helpBub') return false; const q = c.getBoundingClientRect(); return q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top - 8 }).map(c => c.id || c.tagName) } })()`)
+  let h = await hit(); ck(`${tag}: on the disclaimer page, on top of it, and over no control`, await seen(p) && h.v && h.top && !h.over.length, h)
+  await p.click('#gate summary'); await p.waitForTimeout(200); let bad = 0, gone = 0, n = 0; const H = await p.evaluate(`gate.scrollHeight - gate.clientHeight`)
+  for (let y = 0; y <= H + 30; y += 31) { await p.evaluate(y => new Promise(r => { document.getElementById('gate').scrollTop = y; requestAnimationFrame(() => requestAnimationFrame(r)) }), y); const k = await hit(); n++; if (!k.v) gone++; else if (k.over.length) bad++ }
+  ck(`${tag}: nor with “More about this project” open, at ${n} scroll positions`, !bad && !gone, { bad, gone }); await p.click('#gate summary'); await p.evaluate(`gate.scrollTop = 0`)
+  await p.focus('#ack2'); await p.keyboard.press('Tab'); ck(`${tag}: Tab reaches it straight after the tick boxes`, await p.evaluate(`document.activeElement.id === 'helpBub'`), await p.evaluate(`document.activeElement.id || document.activeElement.outerHTML.slice(0, 80)`))
+  await p.keyboard.press('Enter'); await p.waitForTimeout(80); await shot(p, `${tag}-g2-open.png`)
+  ck(`${tag}: it opens there with the four questions and the warning, inside the screen`, await p.locator('#helpWin [data-p]').count() === 4 && /Do not type patient names/.test(await txt(p)) && await p.evaluate(`(r => r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && !!document.elementFromPoint(r.left + 20, r.top + 20).closest('#helpWin'))(helpWin.getBoundingClientRect())`))
+  await p.click('#helpWin [data-p="1"]'); await shot(p, `${tag}-g3-answer.png`); ck(`${tag}: and answers with source and page`, /page 1/.test(await txt(p, '#helpAns .s')))
+  await p.click('#helpWin [data-l="ms"]'); await shot(p, `${tag}-g4-malay.png`); ck(`${tag}: in Malay too`, /muka surat 1/.test(await txt(p, '#helpAns .s')))
+  await p.keyboard.press('Escape'); ck(`${tag}: Esc closes it, and the disclaimer page is still there, unticked`, !(await p.isVisible('#helpWin')) && await p.isVisible('#gate') && await p.evaluate(`!ack1.checked && !ack2.checked && document.getElementById('enter').disabled && document.activeElement.id === 'helpBub'`))
+  await p.check('#ack1'); await p.check('#ack2'); await p.waitForSelector('#enter:not([disabled])', { timeout: 60000 }); await p.click('#helpBub'); await p.evaluate(`document.getElementById('enter').click()`); await p.waitForTimeout(150)
+  ck(`${tag}: going in closes the window, and the bubble is on Home`, !(await p.isVisible('#helpWin')) && await seen(p) && await p.evaluate(`document.getElementById('helpBub').parentNode === document.body`)); await done(p) }
+async function moving() {
+  const at = p => p.evaluate(`new Promise(r => { let lo = 1e9, hi = -1e9; const t = performance.now(), f = () => { const y = document.getElementById('helpBub').getBoundingClientRect().top; lo = Math.min(lo, y); hi = Math.max(hi, y); performance.now() - t < 5200 ? requestAnimationFrame(f) : r(hi - lo) }; f() })`)
+  const p = await open({ qs: '&help=draft', enter: false, motion: true }), a = await at(p); ck('it moves gently, by no more than 8 px', a > 5 && a <= 8.1, a); await p.hover('#helpBub', { force: true }); await p.waitForTimeout(100)
+  ck('it keeps still under the pointer', await p.evaluate(`getComputedStyle(document.getElementById('helpBub')).animationName`) === 'none'); await p.evaluate(`document.getElementById('helpBub').click()`); await p.keyboard.press('Escape'); await p.mouse.move(5, 5); ck('and stops once it has been opened', await p.evaluate(`!document.getElementById('helpBub').classList.contains('move')`)); await done(p)
+  const q = await open({ qs: '&help=draft', enter: false }); ck('it does not move for people who ask for less motion', await q.evaluate(`getComputedStyle(document.getElementById('helpBub')).animationName`) === 'none'); await done(q) }
 const safe = f => f().catch(e => { console.log('  STOPPED  ' + String(e.stack).slice(0, 500)); n++ })
-await Promise.all([safe(async () => { await gate(); await first() }), safe(async () => { await use({ width: 390, height: 844 }, 'phone'); await use({ width: 1366, height: 768 }, 'computer') })])
+await Promise.all([safe(async () => { await gate(); await moving(); await first({ width: 390, height: 844 }, 'phone'); await first({ width: 375, height: 560 }, 'small phone'); await first({ width: 1366, height: 768 }, 'computer') }), safe(async () => { await use({ width: 390, height: 844 }, 'phone'); await use({ width: 1366, height: 768 }, 'computer') })])
 ck('no page error', errs.length === 0, errs)
 await b.close(); srv.close(); console.log(`  ${ok} of ${n} help checks passed`); process.exit(ok === n ? 0 : 1)

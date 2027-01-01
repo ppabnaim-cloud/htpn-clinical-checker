@@ -1,6 +1,7 @@
 # The help bubble
 
-A round button at the bottom right of Home, on the foot side only. From v11.87, **hidden** until the user
+A round button at the bottom right of the disclaimer page and of Home, on the foot side only. It rises gently
+until it has been opened once, and keeps still for anyone whose device asks for less motion. From v11.87, **hidden** until the user
 guide is signed. To look at it before then: `/dfu/?arm=dfu&help=draft`. It is marked as a draft there.
 
 ## What it does

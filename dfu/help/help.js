@@ -75,7 +75,9 @@ const CSS = `#helpBub{position:fixed;right:16px;bottom:16px;width:56px;height:56
 #helpWin dl{margin:0;display:grid;gap:7px}#helpWin dt{font-weight:600}#helpWin dd{margin:0;padding:0 0 7px;border-bottom:1px solid #c9d8da}
 #helpWin .s{border-bottom:1px solid #bcdcd4;padding-bottom:8px;font-size:13.5px}#helpWin .s a{color:#0b5f52;font-weight:600}
 #helpWin form{display:flex;gap:8px;padding:10px 16px 14px;border-top:1px solid #d5dfe8;margin:0}#helpWin input{flex:1;min-width:0;min-height:46px;font:16px var(--sans,sans-serif);border:1.5px solid #6d8196;border-radius:12px;padding:8px 12px;background:#fff;color:#0b1f3a}#helpWin .go{min-height:46px;border:0;border-radius:12px;background:#0f7f6d;color:#fff;font:600 15px var(--sans,sans-serif);padding:0 16px;cursor:pointer}
-body.helpon{padding-bottom:88px}@media (max-width:560px){#helpWin{right:12px;bottom:12px}}@media print{#helpBub,#helpWin{display:none!important}}`
+/* It rises twice, rests, and does so again until it has been opened once. Never for anyone who has asked their device for less motion. */
+@keyframes helpBob{0%,20%,40%,100%{transform:none}10%,30%{transform:translateY(-8px)}}#helpBub.move{animation:helpBob 5s ease-in-out 1s infinite}#helpBub.move:hover,#helpBub.move:focus-visible{animation:none}@media (prefers-reduced-motion:reduce){#helpBub.move{animation:none}}
+body.helpon,body.helpon #gate{padding-bottom:88px}@media (max-width:560px){#helpWin{right:12px;bottom:12px}}@media print{#helpBub,#helpWin{display:none!important}}`
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
 const show = ([k, v, rows]) => k === 'h' ? `<h3>${rich(v)}</h3>` : k === 'ol' || k === 'ul' ? `<${k}>${v.map(x => `<li>${rich(x)}</li>`).join('')}</${k}>`
@@ -91,17 +93,21 @@ export function start(draft) {
   const bub = el('button', 'helpBub'), win = el('section', 'helpWin'), home = document.getElementById('tab-home'), gate = document.getElementById('gate')
   bub.type = 'button'; bub.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5" stroke-linecap="round"/></svg>'
   win.setAttribute('role', 'dialog'); win.setAttribute('aria-labelledby', 'helpH')
-  const isOpen = () => !win.hidden, here = () => !home.classList.contains('hidden') && gate.classList.contains('hidden')
+  const isOpen = () => !win.hidden, atGate = () => !gate.classList.contains('hidden'), here = () => atGate() || !home.classList.contains('hidden')
+  bub.classList.add('move'); let was = null
 
   /* The bubble gives way: it sits at the lowest place on the right edge with no control under it, and
      goes away for the moment if there is none. */
   const place = () => { raf = 0; if (bub.hidden) return
     const W = document.documentElement.clientWidth, H = innerHeight, x0 = W - 76, x1 = W - 12, taken = []
-    for (const c of document.querySelectorAll('button,a[href],input,select,textarea,summary,label,[role=button],[tabindex="0"]')) { if (c === bub || win.contains(c)) continue; const r = c.getBoundingClientRect(); if (r.width && r.right > x0 && r.left < x1 && r.bottom > 0 && r.top < H) taken.push(r) }
-    let b = 16; while (b <= H - 72 && taken.some(r => r.top < H - b + 4 && r.bottom > H - b - 60)) b += 4
-    bub.style.visibility = b <= H - 72 ? '' : 'hidden'; bub.style.bottom = b + 'px' }
+    for (const c of (atGate() ? gate : document).querySelectorAll('button,a[href],input,select,textarea,summary,label,[role=button],[tabindex="0"]')) { if (c === bub || win.contains(c)) continue; const r = c.getBoundingClientRect(); if (r.width && r.right > x0 && r.left < x1 && r.bottom > 0 && r.top < H) taken.push(r) }
+    let b = 16; while (b <= H - 80 && taken.some(r => r.top < H - b + 4 && r.bottom > H - b - 68)) b += 4
+    bub.style.visibility = b <= H - 80 ? '' : 'hidden'; bub.style.bottom = b + 'px' }
   const soon = () => { raf ||= requestAnimationFrame(place) }
-  const sync = () => { const h = here(); if (!h) win.hidden = true; bub.hidden = !h || isOpen(); document.body.classList.toggle('helpon', h); place() }
+  /* On the first screen it lives inside that screen, so that Tab reaches it straight after Continue and not
+     after everything hidden behind. Going in closes the window. */
+  const sync = () => { const h = here(), g = atGate(); if (g !== was) { if (was !== null) { win.hidden = true; win.textContent = ''; view = null }; was = g; (g ? gate : document.body).append(bub, win) }
+    if (!h) win.hidden = true; bub.hidden = !h || isOpen(); document.body.classList.toggle('helpon', h); place() }
 
   function draw(focus) {
     const g = GUIDE[L], u = g.ui, src = p => `<div class="s"><b>${u.source}:</b> ${esc(g.name)}, ${u.version} ${VERSION}, ${g.page} ${p}${draft ? '' : `<br><a href="help/wound-vision-user-guide-${L}.pdf#page=${p}" target="_blank" rel="noopener">${u.pdf}</a>`}</div>`
@@ -116,7 +122,7 @@ export function start(draft) {
     win.innerHTML = `<div class="t"><h2 id="helpH">${u.title}</h2>${langs.length > 1 ? langs.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === L}" aria-label="${l === 'ms' ? 'Bahasa Melayu' : 'English'}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('') : ''}<button type="button" class="x" aria-label="${u.close}">&times;</button></div>`
       + (draft ? `<div class="dr">${esc(g.draft)}</div>` : '') + `<div class="w">${esc(u.warn)}</div><div class="b">${body}</div><form><input maxlength="200" aria-label="${u.ph}" placeholder="${u.ph}" autocomplete="off" autocapitalize="sentences" spellcheck="false"><button class="go">${u.ask}</button></form>`
     const f = focus && win.querySelector(focus); if (f) f.focus({ preventScroll: true }) }
-  const open = () => { win.hidden = false; view = null; draw('.q'); sync() }
+  const open = () => { bub.classList.remove('move'); win.hidden = false; view = null; draw('.q'); sync() }
   const close = back => { if (!isOpen()) return; win.hidden = true; view = null; win.textContent = ''; draw(); sync(); if (back) bub.focus({ preventScroll: true }) }
 
   bub.onclick = open
@@ -132,6 +138,6 @@ export function start(draft) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(true) } }, true)
   document.addEventListener('pointerdown', e => { if (isOpen() && !win.contains(e.target)) close(false) })
   const mo = new MutationObserver(sync); mo.observe(home, { attributes: true, attributeFilter: ['class'] }); mo.observe(gate, { attributes: true, attributeFilter: ['class'] })
-  addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); new ResizeObserver(soon).observe(home)
+  addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); gate.addEventListener('scroll', soon, { passive: true }); const ro = new ResizeObserver(soon); ro.observe(home); if (gate.firstElementChild) ro.observe(gate.firstElementChild)
   draw(); sync(); return true
 }

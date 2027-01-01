@@ -1188,7 +1188,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <label><input type="checkbox" id="ack1"> I understand this is a clinical support tool with data training and validation still ongoing.</label>
     <label><input type="checkbox" id="ack2"> I will not upload a photograph showing a name, I.C. number or face, and will not put patient details in a file name.</label>
-    <p class="small" style="margin:8px 0 10px">We count visits, tabs used, assessments, device type and language. No names, photos or findings.</p>
+    <p class="small" style="margin:8px 0 10px">We count visits, tabs used, assessments, device type, and whether a photo is your own or a demo. No names, photos or findings.</p>
     <button class="btn btn-primary" id="enter" disabled>Continue to the tool</button>
   </div>
 </div>
@@ -1278,7 +1278,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <h3>Use of Wound Vision</h3>
     <div class="cntgrid" id="cntGrid" aria-live="off"></div>
     <p class="small" style="margin:0 0 4px">Running totals. Each is counted once per visit, demo photos included. A download is a note or result saved, printed or copied.</p>
-    <p class="small" style="margin:0 0 4px" id="cntSay">We count visits, tabs used, assessments, device type and language. No names, photos or findings.</p>
+    <p class="small" style="margin:0 0 4px" id="cntSay">We count visits, tabs used, assessments, device type, and whether a photo is your own or a demo. No names, photos or findings.</p>
     <p class="small" style="margin:0;color:var(--muted)" id="cntAt"></p>
   </section>
 
@@ -2369,7 +2369,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
        being picked up", which matters to the study but is not what decides the next clinic.
        Every figure on it is this device's own, which the card states before it states a
        number — the alternative is a tile labelled "users" that silently means "browsers". -->
-  <section class="card tight" id="useCard">
+  <!-- Pressure injury side only since v12.0. The foot side has the Usage tab, which counts every
+       device and not this one alone; two tallies of one thing could only disagree. -->
+  <section class="card tight only-pi" id="useCard">
     <div class="step"><span class="n">&#9719;</span><h3>Use of the app</h3>
       <span class="hint"><b class="arm-name">&mdash;</b> &middot; this device only</span>
       <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
@@ -2539,13 +2541,13 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <!-- Default off, and it stays off until someone ticks it. Sending a usage line without
            being asked would be a network call this app does not currently make, on a screen
            whose whole promise is that it makes none. -->
-      <label class="tickrow"><input type="checkbox" id="sheetUsage"> Also send this device&rsquo;s usage line once per sitting <span class="small" style="color:var(--muted)">&mdash; counts only, written to a separate <b>usage</b> tab, one row per device</span></label>
+      <label class="tickrow only-pi"><input type="checkbox" id="sheetUsage"> Also send this device&rsquo;s usage line once per sitting <span class="small" style="color:var(--muted)">&mdash; counts only, written to a separate <b>usage</b> tab, one row per device</span></label>
       <div class="labnav">
         <button class="btn btn-ghost btn-sm" id="sheetTest">Test connection</button>
         <button class="btn btn-teal btn-sm" id="sheetPush">Send all cases now</button>
       </div>
       <div class="small" id="sheetStatus" style="margin-top:8px"></div>
-      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail. If the usage box above is ticked, one more thing leaves: a line of counts for this device — how many times each tab was opened, how many photographs were analysed, how many gradings were recorded — carrying no patient data of any kind. It goes to a separate <b>usage</b> tab and replaces that device's previous line rather than adding to it. Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
+      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail.<span class="only-pi"> If the usage box above is ticked, one more thing leaves: a line of counts for this device — how many times each tab was opened, how many photographs were analysed, how many gradings were recorded — carrying no patient data of any kind. It goes to a separate <b>usage</b> tab and replaces that device's previous line rather than adding to it.</span> Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
     </details>
   </section>
 
@@ -6035,7 +6037,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v11.99';
+const BUILD = '2027-01-01 \u00b7 v12.0';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7351,6 +7353,7 @@ const saveUse = u => { try { localStorage.setItem(USE_KEY, JSON.stringify(u)); }
 /* Counts kept per arm, because a diabetic foot ulcer session and a pressure injury session are
    different studies and pooling their usage would answer neither. */
 function bumpUse(ev, n){
+  if (DISEASE !== 'pi') return;                      // the foot side is counted by the visitor counter; what this device tallied before stays as it is
   const u = loadUse(), d = today();
   u.ev = u.ev || {};
   const key = (typeof ARM !== 'undefined' ? ARM : 'dfu') + '.' + ev;
@@ -9459,7 +9462,7 @@ renderLog();
    a counter that posted on each tap would be a tracker, and would spend a ward phone's data
    doing it. The send is fire-and-forget \u2014 its failure is written into the card, not thrown. */
 try {
-  if (localStorage.getItem(SHEET_USE) === '1' && sheetUrl())
+  if (ARM === 'pi' && localStorage.getItem(SHEET_USE) === '1' && sheetUrl())
     setTimeout(() => pushUsageToSheet(true), 2500);
 } catch(e){}
 /* With an arm locked, the wound-type toggle is removed rather than merely preset: a control
@@ -10997,8 +11000,8 @@ renderFormulary();
 wireMask();
 /* ═══════════════════════════ the visitor counter ═══════════════════════════
    How many open the app and how many assess a wound with it. The rules are in api/_counter.js
-   and docs/visitor-counter.md. What is sent, in full: that the app was opened, phone or computer,
-   one of five languages; the first use of a tab, or of its result, in this visit;
+   and docs/visitor-counter.md. What is sent, in full: that the app was opened, phone or computer;
+   the first use of a tab, or of its result, in this visit; whether a photo on Findings was the user's own or a demo;
    and for an assessment a random number, foot or pressure injury, and how
    far it got. The browser's own random number is a cookie the server sets and this page cannot read.
 
@@ -11015,8 +11018,7 @@ function cntSend(o){
   cntQueue = cntQueue.then(() => fetch(CNT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o),
     keepalive: true, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined })).catch(() => {});
 }
-const cntVisit = cntSafe(() => cntSend({ e: 'visit', d: CASE_DEVICE === 'computer' ? 'computer' : 'phone',
-  l: ({ en:'en', ms:'ms', zh:'zh', ta:'ta' })[(navigator.language || '').slice(0, 2).toLowerCase()] || 'other' }));
+const cntVisit = cntSafe(() => cntSend({ e: 'visit', d: CASE_DEVICE === 'computer' ? 'computer' : 'phone' }));
 
 /* Which tabs were used, each once while the page is open. Opening a tab is not use, except the note's: it is there to be read. */
 const cntUsed = new Set();
@@ -11047,18 +11049,18 @@ function cntFind(){
   if (!cntCur) cntCur = cntNew();
   if (code) cntCur.c = code;
 }
-function cntStep(n, via){
+function cntStep(n){
   cntFind();
-  if (n > cntCur.n){ cntCur.n = n; cntSend({ e: 'step', a: cntCur.a, s: cntCur.s, n, via }); }
+  if (n > cntCur.n){ cntCur.n = n; cntSend({ e: 'step', a: cntCur.a, s: cntCur.s, n }); }
   cntKeep();
 }
 /* 1  the user's own photograph is opened. A demonstration picture, or a photograph on Healing, is not
       an assessment. If answers are waiting to be told whose they are, so is this. */
 const cntPhoto = cntSafe(ofCase => {
-  if ($('tab-healing').classList.contains('hidden')) cntUse('find');
-  const own = cntOwn && cntOwn === currentName; cntOwn = ''; cntMine = false;   // cntMine: the photograph on screen is an assessment's
+  const own = cntOwn && cntOwn === currentName, demo = cntIsDemo(currentName); cntOwn = ''; cntMine = false;   // cntMine: the photograph on screen is an assessment's
+  if ($('tab-healing').classList.contains('hidden')){ cntUse('find'); if (demo) cntUse('find_demo'); else if (own) cntUse('find_own'); }
   if (cntWait){ cntWait = false; cntSend({ e: 'step', a: cntId(), s: DISEASE === 'pi' ? 'pi' : 'dfu', n: 1 }); }   // the last one was never settled
-  if (!own || cntIsDemo(currentName)) return;
+  if (!own || demo) return;
   if (referStale && !ofCase){ cntWait = true; return; }
   if (!ofCase) cntCur = null;
   cntMine = true;
@@ -11081,10 +11083,10 @@ const cntAnswer = cntSafe(() => {
 });
 cntOn('askFind', 'change', cntAnswer); cntOn('abxAsk', 'change', cntAnswer);  // after the question's own handler, which has stored the answer
 /* 5  finished: the note is copied or printed, or the case is finished, with a grade reached. */
-const cntDone = cntSafe(via => { if (!cntPractice() && !referStale && cntGraded()) cntStep(5, via); if (via === 'finish') cntCur = null; });
+const cntDone = cntSafe(via => { if (!cntPractice() && !referStale && cntGraded()) cntStep(5); if (via === 'finish') cntCur = null; });
 cntOn('refCopy', 'click', () => cntDone('note'));
 cntOn('refPrint', 'click', () => cntDone('note'));
-const cntStudy = cntSafe(it => { if (!cntIsDemo(it.name)) cntSend({ e: 'step', a: cntId(), s: it.wtype === 'pi' ? 'pi' : 'dfu', n: 5, via: 'study' }); });
+const cntStudy = cntSafe(it => { if (!cntIsDemo(it.name)) cntSend({ e: 'step', a: cntId(), s: it.wtype === 'pi' ? 'pi' : 'dfu', n: 5 }); });
 
 /* The figures on Home: totals since counting began, which only rise. Days and months are on the
    private page. A failure says "not available": a nought would be a claim. */

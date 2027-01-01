@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   if (c.wvme === '1') return res.status(200).json({ ok: true, result: 'own device' })
   const who = isId(c.wvid) ? c.wvid : newId()
   try {
-    const result = await record(ev, who)
+    const result = await record(ev, who, Date.now(), isId(c.wvid))
     if (ev.e === 'visit' || !isId(c.wvid)) res.setHeader('Set-Cookie', cookie(req, 'wvid', who, '/api/count', 400 * 86400))
     return res.status(200).json({ ok: true, result })
   } catch (e) {

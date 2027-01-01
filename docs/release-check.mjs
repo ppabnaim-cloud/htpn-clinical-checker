@@ -1158,46 +1158,21 @@ const main = async () => {
       return { index: cards.indexOf(own), total: cards.length,
                cardTop: Math.round(own.getBoundingClientRect().top), maxTop: Math.max(...tops) }
     })()`)
-    /* The usage card. Its figures are honest only as long as its wording is, so what is
-       checked is the wording as much as the numbers: a tile labelled "users" on a store that
-       can only see one browser is the single way this card could mislead a reader. */
-    const useTxt = await pg2.evaluate(`(document.getElementById('useCard') || {}).innerText || ''`)
-    const useLabels = await pg2.evaluate(
-      `[...document.querySelectorAll('#useCard .tile .k, #useCard .tile .s')].map(e => e.textContent).join(' | ')`)
-    /* The paragraph went in v11.39; the claim did not. The card's hint still reads "this
-       device only", which is the same statement in three words, and it is the one line on
-       that card that stops a count of browsers being read as a count of people. */
-    check('the usage card still says the figures are this device only',
-          /this device only/i.test(useTxt), useTxt.slice(0, 80).replace(/\s+/g, ' '))
-    check('no usage tile claims to count users or people', !/\busers?\b|\bpeople\b/i.test(useLabels),
-          useLabels.match(/.{0,30}(users?|people).{0,30}/i)?.[0] || useLabels.slice(0, 60))
-    check('the usage card counts each tab separately',
-          /Findings opened/.test(useTxt) && /Grading opened/.test(useTxt) && /Healing opened/.test(useTxt))
-    check('the usage card counts uploads apart from demo images',
-          /Photographs uploaded/.test(useTxt) && /Demo images used/.test(useTxt))
-    check('the usage card counts completed analyses and gradings',
-          /Analyses completed/.test(useTxt) && /Gradings recorded/.test(useTxt))
-    /* One store, not two. A second usage tally beside the first is the defect this file has
-       already seen with the culture counts: two numbers for one question, free to disagree. */
-    check('there is one usage store, not two',
-          await pg2.evaluate(`!localStorage.getItem('wv_use_v1') && typeof USE_KEY === 'string'`))
+    /* This device's own usage card left the foot side in v12.0: the Usage tab counts every device, and a
+       second tally could only disagree with it. The pressure injury side keeps it; docs/usage-check.mjs
+       tests it there. */
+    check('the foot dashboard has no second usage panel',
+          !(await pg2.isVisible('#useCard')) && !/Use of the app/.test(await pg2.innerText('#tab-data')))
     check('the same figure is not printed in two cards',
           !/Sittings on this device/.test(await pg2.evaluate(`(document.getElementById('dashTiles')||{}).innerText||''`)))
 
-    /* The Sheet route for usage. The behaviour is checked in docs/usage-check.mjs, which
-       stubs fetch; what belongs here is the wording and the default, because those are what a
-       one-line edit breaks and what a reader relies on. */
+    /* Nor does it offer to send one to the sheet. The warning about the sheet itself must stay. */
     const sheetTxt = await pg2.evaluate(`(() => {
       const d = document.getElementById('sheetSync'); if (!d) return ''
       const was = d.open; d.open = true; const t = d.innerText; d.open = was; return t
     })()`)
-    check('sending the usage line is off until it is ticked',
-          await pg2.evaluate(`(() => { const b = document.getElementById('sheetUsage'); return !!b && b.checked === false })()`))
-    check('the what-leaves-the-device note mentions the usage line', /usage box above is ticked/i.test(sheetTxt),
-          sheetTxt.slice(0, 80).replace(/\s+/g, ' '))
-    check('the note says the usage line carries no patient data', /no patient data of any kind/i.test(sheetTxt))
-    check('the usage card offers a send button and a copy button',
-          await pg2.evaluate(`!!document.getElementById('useSend') && !!document.getElementById('useCopy')`))
+    check('the foot side does not offer to send a usage line', sheetTxt.length > 200 && !/usage/i.test(sheetTxt), sheetTxt.match(/.{0,40}usage.{0,40}/i)?.[0])
+    check('the sheet section still says that data leaves the device', /no longer holds to "nothing leaves this device"/.test(sheetTxt), sheetTxt.slice(-200))
 
     /* The header pill. A tester must get the build and no jargon; the study team must get the
        machine state, because "cpu" instead of "webgl" is the first thing to check when someone

@@ -20,8 +20,8 @@ button{font-weight:600;cursor:pointer}button.go{background:var(--go);border-colo
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tiles>div{border:1px solid var(--line);border-radius:12px;padding:12px}
 .tiles b{display:block;font-size:30px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums}.tiles span{font-weight:600;font-size:14px;display:block}
 .tiles .wide{grid-column:1/-1}
-.two{display:grid;gap:14px}.two section{margin-top:0}
-@media(min-width:760px){.tiles{grid-template-columns:repeat(5,1fr)}.tiles .wide{grid-column:auto}.two{grid-template-columns:1fr 1fr}}
+.three{display:grid;gap:14px;margin-top:14px}.three section{margin-top:0}summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:600;color:var(--navy)}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,1fr)}.tiles .wide{grid-column:span 2}.three{grid-template-columns:repeat(3,1fr)}}
 .bars{display:grid;gap:10px}.bars .t{display:flex;justify-content:space-between;gap:10px;font-size:14.5px}.bars .t b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .bars i{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--bar);margin-top:3px;min-width:0}
 #chart{position:relative}#chart svg{display:block;width:100%;height:auto}
@@ -52,27 +52,23 @@ body.in{background:transparent}body.in main{padding:0 0 10px}body.in h1{margin-t
     <p class="small" id="at" style="margin:10px 0 0"></p>
   </section>
   <section><div class="tiles" id="tiles"></div>
-    <p class="small" style="margin:10px 0 0">Unique visitors and active users are <b>estimates</b>: one person may use two devices, and a shared ward device counts as one.</p></section>
+    <p class="small" style="margin:10px 0 0">The same seven totals and rules as Home, for the dates above. Home shows all dates. Demo photos are included.</p></section>
   <section>
     <h2 id="ctitle"></h2>
     <div class="row" style="margin-bottom:10px">
-      <label>Show<select id="metric"><option value="visits">Visits</option><option value="unique">Unique visitors</option><option value="active">Active users</option><option value="started">Assessments started</option><option value="completed">Completed assessments</option></select></label>
-      <button data-by="day">Daily</button><button data-by="month">Monthly</button>
+      <label>Show<select id="metric"></select></label>
+      <button data-by="day">Daily</button><button data-by="month">Monthly</button><button class="go" id="xlsx">Download Excel</button>
     </div>
     <div id="chart"></div>
+    <details style="margin-top:10px"><summary id="ttitle"></summary><div class="scroll" id="table" style="margin-top:6px" tabindex="0"></div></details>
   </section>
-  <section><h2>Tabs used</h2><div class="bars" id="use"></div>
-    <p class="small" style="margin:12px 0 0">Once per visit, demo photos included. Counted from version 11.96, so later than visits.</p></section>
-  <section><h2>Where people stop</h2><div class="bars" id="stops"></div>
-    <p class="small" style="margin:12px 0 0">Each assessment is counted once, at the furthest step it reached. One still in progress is shown where it is now.</p></section>
-  <div class="two" style="margin-top:14px">
+  <section><h2>Where people stop</h2><p id="stopSay"></p><div class="bars" id="stops"></div>
+    <p class="small" style="margin:12px 0 0">Each assessment of a user&rsquo;s own patient is counted once, at the furthest step it reached. The pressure injury side has no finish button, so most of its cases stay at the grade.</p></section>
+  <div class="three">
+    <section><h2>Own photo or demo</h2><div class="bars" id="own"></div><p class="small" style="margin:10px 0 0" id="ownSay"></p></section>
+    <section><h2>First or return visit</h2><div class="bars" id="back"></div><p class="small" style="margin:10px 0 0" id="backSay"></p></section>
     <section><h2>Phone or computer</h2><div class="bars" id="dev"></div><p class="small" style="margin:10px 0 0">Visits. Tablets are counted with phones.</p></section>
-    <section><h2>Language</h2><div class="bars" id="lang"></div><p class="small" style="margin:10px 0 0">Visits, by the browser&rsquo;s language setting. The app itself is in English.</p></section>
-    <section><h2>Foot or pressure injury</h2><div class="bars" id="side"></div><p class="small" style="margin:10px 0 0">Completed of started. The pressure injury side has no note or finish button, so only a study team save completes one there.</p></section>
-    <section><h2>How they were completed</h2><div class="bars" id="via"></div></section>
   </div>
-  <section><div class="row" style="justify-content:space-between"><h2 id="ttitle" style="margin:0"></h2><button class="go" id="xlsx">Download Excel</button></div>
-    <div class="scroll" id="table" style="margin-top:10px" tabindex="0"></div></section>
   <section><h2>Leave out my own visits</h2><p id="mineSay"></p>
     <div class="row"><button id="mine"></button><button id="out">Sign out</button></div></section>
 </div>
@@ -90,13 +86,11 @@ const dt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ti
 const dayName = d => dt(d, { day: 'numeric', month: 'short', year: 'numeric' }), monName = m => dt(m + '-01', { month: 'short', year: 'numeric' });
 const add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const sum = (rows, k) => rows.reduce((t, r) => t + (r[k] || 0), 0);
-const rate = (c, s) => s ? Math.round(100 * c / s) + ' %' : 'none started';
 const STOPS = [['s1', 'Opened a photo, findings not shown'], ['s2', 'Saw the findings, did not start Grading'], ['s3', 'Started Grading, no grade reached'], ['s4', 'Reached a grade, did not finish'], ['s5', 'Completed']];
-const USE = [['use.find', 'Findings: a photo was read'], ['use.grade', 'Grading: a question was answered'], ['use.refer', 'Referral: the note was opened'], ['use.refer_out', 'Referral: the note was copied, printed or saved'], ['use.heal', 'Healing: a photo was added'], ['use.heal_out', 'Healing: the result was printed or saved']];
-const LANG = [['lang.en', 'English'], ['lang.ms', 'Malay'], ['lang.zh', 'Chinese'], ['lang.ta', 'Tamil'], ['lang.other', 'Other']];
+/* The seven totals, in the words Home uses. */
+const SEVEN = [['visits', 'Visits to the app'], ['use.find', 'Findings used'], ['use.grade', 'Grading used'], ['use.refer', 'Referral used'], ['use.refer_out', 'Referral downloads'], ['use.heal', 'Healing used'], ['use.heal_out', 'Healing downloads']];
+const OWN = [['use.find_own', 'Own photo'], ['use.find_demo', 'Demo photo']], BACK = [['first', 'First visit'], ['again', 'Return visit']];
 const DEV = [['dev.phone', 'Phone or tablet'], ['dev.computer', 'Computer']];
-const SIDE = [['dfu', 'Diabetic foot ulcer'], ['pi', 'Pressure injury']];
-const VIA = [['via.note', 'Referral note copied or printed'], ['via.finish', 'Case finished'], ['via.study', 'Saved by the study team']];
 let D = null, by = 'day', want = { from: '', to: '', q: '30' }, last = 0, busy = false;
 
 const fail = m => { $('err').textContent = m; $('err').classList.toggle('hidden', !m); };
@@ -125,9 +119,9 @@ async function load(fresh) {
   if (part) { const got = new Set(r.days.map(x => x.day)); r.days = D.days.filter(x => !got.has(x.day) && x.day >= r.from).concat(r.days); }
   D = r; fail(''); $('login').classList.add('hidden'); $('page').classList.remove('hidden'); draw();
 }
-const monthRows = () => D.months.map(m => { const ds = D.days.filter(d => d.day.startsWith(m.month)), o = { month: m.month };
-  for (const d of ds) for (const k in d) if (k !== 'day') o[k] = (o[k] || 0) + d[k];
-  return { ...o, unique: m.unique, active: m.active }; });
+const monthRows = () => [...new Set(D.days.map(d => d.day.slice(0, 7)))].map(month => { const o = { month };
+  for (const d of D.days) if (d.day.startsWith(month)) for (const k in d) if (k !== 'day') o[k] = (o[k] || 0) + d[k];
+  return o; });
 const bars = (id, list) => { const max = Math.max(1, ...list.map(x => x[1])), all = list.reduce((t, x) => t + x[1], 0);
   $(id).innerHTML = list.map(([n, v, say]) => `<div><div class="t"><span>${n}</span><b>${say || num(v) + (all ? ` (${Math.round(100 * v / all)} %)` : '')}</b></div><i style="width:${100 * v / max}%"></i></div>`).join(''); };
 
@@ -138,30 +132,33 @@ function draw() {
   document.querySelectorAll('[data-by]').forEach(b => b.classList.toggle('on', b.dataset.by === by));
   $('at').textContent = `Last update ${new Date(D.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })}. `
     + (D.since ? `Counting since ${dayName(D.since)}. There are no earlier figures.` : 'Nothing has been counted yet.');
-  $('tiles').innerHTML = [[num(sum(ds, 'visits')), 'Visits'], [num(D.range.unique), 'Unique visitors (estimate)'], [num(D.range.active), 'Active users'], [num(co), 'Completed assessments'],
-    [rate(co, st), `Completion rate<span class="small">${num(co)} completed of ${num(st)} started</span>`, 'wide']].map(([v, n, c]) => `<div class="${c || ''}"><b${/none/.test(v) ? ' style="font-size:18px;line-height:34px"' : ''}>${v}</b><span>${n}</span></div>`).join('');
-  bars('stops', [['Opened the app, started no assessment', Math.max(0, D.range.unique - D.range.active), num(Math.max(0, D.range.unique - D.range.active)) + ' visitors']]
-    .concat(STOPS.map(([k, n]) => [n, sum(ds, k), num(sum(ds, k)) + (st ? ` (${Math.round(100 * sum(ds, k) / st)} %)` : '')])));
-  bars('use', USE.map(([k, n]) => [n, sum(ds, k), num(sum(ds, k))]));
-  bars('dev', DEV.map(([k, n]) => [n, sum(ds, k)])); bars('lang', LANG.map(([k, n]) => [n, sum(ds, k)])); bars('via', VIA.map(([k, n]) => [n, sum(ds, k)]));
-  bars('side', SIDE.map(([k, n]) => { const s = sum(ds, 'started.' + k), c = sum(ds, 'completed.' + k); return [n, s, `${num(c)} of ${num(s)}`]; }));
+  $('tiles').innerHTML = SEVEN.map(([k, n], i) => `<div${i ? '' : ' class="wide"'}><b>${num(sum(ds, k))}</b><span>${n}</span></div>`).join('');
+  $('stopSay').innerHTML = st ? `<b>${num(co)} of ${num(st)}</b> assessments were completed (${Math.round(100 * co / st)}\u00a0%). About ${num(D.range.active)} of ${num(D.range.unique)} browsers started one.` : `No assessment was started. About ${num(D.range.unique)} ${D.range.unique === 1 ? 'browser' : 'browsers'} opened the app.`;
+  bars('stops', STOPS.map(([k, n]) => [n, sum(ds, k), num(sum(ds, k)) + (st ? ` (${Math.round(100 * sum(ds, k) / st)} %)` : '')]));
+  /* Counted from a later day than visits. Before that there is no figure, which is not the same as nought. */
+  const late = D.sinceSplit && D.sinceSplit <= D.to, part = late && D.sinceSplit > D.from ? ` Counted since ${dayName(D.sinceSplit)}.` : '';
+  for (const [id, list] of [['own', OWN], ['back', BACK]]) if (late) bars(id, list.map(([k, n]) => [n, sum(ds, k)])); else $(id).innerHTML = '<p class="small">Not counted in these dates.</p>';
+  $('ownSay').textContent = 'Visits that read one on Findings. A visit can do both. Own photos are real use; demos are a look.' + part;
+  $('backSay').textContent = 'A return is the same browser coming back after 30 minutes or more. A shared ward computer is one browser.' + part;
+  bars('dev', DEV.map(([k, n]) => [n, sum(ds, k)]));
   const rows = by === 'day' ? ds : monthRows();
   $('ctitle').textContent = $('metric').selectedOptions[0].text + (by === 'day' ? ' by day' : ' by month');
   $('ttitle').textContent = by === 'day' ? 'Daily figures' : 'Monthly figures';
-  $('table').innerHTML = '<table><thead><tr>' + HEAD(by).map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + rows.slice().reverse().map(r => '<tr>' + LINE(r).map((v, i) => `<td>${i ? (typeof v === 'number' ? (i === 6 ? Math.round(v * 100) + ' %' : num(v)) : v) : (r.day ? dayName(r.day) : monName(r.month))}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  $('table').innerHTML = '<table><thead><tr>' + HEAD(by).map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + rows.slice().reverse().map(r => '<tr>' + LINE(r).map((v, i) => `<td>${i ? num(v) : r.day ? dayName(r.day) : monName(r.month)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
   chart(rows, $('metric').value);
   $('mineSay').textContent = D.mine ? 'This device is marked as yours. Its visits and assessments are not counted.' : 'This device is being counted like any other. Mark each phone and computer you use yourself. What it has already added stays in the totals.';
   $('mine').textContent = D.mine ? 'Count this device again' : 'This is my device, do not count it';
 }
-const HEAD = b => [b === 'day' ? 'Day' : 'Month', 'Visits', 'Unique visitors', 'Active users', 'Started', 'Completed', 'Completion rate'];
-const LINE = r => [r.day || r.month, r.visits || 0, r.unique || 0, r.active || 0, r.started || 0, r.completed || 0, r.started ? (r.completed || 0) / r.started : ''];
+const COLS = [...SEVEN, ['started', 'Assessments started'], ['completed', 'Assessments completed']];
+const HEAD = b => [b === 'day' ? 'Day' : 'Month', ...COLS.map(c => c[1])], LINE = r => [r.day || r.month, ...COLS.map(c => r[c[0]] || 0)];
+$('metric').innerHTML = SEVEN.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
 
 function chart(rows, k) {
   const box = $('chart'), W = Math.max(300, box.clientWidth), H = 240, L = 38, B = 26, T = 10, n = rows.length;
   if (!n) { box.innerHTML = '<p class="small">Nothing has been counted yet.</p>'; return; }
   const top = Math.max(...rows.map(r => r[k] || 0)), step = [1, 2, 5].flatMap(a => [0, 1, 2, 3, 4, 5].map(e => a * 10 ** e)).sort((a, b) => a - b).find(s => s * 4 >= top) || 1e6, max = step * Math.max(1, Math.ceil(top / step));
   const w = (W - L) / n, y = v => T + (H - T - B) * (1 - v / max), bw = Math.min(46, Math.max(1, w - Math.min(2, w * .3))), every = Math.ceil(n / Math.floor((W - L) / 62));
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${$('ctitle').textContent}. The same figures are in the table below.">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${$('ctitle').textContent}. The same figures are in the table below it.">`;
   for (let v = 0; v <= max; v += step) s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e3eaf2"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="#5A7290">${num(v)}</text>`;
   rows.forEach((r, i) => { const v = r[k] || 0, x = L + w * i + (w - bw) / 2, h = y(0) - y(v), c = Math.min(4, bw / 2, h);
     if (v) s += `<path d="M${x} ${y(0)}V${y(v) + c}q0 ${-c} ${c} ${-c}h${bw - 2 * c}q${c} 0 ${c} ${c}V${y(0)}z" fill="#0F8C7A"/>`;
@@ -197,15 +194,15 @@ function book(sheets) {
   return zip(f);
 }
 function sheets() {
-  const ds = D.days, S = k => sum(ds, k), st = S('started'), co = S('completed'), H = a => a.map(h => ({ h })), fix = r => { const l = LINE(r); l[0] = r.day ? { d: r.day } : monName(r.month); l[6] = l[6] === '' ? '' : { p: l[6] }; return l; };
+  const ds = D.days, S = k => sum(ds, k), st = S('started'), co = S('completed'), H = a => a.map(h => ({ h })), fix = r => { const l = LINE(r); l[0] = r.day ? { d: r.day } : monName(r.month); return l; };
   return [['Summary', [H(['Wound Vision: use of the app']), ['From', { d: D.from }], ['To', { d: D.to }], ['Counting since', D.since ? { d: D.since } : 'not started'], ['Last update', new Date(D.at).toLocaleString('en-GB')], [],
-      ['Visits', S('visits')], ['Unique visitors (estimate)', D.range.unique], ['Active users (estimate)', D.range.active], ['Assessments started', st], ['Completed assessments', co], ['Completion rate', st ? { p: co / st } : 'none started']]],
+      ...SEVEN.map(([k, n]) => [n, S(k)]), [], ['Assessments started', st], ['Assessments completed', co], ['Completion rate', st ? { p: co / st } : 'none started'], ['Different browsers (estimate)', D.range.unique], ['Browsers that started an assessment (estimate)', D.range.active]]],
     ['Daily', [H(HEAD('day')), ...ds.map(fix)]], ['Monthly', [H(HEAD('month')), ...monthRows().map(fix)]],
-    ['Breakdown', [H(['Tabs used', 'Visits']), ...USE.map(([k, n]) => [n, S(k)]), [], H(['Where assessments stop', 'Assessments']), ...STOPS.map(([k, n]) => [n, S(k)]), [], H(['Device', 'Visits']), ...DEV.map(([k, n]) => [n, S(k)]), [], H(['Browser language', 'Visits']), ...LANG.map(([k, n]) => [n, S(k)]), [],
-      H(['Side', 'Started', 'Completed']), ...SIDE.map(([k, n]) => [n, S('started.' + k), S('completed.' + k)]), [], H(['How completed', 'Assessments']), ...VIA.map(([k, n]) => [n, S(k)])]],
-    ['What is counted', [['Visit: the app is opened. One per browser in 30 minutes.'], ['Unique visitors: different browsers, an estimate. One person may use two devices; a shared ward device counts as one. Daily figures do not add up to the monthly one.'],
-      ['Tabs used: once per visit, demonstration photos included. The Antibiotic tab is not counted, because it follows from Grading.'],
-      ['Active user: a visitor who starts at least one wound assessment.'], ['Started: the user\u2019s own photo is opened on Findings, or a Grading question is answered. Demonstration pictures do not count.'],
+    ['Behaviour', [H(['Where assessments stop', 'Assessments']), ...STOPS.map(([k, n]) => [n, S(k)]), [], H(['Photo on Findings', 'Visits']), ...OWN.map(([k, n]) => [n, S(k)]), [], H(['First or return', 'Visits']), ...BACK.map(([k, n]) => [n, S(k)]),
+      ['First or return, and own or demo, counted since', D.sinceSplit ? { d: D.sinceSplit } : 'not started'], [], H(['Device', 'Visits']), ...DEV.map(([k, n]) => [n, S(k)])]],
+    ['What is counted', [['Visit: the app is opened. One per browser in 30 minutes.'], ['Different browsers: an estimate. One person may use two devices; a shared ward device counts as one.'],
+      ['Used: once per visit, demonstration photos included. A download is a note or result saved, printed or copied. The Antibiotic tab is not counted, because it follows from Grading.'],
+      ['Return visit: the same browser comes back after 30 minutes or more.'], ['Started: the user\u2019s own photo is opened on Findings, or a Grading question is answered. Demonstration pictures do not count.'],
       ['Completed: a grade is reached, and the note is copied or printed, the case is finished, or the study team saves it.'], ['A completed assessment is counted on the day it was started.'],
       ['Robots, test runs and devices marked as the owner\u2019s are left out. Days are Malaysian days.'], ['No names, IC numbers, photos, findings, IP addresses or locations are stored.']]]];
 }

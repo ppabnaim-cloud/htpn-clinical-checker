@@ -16,8 +16,8 @@ export const STEPS = [1, 2, 3, 4, 5]
 /* What can be used: a photo read on Findings, a Grading question answered, the referral note opened, a photo added
    on Healing, and each of the two results copied, printed or saved. Not the Antibiotic tab: it follows from Grading. */
 export const USES = ['find', 'grade', 'refer', 'refer_out', 'heal', 'heal_out']
-export const LANGS = ['en', 'ms', 'zh', 'ta', 'other']
-const VIAS = ['note', 'finish', 'study']
+/* For the private page only: was the photo on Findings the user's own, or a demonstration? */
+export const PHOTOS = ['find_own', 'find_demo']
 const HEX32 = /^[0-9a-f]{32}$/
 
 /* Malaysian days: a UTC day would put everything before 8 a.m. under yesterday. */
@@ -57,26 +57,27 @@ export const isRobot = ua => !ua || ua.length < 20 || ROBOT.test(ua)
 /* ── what a browser may send. Anything else is refused, so nothing unexpected can be stored. ── */
 export function readEvent(b) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return null
-  if (b.e === 'visit') return { e: 'visit', dev: b.d === 'phone' ? 'phone' : 'computer', lang: LANGS.includes(b.l) ? b.l : 'other' }
+  if (b.e === 'visit') return { e: 'visit', dev: b.d === 'phone' ? 'phone' : 'computer' }
   if (b.e === 'step' && HEX32.test(b.a) && ['dfu', 'pi'].includes(b.s) && STEPS.includes(b.n))
-    return { e: 'step', a: b.a, s: b.s, n: b.n, via: b.n === DONE && VIAS.includes(b.via) ? b.via : '' }
-  if (b.e === 'use' && USES.includes(b.t)) return { e: 'use', t: b.t }
+    return { e: 'step', a: b.a, s: b.s, n: b.n }
+  if (b.e === 'use' && (USES.includes(b.t) || PHOTOS.includes(b.t))) return { e: 'use', t: b.t }
   return null
 }
 
 /* ── counting ── */
 const minute = now => P + 'rl:' + Math.floor(now / 60e3)
-export async function record(ev, who, now = Date.now()) {
+/* known: the browser came with the number it was given on an earlier visit, so this one is a return. */
+export async function record(ev, who, now = Date.now(), known = false) {
   const day = dayOf(now), rl = minute(now), guard = [['INCR', rl], ['EXPIRE', rl, 120]]
   const h = createHash('sha256').update('wv-count:' + who).digest('hex').slice(0, 24)
-  const seen = [['PFADD', P + 'u:' + day, h], ['PFADD', P + 'u:all', h], ['SET', P + 'since', day, 'NX']]
+  const seen = [['PFADD', P + 'u:' + day, h], ['SET', P + 'since', day, 'NX']], fresh = ['DEL', P + 'sum3:' + day]
   if (ev.e === 'visit') {
     const [n, , first] = await redis([...guard, ['SET', P + 'v:' + h, 1, 'NX', 'EX', VISIT_WINDOW]])
     if (n > PER_MINUTE) return 'busy'
     if (first !== 'OK') return 'same visit'
     const d = P + 'd:' + day
-    await redis([['HINCRBY', d, 'visits', 1], ['HINCRBY', d, 'dev.' + ev.dev, 1], ['HINCRBY', d, 'lang.' + ev.lang, 1],
-      ['HINCRBY', P + 'm:' + day.slice(0, 7), 'visits', 1], ['HINCRBY', P + 't', 'visits', 1], ...seen, ['DEL', P + 'sum2:' + day]])
+    await redis([['HINCRBY', d, 'visits', 1], ['HINCRBY', d, 'dev.' + ev.dev, 1], ['HINCRBY', d, known ? 'again' : 'first', 1],
+      ['HINCRBY', P + 't', 'visits', 1], ['SET', P + 'since.split', day, 'NX'], ...seen, fresh])
     return 'counted'
   }
   /* Each is counted like a visit: once per browser in 30 minutes. */
@@ -84,7 +85,7 @@ export async function record(ev, who, now = Date.now()) {
     const f = 'use.' + ev.t, [n, , first] = await redis([...guard, ['SET', P + 'x:' + ev.t + ':' + h, 1, 'NX', 'EX', VISIT_WINDOW]])
     if (n > PER_MINUTE) return 'busy'
     if (first !== 'OK') return 'same visit'
-    await redis([['HINCRBY', P + 'd:' + day, f, 1], ['HINCRBY', P + 't', f, 1], ['PFADD', P + 'ux:' + ev.t, h], ['SET', P + 'since.use', day, 'NX'], ...seen, ['DEL', P + 'sum2:' + day]])
+    await redis([['HINCRBY', P + 'd:' + day, f, 1], ['HINCRBY', P + 't', f, 1], ['SET', P + 'since.use', day, 'NX'], ...seen, fresh])
     return 'counted'
   }
   /* An assessment belongs to the day and the side it was started on, whenever it is finished.
@@ -94,30 +95,23 @@ export async function record(ev, who, now = Date.now()) {
   if (n > PER_MINUTE) return 'busy'
   const was = +(was0 || 0), [d0, side] = home.split('|')
   if (ev.n <= was) return 'same step'
-  const d = P + 'd:' + d0, m = P + 'm:' + d0.slice(0, 7), t = P + 't', c = [['HSET', k, 'n', ev.n]]
-  if (made || !was) c.push(['HINCRBY', d, 'started', 1], ['HINCRBY', d, 'started.' + side, 1], ['HINCRBY', m, 'started', 1], ['HINCRBY', t, 'started', 1],
-    ['PFADD', P + 'a:' + day, h], ['PFADD', P + 'a:all', h], ...seen)
+  const d = P + 'd:' + d0, c = [['HSET', k, 'n', ev.n]]
+  if (made || !was) c.push(['HINCRBY', d, 'started', 1], ['HINCRBY', d, 'started.' + side, 1],
+    ['PFADD', P + 'a:' + day, h], ...seen)
   else c.push(['HINCRBY', d, 's' + was, -1])
   c.push(['HINCRBY', d, 's' + ev.n, 1])
-  if (ev.n === DONE) c.push(['HINCRBY', d, 'completed', 1], ['HINCRBY', d, 'completed.' + side, 1], ['HINCRBY', d, 'via.' + (ev.via || 'finish'), 1],
-    ['HINCRBY', m, 'completed', 1], ['HINCRBY', t, 'completed', 1])
-  if (made || !was || ev.n === DONE) c.push(['DEL', P + 'sum2:' + day])     // a step between changes nothing on the first page
+  if (ev.n === DONE) c.push(['HINCRBY', d, 'completed', 1], ['HINCRBY', d, 'completed.' + side, 1])
   await redis(c)
   return 'counted'
 }
 
 /* ── the figures on the first page. One command a minute when nothing has changed. ── */
 export async function summary(now = Date.now()) {
-  const day = dayOf(now), mon = day.slice(0, 7), key = P + 'sum2:' + day
+  const key = P + 'sum3:' + dayOf(now)
   const [kept] = await redis([['GET', key]])
   if (kept) return JSON.parse(kept)
-  const F = ['visits', 'started', 'completed'], mdays = daysBetween(mon + '-01', day)
-  const [t, m, d, ua, um, ud, aa, am, ad, since, sinceUse, uses, ...by] = await redis([['HMGET', P + 't', ...F], ['HMGET', P + 'm:' + mon, ...F], ['HMGET', P + 'd:' + day, ...F],
-    ['PFCOUNT', P + 'u:all'], ['PFCOUNT', ...mdays.map(x => P + 'u:' + x)], ['PFCOUNT', P + 'u:' + day],
-    ['PFCOUNT', P + 'a:all'], ['PFCOUNT', ...mdays.map(x => P + 'a:' + x)], ['PFCOUNT', P + 'a:' + day], ['GET', P + 'since'],
-    ['GET', P + 'since.use'], ['HMGET', P + 't', ...USES.map(x => 'use.' + x)], ...USES.map(x => ['PFCOUNT', P + 'ux:' + x])])
-  const one = (h, u, a) => ({ visits: +(h[0] || 0), unique: +u, active: +a, started: +(h[1] || 0), completed: +(h[2] || 0) })
-  const out = { since: since || null, sinceUse: sinceUse || null, uses: Object.fromEntries(USES.map((x, i) => [x, { times: +(uses[i] || 0), users: +by[i] }])), total: one(t, ua, aa), month: one(m, um, am), today: one(d, ud, ad) }
+  const [since, sinceUse, [visits, ...uses]] = await redis([['GET', P + 'since'], ['GET', P + 'since.use'], ['HMGET', P + 't', 'visits', ...USES.map(x => 'use.' + x)]])
+  const out = { since: since || null, sinceUse: sinceUse || null, total: { visits: +(visits || 0) }, uses: Object.fromEntries(USES.map((x, i) => [x, { times: +(uses[i] || 0) }])) }
   await redis([['SET', key, JSON.stringify(out), 'EX', 600]])
   return out
 }
@@ -125,21 +119,16 @@ export async function summary(now = Date.now()) {
 /* ── the private page ── */
 export const MAX_DAYS = 366
 export async function report(from, to, rowsFrom, now = Date.now()) {
-  const today = dayOf(now), [since] = await redis([['GET', P + 'since']])
-  if (!since) return { since: null, today, from: today, to: today, days: [], months: [], range: { unique: 0, active: 0 } }
+  const today = dayOf(now), [since, sinceUse, sinceSplit] = await redis([['GET', P + 'since'], ['GET', P + 'since.use'], ['GET', P + 'since.split']])
+  if (!since) return { since: null, today, from: today, to: today, days: [], range: { unique: 0, active: 0 } }
   to = isDay(to) && to < today ? to : today; if (to < since) to = since
   from = isDay(from) && from > since ? from : since; if (from > to) from = to
   if (daysBetween(from, to).length > MAX_DAYS) from = addDays(to, 1 - MAX_DAYS)
   const all = daysBetween(from, to), rows = isDay(rowsFrom) ? all.filter(d => d >= rowsFrom) : all
-  const months = [...new Set(all.map(d => d.slice(0, 7)))], pf = (k, ds) => ['PFCOUNT', ...ds.map(d => P + k + ':' + d)]
-  const r = await redis([...rows.flatMap(d => [['HGETALL', P + 'd:' + d], pf('u', [d]), pf('a', [d])]),
-    ...months.flatMap(m => { const ds = all.filter(d => d.startsWith(m)); return [pf('u', ds), pf('a', ds)] }), pf('u', all), pf('a', all)])
+  const r = await redis([...rows.map(d => ['HGETALL', P + 'd:' + d]), ...['u', 'a'].map(k => ['PFCOUNT', ...all.map(d => P + k + ':' + d)])])
   const obj = h => { const o = {}; if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) o[h[i]] = +h[i + 1]; else for (const k in h || {}) o[k] = +h[k]; return o }
-  let i = 0
-  return { since, today, from, to,
-    days: rows.map(day => ({ day, ...obj(r[i++]), unique: +r[i++], active: +r[i++] })),
-    months: months.map(month => ({ month, unique: +r[i++], active: +r[i++] })),
-    range: { unique: +r[i++], active: +r[i++] } }
+  const [unique, active] = r.slice(rows.length).map(Number)
+  return { since, sinceUse, sinceSplit, today, from, to, days: rows.map((day, i) => ({ day, ...obj(r[i]) })), range: { unique, active } }
 }
 
 /* ── the password for the private page ── */

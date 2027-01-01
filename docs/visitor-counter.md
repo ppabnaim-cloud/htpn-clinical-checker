@@ -8,36 +8,42 @@ Counting starts from zero on the day the database is connected. No earlier figur
 | Figure | Rule |
 |---|---|
 | Visit | The app is opened. One per browser in 30 minutes, so a refresh adds nothing |
-| Unique visitors | Different browsers. An estimate: one person may use two devices, and a shared ward device counts as one |
+| First or return visit | A return is the same browser coming back after 30 minutes or more, known by the number it was given before. From v12.0 |
+| Different browsers | An estimate: one person may use two devices, and a shared ward device counts as one |
 | Findings used | A photo is read there, the user's own or a demo |
+| Own photo or demo | Which of the two was read on Findings. A visit can do both. From v12.0 |
 | Grading used | A question is answered |
 | Referral used | The note is opened. Beside it: copied, printed or saved as PDF |
 | Healing used | A photo is added. Beside it: the result printed or saved as PDF |
-| Active user | A visitor who starts at least one assessment |
 | Started | The user's own photo is opened on Findings, or a Grading question is answered |
 | Completed | A grade is reached **and** the referral note is copied or printed, "Finish this case" is confirmed, or the study team saves the grade. Once per assessment |
 | Completion rate | Completed divided by started, always shown with both numbers |
 
-Home shows seven numbers: visits, the four tabs, and the downloads of Referral and Healing. It does not show the
-number of users, which is an estimate and is on the private page. All are
+Home shows seven numbers: visits, the four tabs, and the downloads of Referral and Healing. It never shows a
+number of users, and the public address does not give one. All are
 totals since counting began, so they only rise. A tab counts once per browser in 30 minutes, like a visit. Tabs
 have been counted since v11.96, so they start later than visits. The Antibiotic tab is not counted: it follows
-from Grading. Active users, started, completed and the completion rate are on the private page only.
+from Grading.
+
+The private page shows the same seven, in the same words, for any dates, and five things that can change a decision:
+the trend, where people stop, own or demo photo, first or return visit, and phone or computer. Since v12.0 the
+browser's language, how an assessment was completed and the users of each tab are no longer collected, because
+nobody would act on them. The older figures stay in the database, unread.
+
+The Dashboard's "Use of the app" panel, which counted taps on one device, left the foot side in v12.0. It could not
+agree with these figures. What a device had tallied stays in its browser. The pressure injury side keeps its panel.
 
 Details that matter when reading them:
 
 - An assessment is counted on the day it was started, even if it is finished after midnight. Completed
   can therefore never exceed started. Days are Malaysian days.
-- Daily unique visitors do not add up to the monthly figure: the same browser can come on many days.
 - Another photo opened on Findings is another assessment, unless it is taken with the case's own photo
   button, or the user says it is the same patient.
 - The pressure injury side has no referral note and no finish button. Only a study team save completes
   an assessment there, so its completion rate will look low.
 - Demonstration pictures and photos on Healing are not assessments.
-- Today, each day and each month are on the private page.
 - They are on Home, which only the diabetic foot side has. Both sides are counted in them. The
   card stays hidden until a database is connected; after that, a failure reads "not available".
-- "Language" is the browser's setting. The app itself is in English.
 
 ## Left out
 
@@ -47,7 +53,7 @@ record (`/dfu/patient/`) is not counted at all.
 
 ## What is stored
 
-Totals only, in a small Redis database that only the server functions can reach. Unique visitors are held
+Totals only, in a small Redis database that only the server functions can reach. Different browsers are held
 in a HyperLogLog, a form that gives the number of different browsers (within about 1 %) and cannot list
 them. Each browser holds a random number in a private cookie, linked to nothing else and never to the
 device code in the case log. Never read or stored: names, IC numbers, photos, file names, answers, grades,
@@ -98,7 +104,7 @@ signed in is signed out.
 
 | | Limit | Use |
 |---|---|---|
-| Upstash commands | 500,000 a month | 12 a visit, about 60 more for a full assessment; reading Home costs at most about 90,000 a month |
+| Upstash commands | 500,000 a month | about 11 a visit, about 50 more for a full assessment; reading Home costs at most about 90,000 a month |
 | Upstash storage | about 250 MB | a few kilobytes a day |
 | Vercel function calls | 1,000,000 a month | 1 a visit, up to 5 an assessment, and the minute's refresh of open pages |
 

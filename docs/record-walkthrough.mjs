@@ -26,6 +26,7 @@ import { createRequire } from 'node:module'
 // and it keeps the import working if the package is later added to the repo instead.
 const { chromium } = createRequire(import.meta.url)('playwright')
 import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { answer } from './form-helper.mjs'
 
 const OUT = process.argv[2] || '/tmp/wv-record'
 const DIR = `${OUT}/frames`
@@ -301,11 +302,9 @@ await p.locator('#tabGrading').click(); await beat(1500)
 await cap(12, 'Wagner and Texas are computed, not predicted',
   'Pure functions of the examination answers, from the published definitions · depth separates ' +
   'Texas 1/2/3 and ischaemia sets stage C or D, and no photograph shows either')
-await show('#askFind', 6000)
-const qs = p.locator('#askFind .askrow select')
-for (const [i, v] of [[0, 'yes'], [1, 'tendon'], [2, 'pos'], [5, 'yes']]) {
-  if (await qs.nth(i).count()) { await qs.nth(i).selectOption(v).catch(() => {}); await beat(1500) }
-}
+await show('#gForm', 6000)
+for (const [id, v] of [['depth', 'tendon'], ['ptb', 'pos'], ['infection', 'yes']]) { await answer(p, id, v); await beat(1500) }
+if (!(await p.evaluate('gRoom.matches'))) await p.evaluate(`formGo('result')`)
 await show('#gradeCard', 6500)
 await cap(13, 'The antibiotic is entered by the study team, not written into the app',
   'Malaysian National Antimicrobial Guideline 2024 · displayed with source, edition and who entered it · ' +

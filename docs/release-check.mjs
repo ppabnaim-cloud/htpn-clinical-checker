@@ -54,6 +54,7 @@ import { createRequire } from 'node:module'
 // resolution does not look there. createRequire uses CommonJS resolution, which does.
 const { chromium } = createRequire(import.meta.url)('playwright')
 import { readFileSync } from 'node:fs'
+import { answer, show } from './form-helper.mjs'
 
 const args = process.argv.slice(2)
 const BASE = (args.find(a => a.startsWith('http')) || 'http://127.0.0.1:8777').replace(/\/$/, '')
@@ -847,26 +848,17 @@ const main = async () => {
   // ── grading sub-tabs ────────────────────────────────────────────────────────────────────
   await page.click('#tabGrading')
   await page.waitForTimeout(800)
-  const tabs = await page.evaluate(
-    `[...document.querySelectorAll('#gradeTabBar button')].map(b => [b.dataset.g, b.innerText.replace(/\\s+/g,' ').trim()])`)
-  log(`  grading sub-tabs: ${tabs.map(t => t[1]).join(' | ') || '(none)'}`)
-  check('two grading sub-tabs render', tabs.length === 2, tabs.map(t => t[1]).join(' | '))
-  for (const [key, label] of tabs) {
-    await page.click(`#gradeTabBar button[data-g="${key}"]`)
-    await page.waitForTimeout(500)
-    const n = await page.evaluate(`document.querySelectorAll('#askFind select').length`)
-    await capture(`grading · ${key}`)
-    const want = { wagner: 5, texas: 4 }[key]
-    if (want) check(`${key} tab asks ${want} questions`, n === want, `asked ${n}`)
-    check(`the ${key} result comes straight after its last question`, await page.evaluate(`(() => {
-      const r = id => document.getElementById(id).getBoundingClientRect(), gap = r('ruleLab').top - r('askFind').bottom
-      return r('ruleOut').height > 40 && gap >= 0 && gap < 40 && !/above/.test(document.getElementById('askLead').textContent) })()`))
-  }
+  /* One form for Wagner and Texas since v12.2. docs/form-check.mjs tests it in full. */
+  await page.evaluate(`formGo('check')`); await page.waitForTimeout(400); await capture('grading · questions')
+  const qs = await page.evaluate(`gRoom.matches ? [...document.querySelectorAll('#gForm [data-f]')].map(x => x.dataset.f) : [...document.querySelectorAll('#gForm .grow2')].map(x => x.dataset.go)`)
+  check('the Grading form asks its ten questions', qs.join() === 'site,depth,ptb,abscess,gangrene,infection,erythema,systemic,ischaemia,allergy', qs.join())
+  await page.evaluate(`formGo('result')`); await page.waitForTimeout(300); await capture('grading · result')
+  check('and both grades follow it, unsettled before any answer', await page.evaluate(`document.getElementById('resCard').offsetHeight > 60 && document.querySelectorAll('#gradeOut .rule').length === 2 && (document.getElementById('gradeOut').innerText.match(/Not settled/g) || []).length === 2`))
 
   /* The antibiotic has its own tab since v11.94. docs/antibiotic-tab-check.mjs tests it in full. */
   await page.click('#tabAbx'); await page.waitForTimeout(400); await capture('antibiotic tab')
   check('the Antibiotic tab asks its eight questions, and gives no result before them',
-        await page.evaluate(`document.querySelectorAll('#abxAsk select').length`) === 8 && /No result yet/.test(await page.innerText('#abxBox')))
+        await page.evaluate(`document.querySelectorAll('#abxAsk [data-f]').length`) === 8 && /No result yet/.test(await page.innerText('#abxBox')))
 
   /* The model card, in the state a reader actually meets it. Nothing in this scan had ever
      opened it: the label rule was only ever captured from the provenance table on Findings,
@@ -2309,7 +2301,7 @@ const main = async () => {
   }
   const J = x => pgU.evaluate(x), txt = id => pgU.innerText('#' + id)
   const press = (act, v) => J(`document.querySelector('#tab-grading [data-c="${act}"]${v ? `[data-v="${v}"]` : ''}')?.click()`)   // a missing button fails the next check by name
-  const pick = (id, v) => pgU.selectOption(`#askFind select[data-f="${id}"]`, v)
+  const pick = (id, v) => answer(pgU, id, v), shown = async () => { await show(pgU); return pgU.innerText('#gradeOut') }
   const stored = () => J(`JSON.parse(localStorage.getItem('wv_cases_v1') || '[]')`)
   const loadU = (file, name) => J(`(async () => { const i = new Image(); i.src = 'samples/${file}'; await i.decode(); await useImage(i, '${name}') })()`)
   const goG = () => pgU.click('#tabGrading')
@@ -2323,12 +2315,12 @@ const main = async () => {
   check('and does not ask about a case nobody started',
         !(await pgU.isVisible('#caseBar')) && !(await pgU.isVisible('#casePanel')) && !(await pgU.isVisible('#caseEnd')))
   await press('nophoto')
-  await pick('ulcer', 'yes'); await pick('depth', 'tendon'); await pick('gangrene', 'none')
+  await pick('depth', 'tendon'); await pick('gangrene', 'none')
   check('the questions can be answered, and a grade reached, with no photograph',
-        /Wagner 2/.test(await txt('ruleOut')) || /Wagner/.test(await txt('ruleOut')) && /outstanding|answer/.test(await txt('gradeBody')))
+        /so far fit Wagner 2/.test(await shown()))
   check('Findings stays empty when there is no photograph', !(await pgU.isVisible('#decide')) && await J(`document.getElementById('decide').classList.contains('hidden')`))
   check('the referral note says no photograph was taken', /Size: not measured \(no photograph taken\)/.test(await pgU.inputValue('#refText')))
-  await pgU.selectOption('#caseBar [data-cs="side"]', 'Left'); await pgU.selectOption('#caseBar [data-cs="site"]', 'Heel')
+  await pick('site', 'Left|Heel')
   await J(`document.getElementById('refHx').value = 'TYPED-HISTORY'; document.getElementById('refHx').oninput()`)
   const code = await J(`kase.code`)
   check('the case is named by code, foot and site', new RegExp(code + '.*left heel').test(await txt('caseBar')))
@@ -2343,7 +2335,7 @@ const main = async () => {
   await openU()
   check('after a reload the app opens on the unfinished case', await pgU.isVisible('#casePanel') && /Your work is still here/.test(await txt('casePanel')))
   const ask = await txt('tab-grading')
-  check('it names the case, and says what was not kept', ask.includes(code) && /left heel/.test(ask) && /3 of 9 answers/.test(ask) && /photo.*Findings.*referral note were not kept/.test(ask))
+  check('it names the case, and says what was not kept', ask.includes(code) && /left heel/.test(ask) && /2 of 8 answers/.test(ask) && /photo.*Findings.*referral note were not kept/.test(ask))
   check('no answer is shown or used until the patient is confirmed',
         !/tendon|Ulcer present/i.test(ask) && await J(`Object.keys(answers.dfu).length === 0`) && !(await pgU.isVisible('#gradeCard')) && await noNoteU())
   await press('open', code)
@@ -2382,7 +2374,7 @@ const main = async () => {
   check('a new patient clears the last case and takes a new code', !(await stored()).some(c => c.code === other) && await J(`kase.code !== '${other}'`))
 
   /* A photograph open when the wrong patient is found. */
-  await pick('ulcer', 'yes'); await press('wrong'); await press('wrongyes')
+  await pick('abscess', 'no'); await press('wrong'); await press('wrongyes')
   check('the open photograph is one of the things to check', /photo now open/i.test(await txt('casePanel')))
   await press('photono')
   check('removing it takes it off every screen', await J(`!currentImg && !lastPred && document.getElementById('analyse').classList.contains('hidden') && document.getElementById('decide').classList.contains('hidden')
@@ -2401,11 +2393,11 @@ const main = async () => {
         !(await pgU.isVisible('#casePanel')) && await J(`localStorage.getItem('wv_cases_v1') === null`))
   await J(`localStorage.setItem('wv_cases_v1', JSON.stringify([{ code:'A3C4', started:Date.now(), touched: Date.now(), a:{ ulcer:'maybe', depth:'bone', site:'<img src=x>' }, g:{ allergy:'zzz' }, check:[{ k:'a', id:'nope', v:'x' }] }, 5, { code:'<b>' }]))`)
   await openU('dfu', false)
-  check('an answer the questions no longer offer is dropped, not shown', /1 of 9 answers/.test(await txt('casePanel')) && !(await txt('casePanel')).includes('<img'))
+  check('an answer the questions no longer offer is dropped, not shown', /1 of 8 answers/.test(await txt('casePanel')) && !(await txt('casePanel')).includes('<img'))
   await press('open', 'A3C4')
   check('and never reaches the grade', await J(`JSON.stringify([answers.dfu, abxGates])`) === '[{"depth":"bone"},{}]')
   await J(`Storage.prototype.setItem = () => { throw new Error('blocked') }`)
-  await pick('ulcer', 'yes')
+  await pick('abscess', 'no')
   check('when the browser will not store, the app says so', /Not saved/.test(await txt('caseBar')) && /not saved/.test(await txt('caseEnd')))
 
   /* No internet. */
@@ -2420,7 +2412,7 @@ const main = async () => {
   await pick('ptb', 'neg')
   check('an answer given offline is kept', (await stored())[0].a.ptb === 'neg')
   check('nothing runs off the side of a phone', await J(`document.documentElement.scrollWidth <= innerWidth`))
-  const small = await J(`[...document.querySelectorAll('#caseBar button,#caseBar select,#casePanel button,#caseEnd button,#emptyMsg button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).length`)
+  const small = await J(`[...document.querySelectorAll('#caseBar button,#gForm button,#casePanel button,#caseEnd button,#emptyMsg button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).length`)
   check('every new button is big enough for a gloved finger', small === 0, String(small))
   await ctxU.setOffline(false); await pgU.waitForTimeout(150)
   check('and the mark goes when the internet is back', !(await pgU.isVisible('#offPill')))
@@ -2499,7 +2491,7 @@ const main = async () => {
   await J(`(s => { if (s){ s.value = 'y'; s.onchange() } })(document.querySelector('#pubResult select[data-s="pus"]'))`)
   check('what the examiner sees can still be entered', await J(`pubSigns.pus === true`))
   await pgD.click('#tabGrading')
-  await pgD.selectOption('#askFind select[data-f="ulcer"]', 'yes'); await pgD.selectOption('#askFind select[data-f="depth"]', 'tendon')
+  await answer(pgD, 'depth', 'tendon'); await answer(pgD, 'gangrene', 'none')
   const note = await pgD.inputValue('#refText')
   check('Grading still works and says the AI is off', await shown('gradeCard') && /AI is off/.test(await txt('caseBar')))
   check('the referral note says the photograph was too dark, and quotes nothing from it', /too dark for the app to read/.test(note) && !/Wound bed:/.test(note), note.slice(0, 200))
@@ -2609,16 +2601,16 @@ const main = async () => {
 
   await setR({ ulcer: 'yes', infection: 'yes' })
   check('a grade reached before every finding is in is printed as provisional',
-        /Infection: Mild infection.*PROVISIONAL, not recorded:.*systemic signs/.test(await note()))
+        /Infection: Mild infection.*PROVISIONAL, still open:.*systemic signs/.test(await note()))
   /* Every question on the Antibiotic tab answered, and the note still short of three. */
   { const { ulcer, ...abxOnly } = clear, asks = () => pgR.evaluate(`[...document.querySelectorAll('#refAskF select')].map(x => x.dataset.ask).join()`)
     await pgR.evaluate(`abxGates = {}`); await setR({ ...abxOnly, ptb: 'nd' }); await pgR.click('#tabReferral'); await pgR.waitForTimeout(200)
     check('what the note is missing is asked just above it', await asks() === 'ulcer,allergy,egfr' && await pgR.isVisible('#ask_ulcer') && /3 answers missing/.test(await pgR.innerText('#refAskH')), await asks())
-    check('"not done" is not called "not recorded"', /Not recorded: break in the skin\. Not done or not known: probe-to-bone\./.test(await note()), (await note()).slice(0, 600))
+    check('"unable to check" is not called "not recorded"', /Not recorded: break in the skin\. Unable to check: probe-to-bone\./.test(await note()), (await note()).slice(0, 600))
     await pgR.selectOption('#ask_ulcer', 'yes'); await pgR.selectOption('#ask_allergy', 'no'); await pgR.selectOption('#ask_egfr', 'ge60'); const full = await note()
-    check('each answer there reaches the note', /Break in the skin: Ulcer present/.test(full) && /Wagner: 1/.test(full) && /Penicillin allergy: No known allergy/.test(full) && /Renal function: eGFR 60 or above/.test(full), full.slice(-900))
+    check('each answer there reaches the note', /Break in the skin: Ulcer present/.test(full) && /Wagner: 1 \(PROVISIONAL, still open: probe-to-bone\)/.test(full) && /Penicillin allergy: No known allergy/.test(full) && /Renal function: eGFR 60 or above/.test(full), full.slice(-900))
     check('and Grading has it too', await pgR.evaluate(`answers.dfu.ulcer === 'yes' && abxGates.allergy === 'no'`) && /Nothing is missing/.test(await pgR.innerText('#refAskH')))
-    await pgR.fill('#refHx', 'typed history'); check('what is typed in the boxes reaches the note', /History: typed history/.test(await note())); await pgR.fill('#refHx', '')
+    await pgR.click('#refMoreH'); await pgR.fill('#refHx', 'typed history'); check('what is typed in the boxes reaches the note', /History: typed history/.test(await note())); await pgR.fill('#refHx', '')
     const c = await pgR.evaluate(`[kase && kase.code, document.getElementById('refCaseWhat').textContent]`); check('the case code is explained', !c[0] || (c[1].includes(c[0]) && /random code/.test(c[1]) && /not the patient/.test(c[1])), c)
     await pgR.evaluate(`abxGates = {}`); await pgR.click('#tabGrading') }
   await setR({ ...clear, abscess: 'yes' })
@@ -2635,6 +2627,7 @@ const main = async () => {
   await pgR.click('#goRefer')
   check('the button on Grading opens the note, at the top', await pgR.isVisible('#referCard') && await pgR.evaluate(`scrollY`) === 0 && await pgR.evaluate(`document.querySelector('.tabs .on').id`) === 'tabReferral')
   check('the note names the case it was written from', await pgR.evaluate(`document.getElementById('refCase').textContent.includes(kase.code)`))
+  if (!(await pgR.isVisible('#refHx'))) await pgR.click('#refMoreH')
   await pgR.fill('#refHx', 'HISTORY-MARKER')
   check('what is typed reaches the note', /History: HISTORY-MARKER/.test(await note()))
   await pgR.fill('#refText', 'MY OWN WORDING')
@@ -2669,7 +2662,7 @@ const main = async () => {
         !(await pgR.isVisible('#gradeBody')))
   /* Read off every screen, because Findings and the progress strip use the same answers. */
   const leaked = await pgR.evaluate(`(() => {
-    const t = ['ruleOut', 'abxBox', 'jstrip', 'jnow', 'classBig', 'classDesc', 'decide']
+    const t = ['gradeOut', 'gForm', 'abxBox', 'jstrip', 'jnow', 'classBig', 'classDesc', 'decide']
       .map(i => (document.getElementById(i) || {}).textContent || '').join(' ')
     return { wagner5: /Wagner 5/.test(t), held: Object.keys(answers.dfu).length + Object.keys(abxGates).length } })()`)
   check("the previous patient's grade is on no other screen either", !leaked.wagner5 && leaked.held === 0, JSON.stringify(leaked))

@@ -11,6 +11,7 @@ import { createServer } from 'node:http'
 import { connect } from 'node:net'
 import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import { answer, show } from './form-helper.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const ROOT = new URL('..', import.meta.url).pathname, ix = process.argv.indexOf('--shots'), SHOTS = ix > 0 ? process.argv[ix + 1] : ''
 let pass = 0; const bad = []
@@ -158,7 +159,7 @@ const errs = [], open = async (o = {}) => { const ctx = await browser.newContext
 const enter = async (p, arm = 'dfu') => { await p.goto(`${B}/dfu/?arm=${arm}`, { waitUntil: 'domcontentloaded' }); await gate(p) }
 const gate = async p => { if (await p.isVisible('#enter')) { await p.check('#ack1'); await p.check('#ack2'); await p.click('#enter') } await sent(p) }
 const sent = async p => { await p.waitForTimeout(60); await p.evaluate('cntQueue.then(() => new Promise(r => setTimeout(r, 30))).then(() => cntQueue)') }
-const pick = async (p, f, v) => { await p.selectOption(`#askFind select[data-f="${f}"]`, v); await sent(p) }
+const pick = async (p, f, v) => { if (await p.evaluate(`DISEASE === 'pi'`)) await p.selectOption(`#askFind select[data-f="${f}"]`, v); else await answer(p, f, v); await sent(p) }
 const press = async (p, a) => { await p.evaluate(`document.querySelector('#tab-grading [data-c="${a}"], #darkNote [data-c="${a}"]')?.click()`); await sent(p) }
 const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeType: 'image/jpeg', buffer: await readFile(ROOT + 'dfu/samples/large_ankle_ulcer.jpg') }); await p.waitForFunction(`currentName === '${name}' || currentName === 'camera capture'`); await sent(p) }
 { await wipe(); const p = await open(); await enter(p); let d = await D()
@@ -175,7 +176,7 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
   await p.click('#tabFindings'); await p.click('[data-name="Sample B"]'); await p.waitForFunction(`currentName === 'Sample B'`); await p.click('#tabGrading'); await pick(p, 'gangrene', 'local'); await p.evaluate(`document.getElementById('refCopy').click()`); await sent(p)
   ck('a demonstration picture is never an assessment', !(await D()).started, await D())
   ck('but reading one, answering and copying the note are use of those tabs', await use() === '1,1,0,1,0,0', await use()); { const d = await D(); ck('and it is marked as a demo', d['use.find_demo'] === 1 && !d['use.find_own'], d) }
-  await p.click('#tabAbx'); await p.selectOption('#abxAsk select', { index: 1 }); await p.click('#tabReferral'); await sent(p); await p.click('#tabFindings'); await p.click('#tabReferral'); await sent(p); ck('opening the note is use of Referral, once, and Antibiotic adds nothing', await use() === '1,1,1,1,0,0', await use())
+  await p.click('#tabAbx'); await p.click('#abxAsk [data-q]'); await p.click('#tabReferral'); await sent(p); await p.click('#tabFindings'); await p.click('#tabReferral'); await sent(p); ck('opening the note is use of Referral, once, and Antibiotic adds nothing', await use() === '1,1,1,1,0,0', await use())
   await p.click('#tabHealing'); ck('no PDF button before there is a result', !(await p.isVisible('#healPrint')))
   const sheet = await p.evaluate(() => { const s = (d, a) => ({ image: '', photo_date: d, captured: d, found: true, px_per_cm: 40, area_source: 'model', size_px: 900, diam_px: 40, area_cm2: a, diam_cm: 4, area_state: 'measured', tissue: { gran: .5, slough: .4, necro: .1 }, arm: 'dfu' })
     saveHealSlots({ a: s('2026-12-01', 10), b: s('2026-12-29', 4) }); renderHealing(); window.print = () => { window.said = document.getElementById('refSheet').textContent }; const on = document.getElementById('healPrint').offsetWidth > 0; document.getElementById('healPrint').click(); dispatchEvent(new Event('afterprint')); return [on, window.said] }); await sent(p)
@@ -184,13 +185,13 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
   await p.evaluate(`saveHealSlots({}); renderHealing()`)
   await p.evaluate(`document.getElementById('refNew').click(); caseFinish()`); await p.click('#tabGrading')
   /* Questions only, then a reload, then finish. */
-  await press(p, 'nophoto'); await pick(p, 'ulcer', 'yes'); d = await D(); ck('answering a Grading question starts one', d.started === 1 && d.s3 === 1, d)
+  await press(p, 'nophoto'); await pick(p, 'site', 'Left|Heel'); ck('saying which foot is not an answer yet', !(await D()).started); await pick(p, 'abscess', 'no'); d = await D(); ck('answering a Grading question starts one', d.started === 1 && d.s3 === 1, d)
   await pick(p, 'gangrene', 'local'); ck('a grade reached is the next step', (await D()).s4 === 1, await D())
   await p.reload({ waitUntil: 'domcontentloaded' }); await gate(p); await p.click('#tabGrading'); await p.evaluate(`document.querySelector('#casePanel [data-c="open"]').click()`); await pick(p, 'ptb', 'neg'); d = await D()
   ck('a case reopened after a reload is the same assessment', d.started === 1 && d.s4 === 1, d)
   await press(p, 'finishask'); await press(p, 'finish'); d = await D(); ck('finishing the case completes it', d.completed === 1 && d.started === 1, d)
   ck('and leaves nothing of it on the device', await p.evaluate(`localStorage.getItem('wv_count_open_v1')`) === null)
-  await press(p, 'nophoto'); await pick(p, 'ulcer', 'yes'); await press(p, 'finishask'); await press(p, 'finish'); d = await D()
+  await press(p, 'nophoto'); await pick(p, 'abscess', 'no'); await press(p, 'finishask'); await press(p, 'finish'); d = await D()
   ck('finishing without a grade is a start and not a completion', d.started === 2 && d.completed === 1 && d.s3 === 1, d)
   /* Photographs. */
   await p.click('#tabFindings'); await photo(p, '#fileInput', 'one.jpg'); d = await D(); ck('opening a photo of one\'s own starts one', d.started === 3 && d.s1 === 1, d); ck('and is marked as their own', d['use.find_own'] === 1, d)
@@ -215,7 +216,7 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
 { const u = process.env.KV_REST_API_URL; delete process.env.KV_REST_API_URL; count.forget(); const p = await open(); await enter(p); await p.evaluate('cntLoad()'); await p.click('#tabHome'); ck('until then the first page shows no counter', !(await p.isVisible('#cntCard'))); process.env.KV_REST_API_URL = u; await p.context().close() }
 { apiDown = true; const p = await open(), e0 = errs.length; await enter(p); await p.evaluate('cntLoad()'); await p.click('#tabHome'); const t = await p.innerText('#cntCard')
   ck('with the counter broken the first page says "not available", not nought', (t.match(/not available/g) || []).length === 7 && !/\b0\b/.test(t), t)
-  await p.click('#tabGrading'); await press(p, 'nophoto'); await pick(p, 'gangrene', 'local'); ck('and the app still works', /Wagner 4/.test(await p.innerText('#ruleOut')) && errs.length === e0)
+  await p.click('#tabGrading'); await press(p, 'nophoto'); await pick(p, 'gangrene', 'local'); ck('and the app still works', /Wagner 4/.test((await show(p), await p.innerText('#gradeOut'))) && errs.length === e0)
   apiDown = false; await p.evaluate('cntLoad()'); await p.click('#tabHome'); ck('it recovers by itself', !/not available/.test(await p.innerText('#cntCard')))
   let g = gets.length; await p.evaluate('cntLast = 0; cntTick(); cntTick()'); await p.waitForTimeout(150); const one = gets.length - g
   await p.click('#tabFindings'); await p.waitForTimeout(100); g = gets.length; await p.evaluate('cntLast = 0; cntTick()'); await p.waitForTimeout(100); ck('it is read once a minute, and only while Home is on screen', one === 1 && gets.length === g, [one, gets.length - g]); await p.context().close() }

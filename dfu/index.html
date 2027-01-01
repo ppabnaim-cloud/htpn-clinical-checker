@@ -27,7 +27,7 @@ code{font-family:var(--mono);font-size:.9em}
 
 /* ── referral note ── */
 .refgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-@media (max-width:430px){.refgrid{grid-template-columns:1fr}}
+@media (max-width:430px){.refgrid{grid-template-columns:1fr}#refBody>.refgrid{grid-template-columns:1fr 1fr}}
 .refgrid input,.refgrid select{height:44px;box-sizing:border-box}      /* Safari drew the lists shorter than the boxes beside them */
 .refurg{border-left:4px solid var(--amber);background:var(--cloud);border-radius:0 10px 10px 0;padding:10px 13px;font-size:13px;line-height:1.5}
 .refurg.crit{border-left-color:var(--rose)}
@@ -46,6 +46,40 @@ code{font-family:var(--mono);font-size:.9em}
 .refgate .row{display:flex;flex-wrap:wrap;gap:12px}
 .refheal{display:flex;gap:9px;align-items:flex-start;font-size:13px;margin:10px 0}
 .refheal.hidden{display:none}
+/* The foot form (v12.2): one question at a time on a phone, all of them on one page where there is room. */
+.gopts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gopt{border:2px solid #b9c8d8;background:#fff;color:var(--navy);border-radius:12px;min-height:44px;padding:7px 14px;font-size:14.5px;font-weight:600;text-align:left;line-height:1.3;touch-action:manipulation}
+.gopt.un{border-style:dashed;border-color:#8fa3b8;color:#37506d}
+.gopt.on{background:#0B6E5F;border-color:#0B6E5F;color:#fff}.gopt.un.on{background:#37506d;border-color:#37506d;border-style:solid}
+.gopt:focus-visible,#gForm button:focus-visible{outline:3px solid #F4A623;outline-offset:2px}
+.gopts.mini{margin:0 0 7px;gap:6px}.gopts.mini .gopt{font-size:14px;padding:6px 12px}.gopts.num,.gopts.u4{display:grid!important;grid-template-columns:repeat(7,1fr)}.gopts.num .gopt,.gopts.u4 .gopt{min-width:0;text-align:center;padding:6px 2px}.gopts.u4{grid-template-columns:repeat(4,auto)}#refDurOpts{display:block;max-width:420px}#refDurOpts .num{margin-bottom:6px!important}
+.refgrid .full{grid-column:1/-1}#refMore{margin:6px 0 10px}#refMore summary{font-weight:600;font-size:14.5px;color:#0B6E5F;min-height:44px;display:flex;align-items:center;cursor:pointer}#refMore summary::before{content:'+';font-size:20px;margin-right:8px}#refMore[open] summary::before{content:'\2212'}
+.gstep{display:flex;flex-direction:column;min-height:min(600px,calc(100vh - 110px));min-height:min(600px,calc(100dvh - 110px))}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--muted);min-height:44px}.gtop b{color:var(--navy);font-size:15px}
+.glk{background:none;border:0;color:#0B6E5F;font-weight:600;font-size:14.5px;text-decoration:underline;min-height:44px;padding:0 4px}
+.gbar{height:6px;border-radius:3px;background:#d3dde8;overflow:hidden;margin-bottom:12px}.gbar i{display:block;height:100%;background:var(--teal)}
+.gstep h4{font-size:22px;line-height:1.22;color:var(--navy);outline:none}.gstep .why{font-size:13.5px;color:var(--muted);line-height:1.45;margin-top:5px}
+.gsp{flex:1;min-height:8px}.gstep .gopts.big{flex-direction:column;gap:9px}.gopts.big .gopt{min-height:60px;font-size:17px;padding:8px 18px;width:100%;border-radius:14px}.gopts.big .gopt.on::after{content:'\2713';float:right}
+.gwhy{margin-top:12px;font-weight:600;font-size:14.5px;color:var(--navy)}.gwhy em{font-style:normal;font-weight:400;color:var(--muted)}
+.gfoot{display:flex;justify-content:space-between;align-items:center;min-height:48px;margin-top:8px}.gfoot .glk{text-decoration:none;font-size:15.5px}
+.gwarn{background:#FFF4E5;border:2px solid #E9A23B;border-radius:12px;padding:11px 14px;color:#5b3300;font-size:14px;line-height:1.5;margin-top:10px}.gwarn b{color:#5b3300}.gwarn h4{color:#5b3300;font-size:19px;margin-bottom:4px}
+.grow2{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:46px;padding:7px 12px;border:0;border-bottom:1px solid var(--line);background:#fff;font-size:14.5px;text-align:left;color:#48617d}.grow2 span{white-space:nowrap}.grow2 b{text-align:right;color:var(--navy)}
+.grow2.not{background:#FFF4E5}.grow2.not b{color:#8a4b00}.grow2.un b{color:#37506d;font-style:italic}
+.gsame{margin:0 0 10px}.gwarn+.gsame{margin-top:10px}
+.askrow.grow.done .q b{color:var(--navy);font-weight:600}.askrow.grow.done .q em{display:block}.askrow.grow .q b{font-size:14.5px}.grow{position:relative}.grow .q{padding-right:84px}.grow[data-f="site"] .q{padding-right:0}.gst{position:absolute;right:0;top:0;min-height:44px;display:flex;align-items:center;color:#8a4b00;font-weight:600;font-size:13px}.gst.glk{color:#0B6E5F;font-size:13px}
+.feet{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;text-align:center;margin-top:6px}.feet>div>b{font-size:15.5px;color:var(--navy);letter-spacing:.02em}
+.feet svg{display:block;width:100%;max-width:150px;margin:2px auto 0}.feet g[data-q]{cursor:pointer;outline:none;touch-action:manipulation}.feet g[data-q] .p{fill:#fff;stroke:#5A7290;stroke-width:2;stroke-linejoin:round}.feet g[data-q].on .p{fill:#0B6E5F}
+.feet g[data-q] text{font-size:12.5px;font-weight:700;fill:#13263c;text-anchor:middle;pointer-events:none}.feet g[data-q].on text.in{fill:#fff}.feet g[data-q]:focus-visible .p{stroke:#F4A623;stroke-width:4}
+.feet .gopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.feet .gopt{text-align:center;padding:5px 4px;font-size:13.5px}.feet .gopt.w{grid-column:1/-1}
+.gpick{text-align:center;font-weight:700;font-size:16px;color:#0B6E5F;min-height:24px;margin-top:8px}.gpick.not{color:#8a4b00}
+#tab-grading.asking #gradeCard>.step,#tab-grading.asking #resCard,#tab-grading.asking #abxGo,#tab-grading.asking #referGo{display:none}
+#resCard .ruleout{margin-top:8px}.rule .sofar{font-size:13px;margin-top:6px}
+@media (min-width:1100px){
+  /* Three columns on a computer: the foot, the questions, the results. Foot side only. */
+  #tab-grading.gwide{width:min(1180px,calc(100vw - 48px));margin-left:calc(50% - min(590px,50vw - 24px));display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 18px;align-items:start}
+  #tab-grading.gwide.hidden{display:none}#tab-grading.gwide>*{grid-column:1/-1;min-width:0}#tab-grading.gwide>#gradeCard{grid-column:1}#tab-grading.gwide>#gradeSide{grid-column:2;position:sticky;top:12px}
+  .glist{display:grid;grid-template-columns:330px minmax(0,1fr);gap:0 26px;align-items:start}
+}
 .refask{border-left:4px solid var(--amber);background:#fff8ec;border-radius:0 10px 10px 0;padding:11px 13px;margin:4px 0 14px}.refask.hidden{display:none}.refask.done{border-color:var(--teal-dim);background:#eef8f5}
 .refask summary{font-weight:600;font-size:15px;cursor:pointer;min-height:26px}.refask .refgrid{margin-top:9px}
 .refheal input{margin-top:4px;flex:none}
@@ -1719,16 +1753,21 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
          alone sets it once. -->
     <div class="src-tabs gsub" id="gradeTabBar"></div>
 
+    <!-- Foot side: the whole examination in one run of buttons. Built by renderForm(). -->
+    <div id="gForm" class="only-dfu"></div>
+
     <!-- Pressure injury only. On the foot side this box lives in the Antibiotic tab: renderDecide puts it there. -->
     <div id="abxBox"></div>
     <span class="lab" id="ruleLab" style="margin-top:14px">Grading <em id="resultState"></em></span>
     <div class="ruleout" id="ruleOut"></div>
 
-    <span class="lab" style="margin-top:16px">Your examination <em id="askLead">the app cannot answer these, and will not guess</em></span>
+    <span class="lab" id="askLab" style="margin-top:16px">Your examination <em id="askLead">the app cannot answer these, and will not guess</em></span>
     <div class="findlist" id="askFind"></div>
     </div>
   </section>
 
+  <div id="gradeSide">
+  <section class="card hidden only-dfu" id="resCard"></section>
   <!-- The antibiotic has its own tab, and its severity stays here as well, for the same reason as the note below. -->
   <section class="card hidden only-dfu" id="abxGo">
     <div class="step"><span class="n">4</span><h3>Antibiotic support</h3>
@@ -1746,6 +1785,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <button class="btn btn-teal" id="goRefer" style="margin-top:12px;min-height:44px">Open the referral note</button>
   </section>
   <section class="card only-dfu hidden" id="caseEnd"></section>
+  </div>
   <section class="card" id="gradeWait">
     <div class="wmsg only-dfu" id="emptyMsg" style="margin:0"></div>
     <p class="small only-pi" style="margin:0">Take or upload a photograph under <b>Findings</b> first.
@@ -1789,22 +1829,26 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div id="refBody">
       <div class="refurg" id="refUrg"></div>
       <div class="refgrid">
-        <div class="field"><label for="refTo">Refer to</label>
-          <input id="refTo" list="refToList" autocomplete="off" placeholder="Choose or type">
+        <div class="field full"><label for="refTo">Refer to</label>
+          <div class="gopts mini" id="refToOpts"></div>
+          <input id="refTo" list="refToList" autocomplete="off" placeholder="or type another">
           <datalist id="refToList"><option value="Orthopaedic / foot surgery"></option>
             <option value="Emergency department"></option><option value="Vascular surgery"></option>
             <option value="Wound care team"></option><option value="Family Medicine Specialist"></option></datalist></div>
         <div class="field"><label for="refSite">Site</label><select id="refSite"></select></div>
         <div class="field"><label for="refSide">Side</label><select id="refSide"></select></div>
-        <div class="field"><label for="refDur">How long present</label>
-          <input id="refDur" autocomplete="off" placeholder="e.g. 3 weeks"></div>
+        <div class="field full"><label for="refDur">How long present</label>
+          <div class="gopts mini" id="refDurOpts"></div>
+          <input id="refDur" autocomplete="off" placeholder="or type, e.g. 3 weeks"></div>
       </div>
+      <details id="refMore"><summary id="refMoreH"></summary>
       <div class="field"><label for="refWhy">Reason for referral</label>
         <input id="refWhy" autocomplete="off" placeholder="What you are asking for"></div>
       <div class="field"><label for="refHx">Relevant history</label>
         <textarea id="refHx" placeholder="Diabetes duration, HbA1c, renal disease, previous ulcer or amputation"></textarea></div>
       <div class="field"><label for="refTx">Treatment so far</label>
         <textarea id="refTx" placeholder="Dressings, debridement, antibiotic and date started, offloading"></textarea></div>
+      </details>
       <label class="refheal hidden" id="refHealRow"><input type="checkbox" id="refHeal">
         <span id="refHealTxt"></span></label>
 
@@ -4085,6 +4129,34 @@ const ASK = {
   ]
 };
 let answers = { dfu:{}, pi:{} };
+
+/* Foot side, v12.2. A finding has four states and not three: present, not present, unable to check,
+   and not asked yet. Two questions already had a word for the third ("Not done", "Not assessed");
+   their stored values stay, so the study records and step B read exactly as before, and the other
+   questions use 'nc'. A rule never takes any of the three for "no".                               */
+const unableV = id => ({ ptb:'nd', ischaemia:'unk' })[id] || 'nc', isUnable = v => v === 'nc' || v === 'nd' || v === 'unk';
+const known = a => Object.fromEntries(Object.entries(a).filter(([, v]) => !isUnable(v)));
+const FORM_SAY = { abscess:{ no:'Not present' }, gangrene:{ none:'Not present', local:'Part of the foot', extensive:'Whole foot' }, ischaemia:{ yes:'Ischaemic', no:'Not ischaemic' } };
+/* The options of a foot question, as Grading, Antibiotic and the note show them. */
+const qOpts = f => f.id === 'ulcer' || !(f.req || []).length ? f.opts
+  : f.opts.filter(([v]) => !isUnable(v)).map(([v, l]) => [v, (FORM_SAY[f.id] || {})[v] || l]).concat([[unableV(f.id), 'Unable to check']]);
+/* Why it could not be checked. Words for the next team; no rule reads them. Kept beside the answer as 'why:<id>'. */
+const WHY = { pain:'too painful', refused:'patient refused', tool:'no equipment', dress:'dressing stays on' };
+const WHY_FOR = { depth:['pain','refused','tool','dress'], ptb:['pain','refused','tool','dress'], abscess:['pain','refused','dress'], gangrene:['refused','dress'],
+  infection:['pain','refused','dress'], erythema:['pain','refused','dress'], systemic:['refused','tool'], ischaemia:['pain','refused','tool','dress'] };
+const whySay = (a, id) => isUnable(a[id]) && WHY[a['why:' + id]] ? ` (${WHY[a['why:' + id]]})` : '';
+/* The order of the foot form. 'site' is foot and place in one tap; 'depth' also asks for a break in the skin. */
+const FORM = ['site', 'depth', 'ptb', 'abscess', 'gangrene', 'infection', 'erythema', 'systemic', 'ischaemia', 'allergy'];
+const formVal = (id, a) => id === 'site' ? (a.side && a.site ? a.side + '|' + a.site : undefined) : id === 'allergy' ? abxGates.allergy
+  : id === 'depth' ? (a.ulcer === 'no' ? 'none' : a.depth) : a[id];
+/* Two answers that do not fit together. The examiner decides; the app only asks. An answer pair that
+   was confirmed is kept as 'ok:<id>', and a change to either one asks again. */
+const askClash = a => [
+  a.depth === 'superficial' && a.ptb === 'pos' && ['probe', ['depth', 'ptb'], 'A probe that reaches bone has gone deeper than a superficial wound.'],
+  a.depth === 'bone' && a.ptb === 'neg' && ['probe', ['depth', 'ptb'], 'If the probe reached bone, the probe-to-bone test is positive.'],
+  ...[['abscess', 'yes'], ['ptb', 'pos'], ['erythema', 'gt2']].map(([k, v]) => a.infection === 'no' && a[k] === v
+    && ['inf_' + k, ['infection', k], 'No antibiotic result is given while these two disagree.'])
+].filter(Boolean).map(([id, ids, why]) => ({ id, ids, why, sig: ids.map(k => a[k]).join('|') })).map(c => ({ ...c, ok: a['ok:' + c.id] === c.sig }));
 /* The Texas ischaemia axis, from the one place it is asked. Unanswered is '?' (provisional),
    never '0': absence of an answer is not absence of ischaemia. */
 const ischState = () => answers.dfu.ischaemia === 'yes' ? '1'
@@ -4142,8 +4214,9 @@ const ABX_GATE_FIELDS = [
   ['risk',    'Resistant organism risk', false, [['none','None suspected'],['mrsa','MRSA risk or known MRSA'],['pseudo','Pseudomonas suspected'],['both','Both MRSA and Pseudomonas']]]
 ];
 
+const gateOpts = f => f[0] === 'allergy' && DISEASE === 'dfu' ? f[3].concat([['nc', 'Unable to check']]) : f[3];
 function gatesHtml(){
-  return ABX_GATE_FIELDS.map(([k, lab, req, opts]) =>
+  return ABX_GATE_FIELDS.map(f => [f[0], f[1], f[2], gateOpts(f)]).map(([k, lab, req, opts]) =>
     `<div class="field"><label>${lab}${req ? ' <em class="req">required</em>' : ' <em class="opt">optional</em>'}</label>
      <select data-g="${k}">
        <option value="">${req ? '\u2014 answer to see the regimen' : '\u2014 not stated'}</option>
@@ -4169,6 +4242,9 @@ function regimenHtml(r){
   if (!row.first)
     body = `<div class="need">No regimen has been entered for this severity. The study team enters
             them under <b>Antibiotic formulary</b> in the Study team tab.</div>`;
+  else if (abxGates.allergy === 'nc')
+    body = `<div class="need"><b>Penicillin allergy could not be checked.</b> Every preferred regimen here is a
+            penicillin, so none is shown. Find out about the allergy before prescribing.</div>`;
   else if (!abxGates.allergy)
     body = `<div class="need"><b>Penicillin allergy first.</b> Every preferred regimen here is a
             penicillin, so this one answer decides whether the drug below can be given at all. The
@@ -4223,7 +4299,8 @@ function regimenHtml(r){
    severity: depth and probe-to-bone are what lift a mild infection to moderate, and ischaemia its
    urgency. With no break in the skin there is nothing to probe. */
 const abxSpec = a => ASK.dfu.filter(f => (f.req || []).includes('abx') && !(a.ulcer === 'no' && a[f.id] === undefined && (f.id === 'depth' || f.id === 'ptb')));
-const abxMissing = a => abxSpec(a).filter(f => a[f.id] === undefined);
+/* 'nc' is an answer to the question and not to the clinical point, so the result waits for it too. */
+const abxMissing = a => abxSpec(a).filter(f => a[f.id] === undefined || a[f.id] === 'nc');
 /* "Not infected" beside an abscess is a contradiction for the examiner to settle, not an "Uninfected"
    for anyone to act on. Read by the referral note too. */
 const abxClash = a => a.infection === 'no' ? [a.abscess === 'yes' && 'abscess or osteomyelitis', a.ptb === 'pos' && 'positive probe-to-bone',
@@ -4234,21 +4311,21 @@ const abxReady = a => a.systemic === 'yes' || !abxMissing(a).length && !abxClash
 /* Missing answers first, and a question stays once shown, or it would vanish under the finger that
    answered it. The ones already given are folded, so nobody is sent back to change one. */
 let abxAsked = new Set();
-const abxFresh = () => { abxAsked = new Set(); $('abxAsk').innerHTML = ''; };
+const abxFresh = () => { abxAsked = new Set(); putHtml($('abxAsk'), ''); };
 function renderAbxTab(){
   const a = answers.dfu, why = caseOff('For a pressure injury, the antibiotic is under Grading.', 'antibiotic support', ['No result yet', 'Antibiotic support is worked out from your examination. Start under Grading.']);
   ['abxCard', 'abxGo'].forEach(id => $(id).classList.toggle('hidden', !!why)); $('abxWait').classList.toggle('hidden', !why);
-  if (why){ $('abxWaitH').textContent = why[0]; $('abxWaitP').textContent = why[1]; $('abxAsk').innerHTML = ''; return; }
-  const miss = abxMissing(a), spec = abxSpec(a), at = document.activeElement && document.activeElement.id, was = $('abxAsk').querySelector('details[open]');
+  if (why){ $('abxWaitH').textContent = why[0]; $('abxWaitP').textContent = why[1]; putHtml($('abxAsk'), ''); return; }
+  const miss = abxMissing(a), spec = abxSpec(a), was = $('abxAsk').querySelector('details[open]');
   miss.forEach(f => abxAsked.add(f.id));
-  const open = spec.filter(f => abxAsked.has(f.id)), kept = spec.filter(f => !abxAsked.has(f.id)), row = f => askRowHtml(f, a, 'abxq_' + f.id);
-  $('abxAsk').innerHTML = (open.length ? `<p class="small qgroup">${kept.length && miss.length ? 'Still needed' : 'Your examination'}<span>${miss.length ? miss.length + ' left' : 'all answered'}</span></p>${open.map(row).join('')}` : '')
-    + (kept.length ? `<details class="refask done"${was ? ' open' : ''}><summary>${count(kept.length, 'answer')} already given: check or change</summary>${kept.map(row).join('')}</details>` : '');
-  if (at && at.startsWith('abxq_') && $(at)) $(at).focus();
-  const r = ruleInfection(a), say = $('abxGoSay'), clash = abxClash(a), names = miss.map(f => REFER_NAME[f.id]).join(', ');
+  const open = spec.filter(f => abxAsked.has(f.id)), kept = spec.filter(f => !abxAsked.has(f.id)), row = f => rowHtml(f.id, a, 'abxq_');
+  putHtml($('abxAsk'), (open.length ? `<p class="small qgroup">${kept.length && miss.length ? 'Still needed' : 'Your examination'}<span>${miss.length ? miss.length + ' left' : 'all answered'}</span></p>${open.map(row).join('')}` : '')
+    + (kept.length ? `<details class="refask done"${was ? ' open' : ''}><summary>${count(kept.length, 'answer')} already given: check or change</summary>${kept.map(row).join('')}</details>` : ''));
+  const r = ruleInfection(a), say = $('abxGoSay'), clash = abxClash(a), names = miss.map(f => REFER_NAME[f.id]).join(', '), blank = miss.filter(f => a[f.id] === undefined);
   say.className = 'refurg' + (abxReady(a) && r.cls === 'crit' ? ' crit' : '');
   say.innerHTML = abxReady(a) ? `<b>${r.label}</b><span>${r.urgency}.</span>`
     : clash.length ? `<b>Findings conflict</b><span>&ldquo;Not infected&rdquo; is recorded with ${clash.join(' and ')}.</span>`
+    : !blank.length ? `<b>No result</b><span>Unable to check: ${names}. The result needs ${miss.length === 1 ? 'it' : 'them'}.</span>`
     : `<b>${count(miss.length, 'answer')} still needed</b><span>${names.charAt(0).toUpperCase() + names.slice(1)}.</span>`;
 }
 
@@ -4270,7 +4347,7 @@ function renderAbx(){
       <div class="why">&ldquo;Not infected&rdquo; is recorded with ${clash.join(' and ')}. Check both answers above. No result is shown until they agree.</div></div>`
       : `<div class="abx"><h4>Antibiotics</h4>
       <div class="lbl">No result yet</div>
-      <div class="why">${miss.length === 1 ? 'Answer the last question above' : `Answer the ${miss.length} questions above`}. The result comes from your examination, never from the photograph.</div></div>`;
+      <div class="why">${!miss.some(f => a[f.id] === undefined) ? `Unable to check: ${miss.map(f => REFER_NAME[f.id]).join(', ')}. Without ${miss.length === 1 ? 'it' : 'them'} a severe infection could be missed, so no result is given. Check again when you can` : miss.length === 1 ? 'Answer the last question above' : `Answer the ${miss.length} questions above`}. The result comes from your examination, never from the photograph.</div></div>`;
     return;
   }
   el.innerHTML = `<div class="abx ${r.cls}">
@@ -4350,7 +4427,7 @@ function piAbxHtml(a){
 }
 
 function ruleInfection(a){
-  const need = [], notes = [];
+  const need = [], notes = [], said = a; a = known(a);
   const miss = k => { if (a[k] === undefined) need.push(ASK.dfu.find(f => f.id === k).q.replace(/\?$/, '')); };
   ['infection','erythema','abscess','systemic'].forEach(miss);
 
@@ -4397,6 +4474,9 @@ function ruleInfection(a){
                : 'Erythema extends more than 2 cm from the ulcer.',
       cls:'warn', need, notes };
 
+  /* Both lines follow from the two rules above: what was not checked could still raise this. */
+  if (a.infection === 'yes' && said.ptb === 'nd') notes.push('Probe-to-bone was not checked. If it is positive, this becomes a moderate infection.');
+  if (a.infection === 'yes' && said.ischaemia === 'unk') notes.push('Blood supply was not checked. If the limb is ischaemic, the urgency becomes same day.');
   if (a.infection === 'yes')
     return { label:'Mild infection (IWGDF/IDSA grade 2)', abx:'Indicated',
       route:'Oral, targeting skin flora; narrow once the culture returns',
@@ -4409,25 +4489,28 @@ function ruleInfection(a){
 
 /* Wagner, from the findings that define it. */
 function ruleWagner(a){
-  const need = [], notes = [];
+  a = known(a);
+  /* A positive probe or an abscess makes it grade 3, so a lower grade is not settled without both. */
+  const need = [], notes = [], open3 = () => need.concat([!a.abscess && 'abscess or osteomyelitis', !a.ptb && a.ulcer !== 'no' && 'probe-to-bone'].filter(Boolean));
   if (a.gangrene === 'extensive') return { label:'Wagner 5', why:'Extensive gangrene of the foot.', need , notes };
   if (a.gangrene === 'local')     return { label:'Wagner 4', why:'Localised gangrene.', need , notes };
   if (!a.gangrene) need.push('gangrene');
   if (a.abscess === 'yes' || a.ptb === 'pos')
     return { label:'Wagner 3', why: a.abscess === 'yes' ? 'Deep ulcer with abscess, purulent collection or confirmed osteomyelitis.'
                                                         : 'Probe-to-bone positive, which is the bedside finding for osteomyelitis.', need , notes };
-  if (a.ulcer === 'no') return { label:'Wagner 0', why:'No break in the skin; an at-risk foot rather than an ulcer.', need , notes };
+  if (a.ulcer === 'no') return { label:'Wagner 0', why:'No break in the skin; an at-risk foot rather than an ulcer.', need:open3() , notes };
   if (!a.ulcer) { need.push('a break in the skin'); return { label:null, why:'', need , notes }; }
   if (a.depth === 'tendon' || a.depth === 'joint' || a.depth === 'bone')
-    return { label:'Wagner 2', why:'Ulcer penetrating to tendon, capsule, joint or bone, with no abscess or osteomyelitis recorded.', need:need.concat(a.abscess?[]:['abscess or osteomyelitis']) , notes };
+    return { label:'Wagner 2', why:'Ulcer penetrating to tendon, capsule, joint or bone, with no abscess or osteomyelitis recorded.', need:open3() , notes };
   if (a.depth === 'superficial')
-    return { label:'Wagner 1', why:'Superficial ulcer, not reaching tendon, capsule or bone.', need:need.concat(a.abscess?[]:['abscess or osteomyelitis']) , notes };
+    return { label:'Wagner 1', why:'Superficial ulcer, not reaching tendon, capsule or bone.', need:open3() , notes };
   need.push('depth on probing');
   return { label:null, why:'', need , notes };
 }
 
 /* Texas: grade from depth, stage from infection and ischaemia. Both axes are required. */
 function ruleTexas(a){
+  a = known(a);
   const need = [], notes = [];
   let g = null;
   if (a.ulcer === 'no') g = '0';
@@ -4437,11 +4520,11 @@ function ruleTexas(a){
   else if (a.depth === 'bone') g = '3';
   else need.push(a.ulcer ? 'depth on probing' : 'a break in the skin');
   let st = null;
-  if (a.infection && a.ischaemia && a.ischaemia !== 'unk')
+  if (a.infection && a.ischaemia)
     st = a.infection === 'yes' ? (a.ischaemia === 'yes' ? 'D' : 'B') : (a.ischaemia === 'yes' ? 'C' : 'A');
   else {
     if (!a.infection) need.push('clinical infection');
-    if (!a.ischaemia || a.ischaemia === 'unk') need.push('perfusion');
+    if (!a.ischaemia) need.push('perfusion');
   }
   if (g === null || st === null) return { label:null, why:'', need , notes };
   const gd = { '0':'pre or post-ulcerative, fully epithelialised', '1':'superficial', '2':'penetrating to tendon or capsule', '3':'penetrating to bone or joint' }[g];
@@ -5109,15 +5192,152 @@ const askRowHtml = (f, a, id) =>
 
    The tab is remembered across sessions. A ward that grades in Wagner opens on Wagner, and
    the Texas questions it never uses are not in the way. */
-const GTABS = () => DISEASE === 'pi'
-  ? [['npiap','NPIAP stage'], ['abx','Antibiotic']]
-  : [['wagner','Wagner'], ['texas','Texas']];       // the antibiotic has a tab of its own on the foot side
+const GTABS = () => [['npiap','NPIAP stage'], ['abx','Antibiotic']];       // pressure injury only: the foot side has one form, and a tab for the antibiotic
 let gradeTab = '';
 try { gradeTab = localStorage.getItem('wv_gradetab') || ''; } catch(e){}
 const gradeTabKey = () => {
   const keys = GTABS().map(x => x[0]);
   return keys.indexOf(gradeTab) >= 0 ? gradeTab : keys[0];
 };
+
+/* ═══════════════════════════ the foot form ═══════════════════════════
+   One run of questions for Wagner, Texas, the infection severity and the note. On a phone one question
+   fills the screen and one tap answers it; with more room they are all on one page and nothing moves.
+   Nothing here decides anything: it writes the same answers the lists did, and the rules read those. */
+const gRoom = matchMedia('(min-width:700px)');
+let gAt = '', gRet = '', gFor = '', gLock = 0;      // gLock: a gloved double tap must not answer the next question too
+const formSteps = a => FORM.filter(id => !(a.ulcer === 'no' && id === 'ptb'));
+const FORM_Q = {
+  site: { q:'Where is the wound?', why:'Tap the place. Soles shown, toes up.', s:'Site' },
+  depth: { q:'How deep is the wound on probing?', why:'Separates Wagner 1 from 2, and Texas 1, 2 and 3.', s:'Depth' },
+  ptb: { s:'Probe-to-bone' }, abscess: { s:'Abscess or osteomyelitis' }, gangrene: { s:'Gangrene' }, infection: { s:'Infection' },
+  erythema: { s:'Redness around it' }, systemic: { s:'Sepsis signs' }, ischaemia: { s:'Blood supply' },
+  allergy: { q:'Penicillin allergy?', why:'No antibiotic is named until this is known. It is also printed in the referral note.', s:'Penicillin allergy' } };
+const formQ = id => ({ ...(ASK.dfu.find(f => f.id === id) || {}), ...FORM_Q[id] });
+const formOpts = id => id === 'allergy' ? gateOpts(ABX_GATE_FIELDS[0])
+  : id === 'depth' ? [['none', 'No break in the skin']].concat(qOpts(formQ(id)).map(([v, l]) => [v, v === 'nc' ? 'Skin is broken, unable to check depth' : l])) : qOpts(formQ(id));
+const formWhere = a => { const t = caseWhere(a); return t && t[0].toUpperCase() + t.slice(1); };
+const formSay = (id, a) => { const v = formVal(id, a);
+  return v === undefined ? 'Not checked' : id === 'site' ? formWhere(a) : isUnable(v) ? 'Unable to check' + whySay(a, id) : formOpts(id).find(o => o[0] === v)[1]; };
+function formSet(id, v){
+  const a = answers.dfu, put = (o, k, x) => { if (x === undefined) delete o[k]; else o[k] = x; };
+  if (id === 'site'){ const [side, site] = (v || '').split('|'); put(a, 'side', side || undefined); return put(a, 'site', site); }
+  if (id === 'allergy') return put(abxGates, 'allergy', v);
+  if (formVal(id, a) !== v) delete a['why:' + id];
+  if (id !== 'depth') return put(a, id, v);
+  put(a, 'ulcer', v === undefined ? undefined : v === 'none' ? 'no' : 'yes'); put(a, 'depth', v === 'none' ? undefined : v);
+  if (v === 'none') ['ptb', 'why:ptb', 'why:depth'].forEach(k => delete a[k]);      // nothing to probe
+}
+const optHtml = (id, a, pre) => formOpts(id).map(([v, l]) => { const on = formVal(id, a) === v;
+  return `<button type="button" class="gopt${isUnable(v) ? ' un' : ''}${on ? ' on' : ''}" id="${pre}${id}_${v}" data-q="${id}" data-v="${v}" aria-pressed="${on}">${l}</button>`; }).join('');
+const whyHtml = (id, a, pre) => !isUnable(a[id]) || !WHY_FOR[id] ? '' : `<div class="gwhy">Why? <em>One tap. You can skip it.</em></div><div class="gopts">${WHY_FOR[id].map(k =>
+  `<button type="button" class="gopt${a['why:' + id] === k ? ' on' : ''}" id="${pre}${id}_why_${k}" data-why="${k}" data-for="${id}" aria-pressed="${a['why:' + id] === k}">${WHY[k][0].toUpperCase() + WHY[k].slice(1)}</button>`).join('')}</div>`;
+const clashSay = (c, a) => c.ids.map(id => `${formQ(id).s}: <b>${formSay(id, a)}</b>`).join('<br>');
+
+/* The sole of each foot, toes up, as the examiner sees it: the patient's right foot is on the left. */
+const FEET = [['Hallux', '<ellipse class="p" cx="110" cy="27" rx="23" ry="25"/>', 110, 31, 'Hallux', 1],
+  ['Lesser toe', '<rect x="0" y="0" width="86" height="72" fill="transparent" stroke="none"/><ellipse class="p" cx="74" cy="25" rx="11" ry="15"/><ellipse class="p" cx="51" cy="33" rx="10.5" ry="14"/><ellipse class="p" cx="31" cy="46" rx="10" ry="13"/><ellipse class="p" cx="15" cy="62" rx="9" ry="12"/>', 24, 20, 'Toes', 0],
+  ['Plantar forefoot', '<path class="p" d="M12 82 C25 60 70 46 130 58 C141 80 140 105 132 128 L22 138 C10 120 5 100 12 82Z"/>', 74, 98, 'Forefoot', 1],
+  ['Plantar midfoot', '<path class="p" d="M22 138 L132 128 C122 160 112 180 114 208 L34 212 C32 185 30 160 22 138Z"/>', 74, 174, 'Midfoot', 1],
+  ['Heel', '<path class="p" d="M34 212 L114 208 C122 245 110 288 74 290 C38 288 28 248 34 212Z"/>', 74, 254, 'Heel', 1]];
+function feetHtml(a){
+  const now = formVal('site', a), at = (side, site) => `data-q="site" data-v="${side}|${site}" aria-pressed="${now === side + '|' + site}" aria-label="${side} ${site.toLowerCase()}"`;
+  return `<div class="feet">${['Right', 'Left'].map(side => { const m = side === 'Left';
+    return `<div><b>${side.toUpperCase()} foot</b><svg viewBox="0 0 150 294" role="group" aria-label="${side} sole">${FEET.map(([site, shape, x, y, l, inside]) =>
+      `<g role="button" tabindex="0" id="gs_${side}_${site.replace(/ /g, '')}" class="${now === side + '|' + site ? 'on' : ''}" ${at(side, site)}><g${m ? ' transform="translate(150 0) scale(-1 1)"' : ''}>${shape}</g><text x="${m ? 150 - x : x}" y="${y}"${inside ? ' class="in"' : ''}>${l}</text></g>`).join('')}</svg>
+      <div class="gopts">${[['Dorsum of foot', 'Top of foot', 1], ['Medial malleolus', 'Inner ankle'], ['Lateral malleolus', 'Outer ankle'], ['Amputation stump', 'Stump'], ['Other', 'Other']].map(([site, l, w]) =>
+        `<button type="button" class="gopt${w ? ' w' : ''}${now === side + '|' + site ? ' on' : ''}" id="gs_${side}_${site.replace(/ /g, '')}" ${at(side, site)}>${l}</button>`).join('')}</div></div>`; }).join('')}</div>
+    <div class="gpick${now ? '' : ' not'}">${now ? '&#10003; ' + formWhere(a) : 'Not recorded'}</div>`;
+}
+
+/* One question among others: on a computer, and on the Antibiotic tab. */
+function rowHtml(id, a, pre){
+  const f = formQ(id), v = formVal(id, a), c = askClash(a).filter(c => !c.ok && c.ids.slice().sort((x, y) => FORM.indexOf(x) - FORM.indexOf(y)).pop() === id);
+  return `<div class="askrow grow${v ? ' done' : ''}" id="${pre}${id}" data-f="${id}" role="group" aria-label="${f.q}"><div class="q"><b>${f.q}</b><em>${f.why}</em></div>${v === undefined ? '<span class="gst">Not checked</span>' : `<button type="button" class="glk gst" id="${pre}${id}_clr" data-clr="${id}" aria-label="Clear this answer">Clear</button>`}
+    <div class="gopts">${optHtml(id, a, pre)}</div>${whyHtml(id, a, pre)}
+    ${c.map(c => `<div class="gwarn"><b>Please check these two answers.</b><br>${clashSay(c, a)}<br>${c.why}<div class="gopts"><button type="button" class="gopt" id="${pre}${c.id}_ok" data-ok="${c.id}">Both are right</button></div></div>`).join('')}</div>`;
+}
+/* Redrawn only when something changed, so a photograph that finishes being read cannot take a button
+   away between the finger going down and coming up. The keyboard stays where it was. */
+function putHtml(host, html){
+  if (host._html === html) return;
+  const at = host.contains(document.activeElement) && document.activeElement.id; host._html = html; host.innerHTML = html;
+  if (at && $(at)) $(at).focus({ preventScroll: true });
+}
+const sameDay = a => { const u = referUrgency(a), r = ruleInfection(a); return u.level !== 'same' ? '' : `<div class="refurg crit gsame"><b>${u.label}</b><span>${u.why}</span>${r.cls === 'crit' ? `<span>${r.label}. ${r.urgency}.</span>` : ''}</div>`; };
+const openClash = a => askClash(a).filter(c => !c.ok);
+
+function renderForm(){
+  const a = answers.dfu, steps = formSteps(a), code = kase ? kase.code : '', phone = !gRoom.matches, tab = $('tab-grading');
+  if (code !== gFor){ if (gFor) gAt = gRet = ''; gFor = code; }                       // another case starts at its own first question
+  tab.classList.toggle('gwide', !phone);
+  if (!phone){
+    tab.classList.remove('asking');
+    return putHtml($('gForm'), `<div class="glist"><div class="askrow grow" data-f="site"><div class="q"><b>${FORM_Q.site.q}</b><em>${FORM_Q.site.why}</em></div>${feetHtml(a)}</div><div>${steps.slice(1).map(id => rowHtml(id, a, 'gq_')).join('')}</div></div>`);
+  }
+  const clash = gAt.startsWith('clash:') && openClash(a).find(c => 'clash:' + c.id === gAt);
+  const at = clash ? gAt : steps.includes(gAt) || gAt === 'check' || gAt === 'result' ? gAt : steps.find(id => formVal(id, a) === undefined) || 'result';
+  tab.classList.toggle('asking', at !== 'result'); tab.dataset.at = at;
+  const where = formWhere(a) || 'Site not recorded', i = steps.indexOf(at), go = (x, l, c) => `<button type="button" class="glk${c || ''}" data-go="${x}">${l}</button>`, left = steps.filter(id => formVal(id, a) === undefined).length;
+  let h;
+  if (clash) h = `<div class="gstep"><div class="gtop"><b>${where}</b></div><div class="gwarn"><h4 tabindex="-1">Please check these two answers</h4>${clashSay(clash, a)}<br>${clash.why}</div>${sameDay(a)}<div class="gsp"></div>
+    <div class="gopts big">${clash.ids.map(id => `<button type="button" class="gopt" data-go="${id}">Change ${formQ(id).s.toLowerCase()}</button>`).join('')}<button type="button" class="gopt un" data-ok="${clash.id}">Both are right, continue</button></div>
+    <p class="small" style="margin:8px 0 0">${clash.id === 'probe' ? 'If you continue, the note says that you confirmed both.' : 'If you continue, the note says that the findings conflict.'}</p></div>`;
+  else if (at === 'check') h = `<div class="gstep"><div class="gtop"><b>${where}</b>${go(steps[steps.length - 1], '&lsaquo; Back')}</div>${sameDay(a)}<h4 tabindex="-1" style="margin-bottom:8px">Check before the result</h4>
+    <div>${steps.map(id => { const v = formVal(id, a); return `<button type="button" class="grow2${v === undefined ? ' not' : isUnable(v) ? ' un' : ''}" data-go="${id}" data-ret="check"><span>${formQ(id).s}</span><b>${formSay(id, a)}</b></button>`; }).join('')}</div>
+    ${openClash(a).map(c => `<button type="button" class="gwarn" style="width:100%;text-align:left" data-go="clash:${c.id}" data-ret="check"><b>${c.ids.map(id => formQ(id).s).join(' and ')} do not fit.</b> Tap to check them.</button>`).join('')}
+    <p class="small" style="margin:8px 0">${left ? `<b style="color:#8a4b00">${left} not checked.</b> ` : ''}Tap any line to change it.</p><div class="gsp"></div><button type="button" class="btn" style="background:#0B6E5F;color:#fff;min-height:60px;width:100%;font-size:17px" data-go="result">Show the result</button></div>`;
+  else if (at === 'result') h = `<div class="gtop"><b>${where}</b>${go('check', 'Check or change answers')}</div>${left ? `<p class="small" style="margin:0"><b style="color:#8a4b00">${left} not checked:</b> ${steps.filter(id => formVal(id, a) === undefined).map(id => formQ(id).s.toLowerCase()).join(', ')}.</p>` : ''}`;
+  else { const f = formQ(at), v = formVal(at, a);
+    h = `<div class="gstep"><div class="gtop"><span>${at === 'site' ? '' : `<b>${where}</b> &middot; `}${i + 1} of ${steps.length}</span>${go('check', 'See all')}</div><div class="gbar"><i style="width:${Math.round(100 * (i + 1) / steps.length)}%"></i></div>${sameDay(a)}
+      <h4 tabindex="-1">${f.q}</h4><div class="why">${f.why}</div>${at === 'site' ? feetHtml(a) + '<div class="gsp"></div>' : `<div class="gsp"></div><div class="gopts big" role="group" aria-label="${f.q}">${optHtml(at, a, 'gq_')}</div>${whyHtml(at, a, 'gq_')}`}
+      <div class="gfoot">${i ? go(steps[i - 1], '&lsaquo; Back') : '<span></span>'}${v === undefined ? '' : `<button type="button" class="glk" data-clr="${at}">Clear</button>`}${go('next', v === undefined ? 'Skip for now &rsaquo;' : 'Next &rsaquo;')}</div></div>`; }
+  putHtml($('gForm'), h);
+}
+/* Where an answer leads: a pair that does not fit first, then back to the page it was changed from. */
+function formNext(from){
+  const a = answers.dfu, steps = formSteps(a), c = openClash(a).find(c => c.ids.includes(from) && !formClashSeen.has(c.sig));
+  if (c){ formClashSeen.add(c.sig); return 'clash:' + c.id; }
+  if (gRet){ const x = gRet; gRet = ''; return x; }
+  return FORM.slice(FORM.indexOf(from) + 1).find(id => steps.includes(id)) || 'check';
+}
+let formClashSeen = new Set();
+function formGo(to){
+  gAt = to; renderForm();
+  if (gRoom.matches) return;
+  const { top, bottom } = $('gForm').getBoundingClientRect();                        // moved only when part of the question is off the screen
+  if (top < 0 || (to !== 'result' && bottom > innerHeight)) window.scrollBy(0, top - 8);
+  const h = $('gForm').querySelector('h4'); if (h) h.focus({ preventScroll: true });   // read out next by a screen reader
+}
+const formChanged = (host, id) => { renderDecide(); renderAssessJourney(); if (lastPred) renderClass(); if (id !== 'site') host.dispatchEvent(new Event('change')); };
+function formTap(e){
+  const host = e.currentTarget, b = e.target.closest('[data-q],[data-go],[data-why],[data-ok],[data-clr]'), d = b && b.dataset, one = host.id === 'gForm' && !gRoom.matches;
+  if (!b || (one && Date.now() < gLock)) return;
+  const at = $('tab-grading').dataset.at, leave = (to, wait) => { gLock = Date.now() + wait + 280; const k = gFor; wait ? setTimeout(() => { if (k === gFor || !k) formGo(to()); }, wait) : formGo(to()); };
+  if (d.go){
+    if (d.go === 'next') return leave(() => formNext(at), 0);
+    gRet = d.ret || (d.go === 'check' || d.go === 'result' ? '' : gRet);
+    return leave(() => d.go, 0);
+  }
+  if (d.clr){ if (one) gAt = at; formSet(d.clr); return formChanged(host, d.clr); }
+  if (d.ok){ const c = askClash(answers.dfu).find(c => c.id === d.ok); if (c) answers.dfu['ok:' + c.id] = c.sig; formChanged(host, 'site'); if (one) leave(() => formNext(c.ids.slice().sort((x, y) => FORM.indexOf(x) - FORM.indexOf(y)).pop()), 0); return; }
+  if (one) gAt = at;                                // stay here while the answer is drawn
+  if (d.why){ answers.dfu['why:' + d.for] = d.why; formChanged(host, 'site'); if (one) leave(() => formNext(d.for), 170); return; }
+  formSet(d.q, d.v); formChanged(host, d.q);
+  if (one && !(isUnable(d.v) && WHY_FOR[d.q])) leave(() => formNext(d.q), 170);
+}
+['gForm', 'abxAsk'].forEach(id => { $(id).onclick = formTap;
+  $(id).addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g[data-q]')){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } }); });
+gRoom.addEventListener('change', () => { if (DISEASE === 'dfu' && (currentImg || noPhoto)) renderDecide(); });
+
+/* Wagner and Texas, side by side with what is still open. A grade with an open finding is not printed
+   as the grade: "Not done" for the probe used to leave a firm Wagner 1. */
+function gradeHtml(a){
+  const state = n => { const id = Object.keys(REFER_NAME).find(k => REFER_NAME[k] === n.replace(/^a /, '')), k = id === 'ulcer' ? 'depth' : id; return `${formQ(k).s}: ${formVal(k, a) === undefined ? 'not checked' : 'unable to check' + whySay(a, k)}`; };
+  return [['Wagner', ruleWagner(a)], ['University of Texas', ruleTexas(a)]].map(([name, r]) => { const open = [...new Set(r.need.map(state))];
+    return `<div class="rule${r.label && !open.length ? '' : ' part'}"><div class="why" style="margin:0">${name}</div><div class="big">${open.length || !r.label ? 'Not settled' : r.label}</div>
+      ${open.length ? (r.label ? `<div class="sofar">Your answers so far fit <b>${r.label}</b>, but a higher grade is not ruled out.</div>` : '') + `<div class="need">${open.join('<br>')}</div>` : `<div class="why">${r.why}</div>`}</div>`; }).join('');
+}
 
 function renderDecide(){
   /* The grading pane is built by the same pass, so it is shown or held back here too. */
@@ -5130,11 +5350,25 @@ function renderDecide(){
   if ($('gradeWait'))  $('gradeWait').classList.toggle('hidden', open || !!hold);
   $('refGate').classList.toggle('hidden', !referStale);
   $('gradeBody').classList.toggle('hidden', referStale);
+  $('resCard').classList.toggle('hidden', DISEASE !== 'dfu' || !open || !!hold || referStale);
+  if (DISEASE !== 'dfu' || !open || hold || referStale){        // emptied as well as hidden: the last patient's answers must not stay in the page
+    $('tab-grading').classList.remove('asking', 'gwide'); putHtml($('gForm'), ''); $('resCard').innerHTML = ''; }
   if (!open || hold){ renderAbx(); renderRefer(); renderCase(); return; }
   if (has) $('autoFind').innerHTML = autoFindings().map(r =>
     `<div class="find"><div class="k">${r.k}<em>${r.why}</em></div><div class="v ${r.cls||''}">${r.v}</div><div class="src">${r.src}</div></div>`).join('');
 
   const a = answers[DISEASE];
+  const pi = DISEASE === 'pi';
+  ['askLab', 'askFind', 'gradeTabBar'].forEach(id => $(id).classList.toggle('hidden', !pi));
+  if (!pi) ['ruleLab', 'ruleOut'].forEach(id => $(id).classList.add('hidden'));      // the foot side shows its result in #resCard
+  if (!pi){
+    if (!referStale) renderForm();
+    renderHitl(ASK.dfu.filter(f => (f.req || []).length), a, [['Meggitt–Wagner', ruleWagner(a)], ['University of Texas', ruleTexas(a)]].map(([n, r]) => [n, r.need.length ? { ...r, label:null } : r]));
+    renderPublic(); renderAbx();
+    $('askFind').innerHTML = ''; $('abxBox').classList.remove('hidden'); if ($('abxBox').parentNode !== $('abxHost')) $('abxHost').append($('abxBox'));
+    $('resultState').textContent = ''; $('resCard').innerHTML = referStale ? '' : `<span class="lab">Result <em>from your examination, never from the photograph</em></span><div class="ruleout" id="gradeOut">${gradeHtml(a)}</div>`;
+    renderRefer(); renderCase(); return;
+  }
   /* Ordered by how much each answer resolves, not by clinical narrative. "Break in the skin" and
      "depth on probing" settle the Texas grade between them and cut Wagner to two values, so two
      answers already produce a classification; the rest narrow it. Site and outcome drive no rule
@@ -5143,9 +5377,7 @@ function renderDecide(){
   /* Per arm, because the chains are different. On the pressure injury arm the staging questions
      come first and systemic infection after them \u2014 a shared list put "signs of systemic
      infection" at the top of a screen whose job is to produce an NPIAP stage. */
-  const RESOLVE_ORDER = DISEASE === 'pi'
-    ? ['intact','blanch','persist','obscured','deepest','systemic']
-    : ['ulcer','depth','ptb','abscess','gangrene','infection','ischaemia','erythema','systemic'];
+  const RESOLVE_ORDER = ['intact','blanch','persist','obscured','deepest','systemic'];
   const rank = id => { const i = RESOLVE_ORDER.indexOf(id); return i < 0 ? 50 : i; };
 
   /* Only questions a rule on this screen actually reads. site and outcome are read by nothing
@@ -5225,14 +5457,9 @@ function renderDecide(){
      read by the quick view as well, and a hidden panel that stopped updating would be stale
      the moment it reappeared. */
   const isAbx = gk === 'abx';
-  /* On the foot arm every result follows the questions that decide it: after the last answer it was
-     a scroll back up. Moved only when out of place, so an open list is never disturbed. */
-  const foot = DISEASE === 'dfu', box = $('abxBox'), where = foot ? 'below' : 'above';
-  if (foot){
-    if (box.parentNode !== $('abxHost')) $('abxHost').append(box);
-    if ($('askFind').nextElementSibling !== $('ruleLab')) $('askFind').after($('ruleLab'), $('ruleOut'));
-  } else if ($('gradeTabBar').nextElementSibling !== box) $('gradeTabBar').after(box, $('ruleLab'), $('ruleOut'));
-  box.classList.toggle('hidden', !foot && !isAbx);
+  const box = $('abxBox'), where = 'above';
+  if (box.parentNode !== $('gradeBody')) $('gradeTabBar').after(box);
+  box.classList.toggle('hidden', !isAbx);
   if ($('ruleLab')) $('ruleLab').classList.toggle('hidden', isAbx);
   if ($('ruleOut')) $('ruleOut').classList.toggle('hidden', isAbx);
 
@@ -5328,11 +5555,11 @@ const REFER_NAME = { ulcer:'break in the skin', depth:'depth on probing', ptb:'p
   abscess:'abscess or osteomyelitis', infection:'clinical infection', ischaemia:'perfusion',
   gangrene:'gangrene', erythema:'extent of erythema', systemic:'systemic signs' };
 /* "Not assessed" and "Not done" are answers to the question and not to the clinical point. */
-const referKnown = (a, id) => a[id] !== undefined && a[id] !== 'unk' && a[id] !== 'nd';
+const referKnown = (a, id) => a[id] !== undefined && !isUnable(a[id]);
 
 /* "Not done" is on the record, so it is not called "not recorded" two lines above where it is printed. */
 const referOpen = (a, open) => { const blank = open.filter(n => a[Object.keys(REFER_NAME).find(k => REFER_NAME[k] === n)] === undefined), rest = open.filter(n => !blank.includes(n));
-  return [blank.length && `Not recorded: ${blank.join(', ')}.`, rest.length && `Not done or not known: ${rest.join(', ')}.`].filter(Boolean).join(' '); };
+  return [blank.length && `Not recorded: ${blank.join(', ')}.`, rest.length && `Unable to check: ${rest.join(', ')}.`].filter(Boolean).join(' '); };
 
 /* What the note would print as NOT RECORDED, asked where it is missed. Each scale's tab asks only its
    own questions, so "all answered" there can still leave the note short: a break in the skin is not
@@ -5347,7 +5574,7 @@ function renderRefAsk(a){
   box.classList.toggle('hidden', !list.length); box.classList.toggle('done', !none.length);
   if (first) box.open = list.length <= 4;                // a long list stays folded, so the note is not pushed away
   $('refAskH').textContent = none.length ? `${count(none.length, 'answer')} missing from the note. Answer here:` : 'Nothing is missing from the note now';
-  $('refAskF').innerHTML = list.map(id => { const g = ABX_GATE_FIELDS.find(f => f[0] === id), q = ASK.dfu.find(f => f.id === id), opts = g ? g[3] : q.opts;
+  $('refAskF').innerHTML = list.map(id => { const g = ABX_GATE_FIELDS.find(f => f[0] === id), q = ASK.dfu.find(f => f.id === id), opts = g ? gateOpts(g) : qOpts(q);
     return `<div class="field"><label for="ask_${id}">${g ? g[1] : q.q}</label><select id="ask_${id}" data-ask="${id}"><option value="">\u2014 not recorded</option>${opts.map(([v, l]) => `<option value="${v}"${val(id) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`; }).join('');
   if (at && at.startsWith('ask_') && $(at)) $(at).focus();
 }
@@ -5401,10 +5628,10 @@ function referHealing(){
 function referText(){
   const a = answers.dfu, u = referUrgency(a), L = [];
   const ans = id => {
-    const f = ASK.dfu.find(x => x.id === id), o = f.opts.find(([v]) => v === a[id]);
-    return o ? o[1] : 'NOT RECORDED';
+    const f = ASK.dfu.find(x => x.id === id), o = qOpts(f).find(([v]) => v === a[id]);
+    return o ? o[1] + whySay(a, id) : a.ulcer === 'no' && (id === 'depth' || id === 'ptb') ? 'Not applicable, no break in the skin' : 'NOT RECORDED';
   };
-  const gate = k => { const o = ABX_GATE_FIELDS.find(f => f[0] === k)[3].find(([v]) => v === abxGates[k]); return o ? o[1] : 'NOT RECORDED'; };
+  const gate = k => { const o = gateOpts(ABX_GATE_FIELDS.find(f => f[0] === k)).find(([v]) => v === abxGates[k]); return o ? o[1] : 'NOT RECORDED'; };
   const said = k => (referIn[k] || '').trim() || 'NOT RECORDED';
   /* A rule may return a grade before every finding it reads is in. On screen that updates as
      the answers arrive; on paper it is final, so it has to say it is provisional. */
@@ -5412,7 +5639,7 @@ function referText(){
     /* ruleInfection names what it needs by the question's own wording; a letter wants the noun. */
     const noun = x => { const f = ASK.dfu.find(q => q.q.replace(/\?$/, '') === x); return f ? REFER_NAME[f.id] : x; };
     const n = [...new Set(r.need)].filter(Boolean).map(noun).join(', ');
-    return r.label ? r.label + (n ? ` (PROVISIONAL, not recorded: ${n})` : '') : `not determined (needs ${n})`;
+    return r.label ? r.label + (n ? ` (PROVISIONAL, still open: ${n})` : '') : `not determined (needs ${n})`;
   };
   const clash = abxClash(a);
   const inf = clash.length ? `CONFLICTING FINDINGS, please check: "not infected" recorded with ${clash.join(' and ')}`
@@ -5441,6 +5668,7 @@ function referText(){
     'Abscess, purulent collection or osteomyelitis: ' + ans('abscess'),
     'Clinical infection: ' + ans('infection'), 'Erythema or cellulitis: ' + ans('erythema'),
     'Systemic signs of sepsis: ' + ans('systemic'), 'Perfusion: ' + ans('ischaemia'), 'Gangrene: ' + ans('gangrene'),
+    ...askClash(a).filter(c => c.id === 'probe').map(c => `${c.ok ? 'Confirmed by the examiner' : 'PLEASE CHECK'}: depth "${ans('depth')}" with probe-to-bone "${ans('ptb')}"`),
     '', 'CLASSIFICATION (from the findings above)',
     'Wagner: ' + settled(ruleWagner(a)).replace(/^Wagner /, ''),
     'University of Texas: ' + settled(ruleTexas(a)).replace(/^Texas /, ''),
@@ -5457,6 +5685,22 @@ function referText(){
 const caseOff = (pi, held, none) => DISEASE !== 'dfu' ? ['For the diabetic foot only', pi]
   : referStale || caseHold() ? ['Grading has a question first', 'It needs to know whose findings these are. Answer it there, and ' + held + ' will be ready here.']
   : currentImg || noPhoto ? null : none;
+/* Buttons for the two boxes everyone fills, so that the note needs no typing. They write in the box. */
+const REF_TO = ['Orthopaedic / foot surgery', 'Emergency department', 'Vascular surgery', 'Wound care team', 'Family Medicine Specialist'], DUR_U = ['day', 'week', 'month'];
+let durN = '', durU = '';
+function renderRefOpts(){
+  const m = /^([1-6]|7\+) (day|week|month)s?$/.exec(referIn.dur || ''); if (m) [, durN, durU] = m; else if (referIn.dur) durN = durU = '';
+  const b = (k, v, l, on) => `<button type="button" class="gopt${on ? ' on' : ''}" id="ro_${k}_${v.replace(/\W/g, '')}" data-k="${k}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
+  putHtml($('refToOpts'), REF_TO.map(x => b('to', x, x.replace(' / foot surgery', '').replace(' department', '').replace(' surgery', '').replace(' care team', ' team').replace(' Specialist', ''), referIn.to === x)).join(''));
+  putHtml($('refDurOpts'), '<div class="gopts mini num" style="margin:0">' + ['1', '2', '3', '4', '5', '6', '7+'].map(n => b('n', n, n, durN === n)).join('') + '</div><div class="gopts mini u4" style="margin:0">' + DUR_U.map(u => b('u', u, u[0].toUpperCase() + u.slice(1) + 's', durU === u)).join('') + b('u', 'Not known', 'Not known', referIn.dur === 'Not known') + '</div>');
+  const n = ['why', 'hx', 'tx'].filter(k => (referIn[k] || '').trim()).length;
+  $('refMoreH').textContent = `Add reason, history or treatment (typing, ${n ? n + ' of 3 filled' : 'optional'})`;
+}
+['refToOpts', 'refDurOpts'].forEach(id => { $(id).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const { k, v } = b.dataset;
+  if (k === 'to') referIn.to = referIn.to === v ? '' : v;
+  else { if (k === 'n'){ durN = v; if (referIn.dur === 'Not known') referIn.dur = ''; } else if (v === 'Not known'){ durN = durU = ''; referIn.dur = referIn.dur === v ? '' : v; } else durU = v;
+    if (durN && durU) referIn.dur = `${durN} ${durU}${durN === '1' ? '' : 's'}`; else if (v !== 'Not known') referIn.dur = ''; }
+  renderRefer(); }; });
 function renderRefer(){
   const card = $('referCard'); if (!card) return;
   caseSave();                                        // every answer passes through here
@@ -5473,6 +5717,7 @@ function renderRefer(){
     el.value = a[key] || '';
   });
   Object.entries(REF_FIELDS).forEach(([id, k]) => { if ($(id).value !== (referIn[k] || '')) $(id).value = referIn[k] || ''; });
+  renderRefOpts();
   const u = referUrgency(a), el = $('refUrg');
   el.className = 'refurg' + (u.level === 'same' ? ' crit' : '');
   el.innerHTML = `<b>${u.label}</b><span>${u.why}</span>`
@@ -5490,16 +5735,13 @@ function renderRefer(){
 }
 
 function referReset(){
-  refAsked = new Set(); abxFresh(); referIn = {}; referEdited = false; referBuilt = ''; $('refHeal').checked = false;
+  refAsked = new Set(); abxFresh(); referIn = {}; durN = durU = ''; $('refMore').open = false; formClashSeen = new Set(); referEdited = false; referBuilt = ''; $('refHeal').checked = false;
 }
 Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referIn[k] = $(id).value; renderRefer(); }; });
 [['refSite', 'site'], ['refSide', 'side']].forEach(([id, k]) => { $(id).onchange = () => {
   if ($(id).value) answers.dfu[k] = $(id).value; else delete answers.dfu[k];
   renderRefer(); renderCase(); }; });
 $('refHeal').onchange = renderRefer;
-$('abxAsk').onchange = e => { const id = e.target.dataset.f, a = answers.dfu; if (!id) return;
-  if (e.target.value) a[id] = e.target.value; else delete a[id];
-  renderDecide(); renderAssessJourney(); if (lastPred) renderClass(); };
 $('goAbx').onclick = () => $('tabAbx').click();
 $('tabAbx').addEventListener('click', () => { abxFresh(); renderAbx(); });
 $('goRefer').onclick = () => $('tabReferral').click();
@@ -5550,7 +5792,9 @@ let wrongOpen = false, pickOpen = false, noPhoto = false, photoForCase = false, 
 let photoCheck = false, noteCheck = false, caseKept = true, offShow = false;
 
 const caseSpec = () => ASK.dfu.filter(f => (f.req || []).length);
-const caseN = a => caseSpec().filter(f => a[f.id] !== undefined).length;
+/* Counted as the form asks them: the break in the skin is part of the depth question. */
+const caseAsks = a => FORM.filter(id => id !== 'site' && id !== 'allergy' && !(a.ulcer === 'no' && id === 'ptb'));
+const caseN = a => caseAsks(a).filter(id => formVal(id, a) !== undefined).length;
 const CASE_DEVICE = /iPhone|Android.*Mobile/.test(navigator.userAgent) ? 'phone'
                   : /iPad|Android/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'tablet' : 'computer';
 const count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -5559,10 +5803,12 @@ const count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
    has since been renamed or removed is dropped, never shown as an answer nobody gave. */
 function caseClean(a, g){
   const oa = {}, og = {};
-  caseSpec().forEach(f => { if (a && f.opts.some(([v]) => v === a[f.id])) oa[f.id] = a[f.id]; });
+  caseSpec().forEach(f => { if (a && qOpts(f).some(([v]) => v === a[f.id])) oa[f.id] = a[f.id]; });
+  Object.keys(WHY_FOR).forEach(id => { const k = 'why:' + id; if (a && isUnable(oa[id]) && WHY[a[k]]) oa[k] = a[k]; });
+  askClash(oa).forEach(c => { if (a['ok:' + c.id] === c.sig) oa['ok:' + c.id] = c.sig; });
   if (a && SITE_DFU.includes(a.site)) oa.site = a.site;
   if (a && SIDE_DFU.includes(a.side)) oa.side = a.side;
-  ABX_GATE_FIELDS.forEach(([k,,, opts]) => { if (g && opts.some(([v]) => v === g[k])) og[k] = g[k]; });
+  ABX_GATE_FIELDS.forEach(f => { const k = f[0]; if (g && gateOpts(f).some(([v]) => v === g[k])) og[k] = g[k]; });
   return { a: oa, g: og };
 }
 const caseWrite = l => { try { if (l.length) localStorage.setItem(CASE_KEY, JSON.stringify(l)); else localStorage.removeItem(CASE_KEY);
@@ -5655,7 +5901,10 @@ function caseFinish(){
 /* What was added to this case since it was opened, which is what belongs to someone else if it
    was the wrong case to open. */
 function caseMoving(){
-  const d = (k, now, was) => Object.keys(now).filter(id => now[id] !== undefined && now[id] !== was[id]).map(id => ({ k, id, v: now[id] }));
+  /* A reason or a confirmation belongs to its answer and is not offered by itself; nor is the break in
+     the skin when its depth is offered, because one question asks both. */
+  const own = (id, now) => !/^(why|ok):/.test(id) && !(id === 'ulcer' && now.ulcer === 'yes' && now.depth !== undefined);
+  const d = (k, now, was) => Object.keys(now).filter(id => own(id, now) && now[id] !== undefined && now[id] !== was[id]).map(id => ({ k, id, v: now[id] }));
   return d('a', answers.dfu, kase.base.a).concat(d('g', abxGates, kase.base.g), kase.check);
 }
 /* The answers are lifted out and offered back one at a time. Until each is confirmed it is not
@@ -5680,9 +5929,9 @@ const caseWhen = t => {
 const caseWhere = a => [a.side, a.site].filter(Boolean).join(' ').toLowerCase();
 const caseLabel = c => `${c.code}${caseWhere(c.a) ? ', ' + caseWhere(c.a) : ''}${c.demo ? ' (demo image)' : ''}`;
 function caseSay(x){                                 // an answer in the words of its own question
-  if (x.k === 'g'){ const f = ABX_GATE_FIELDS.find(o => o[0] === x.id); return [f[1], f[3].find(([v]) => v === x.v)[1]]; }
+  if (x.k === 'g'){ const f = ABX_GATE_FIELDS.find(o => o[0] === x.id); return [f[1], gateOpts(f).find(([v]) => v === x.v)[1]]; }
   if (x.id === 'site' || x.id === 'side') return [x.id === 'site' ? 'Site' : 'Which foot', x.v];
-  const f = ASK.dfu.find(o => o.id === x.id); return [f.q, f.opts.find(([v]) => v === x.v)[1]];
+  const f = ASK.dfu.find(o => o.id === x.id); return [f.q, qOpts(f).find(([v]) => v === x.v)[1]];
 }
 const caseMsg = (title, happened, saved, next, buttons, cls) =>
   `<div class="wmsg" style="margin:0"><h4>${title}</h4><dl><dt>What happened</dt><dd>${happened}</dd>
@@ -5697,7 +5946,7 @@ function casePickHtml(){
   const clear = x => clearAsk === x.code
     ? caseBtn('clear', `Yes, clear ${x.code} for good`, 'btn-ghost danger', x.code)
     : caseBtn('clearask', `Clear ${one ? 'this case' : x.code} from this ${CASE_DEVICE}`, 'lk', x.code);
-  const n = x => x.check.length ? `${count(caseN(x.a), 'answer')} and ${x.check.length} still to check` : `${caseN(x.a)} of ${caseSpec().length} answers`;
+  const n = x => x.check.length ? `${count(caseN(x.a), 'answer')} and ${x.check.length} still to check` : `${caseN(x.a)} of ${caseAsks(x.a).length} answers`;
   const lost = 'The photo, anything marked under Findings and anything typed in the referral note were not kept, to protect the patient.';
   const stay = kase ? caseBtn('stay', `Stay in ${kase.code}`) : caseBtn('fresh', 'Different patient');
   const join = resumeAsk && currentImg ? ' The photo you just opened will join the case you choose.' : '';
@@ -5738,10 +5987,9 @@ function renderCase(){
   const others = caseOthers().length, more = others ? caseBtn('pick', count(others, 'unfinished case'), 'lk') : '';
   show('caseBar', live);
   if (live){
-    const a = answers.dfu, sel = (id, lab, list, v) => `<label>${lab}<select data-cs="${id}"><option value="">\u2014 not recorded</option>${list.map(x => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
+    const a = answers.dfu;
     $('caseBar').innerHTML = `<div class="top"><span>Case <b>${kase.code}</b> \u00b7 ${caseWhere(a) || 'started ' + caseWhen(kase.started).replace('today at ', '')}<small class="small" style="display:block">${kase.code} is a random code for this case, not a patient number.</small></span>`
       + (hold ? '' : `<span>${more ? more + ' &nbsp; ' : ''}${caseBtn('wrong', 'Wrong patient?', 'lk')}</span>`) + '</div>'
-      + (!hold && !(a.site && a.side) ? `<div class="pick">${sel('side', 'Which foot?', SIDE_DFU, a.side)}${sel('site', 'Where on the foot?', SITE_DFU, a.site)}</div>` : '')
       + (caseKept ? '' : `<p class="warn"><b>Not saved.</b> This browser does not let the app keep your answers. Finish before you close the page.</p>`)
       + (!hold && currentImg && aiOff() ? `<p class="warn" style="margin-top:6px"><b>AI is off.</b> The photo is too dark to read. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
       + (!hold && currentImg && photoPoor && !aiOff() ? `<p class="warn" style="margin-top:6px"><b>The photo is ${photoPoor.what}.</b> Check the app&rsquo;s findings by eye. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
@@ -5767,12 +6015,12 @@ const caseActs = {
   clear: v => { caseDrop(v); clearAsk = ''; toast(`Case ${v} cleared`); caseGone(); caseRedraw(); },
   wrong: () => { wrongOpen = true; clearAsk = ''; caseRedraw(); window.scrollTo({ top: 0 }); },
   wrongno: () => { wrongOpen = false; caseRedraw(); }, wrongyes: () => caseWrong(),
-  chkyes: v => { const x = kase.check.splice(+v, 1)[0]; (x.k === 'a' ? answers.dfu : abxGates)[x.id] = x.v; caseRedraw(); },
+  chkyes: v => { const x = kase.check.splice(+v, 1)[0]; (x.k === 'a' ? answers.dfu : abxGates)[x.id] = x.v; if (x.id === 'depth' && !answers.dfu.ulcer) answers.dfu.ulcer = 'yes'; caseRedraw(); },
   chkno: v => { kase.check.splice(+v, 1); caseRedraw(); },
   photoyes: () => { photoCheck = false; caseRedraw(); }, photono: () => { closePhoto(); caseRedraw(); },
   noteyes: () => { noteCheck = false; caseRedraw(); }, noteno: () => { noteCheck = false; referReset(); caseRedraw(); },
   finishask: () => { clearAsk = kase.code; renderCase(); }, keep: () => { clearAsk = ''; renderCase(); }, finish: () => { cntDone('finish'); caseFinish(); cntKeep(); },
-  nophoto: () => { noPhoto = true; caseRedraw(); window.scrollTo({ top: 0 }); },
+  nophoto: () => { noPhoto = true; caseRedraw(); window.scrollTo({ top: 0 }); if (!gRoom.matches) formGo('site'); },
   cam: () => { retake = false; camOK() ? camOpen(caseTake, () => $('caseCam').click()) : $('caseCam').click(); }, gal: () => { retake = false; $('caseFile').click(); },
   retake: () => { retake = !camOK(); camOK() ? camOpen(f => { retake = true; return caseTake(f); }, () => { retake = true; $('caseCam').click(); }) : $('caseCam').click(); },    // the same foot again, so its answers stay
   darkok: () => { darkKept = true; caseRedraw(); renderDark(); },
@@ -5781,11 +6029,6 @@ const caseActs = {
 ['offNote','caseBar','casePanel','caseEnd','emptyMsg','darkNote'].forEach(id => {
   $(id).onclick = e => { const b = e.target.closest('[data-c]'); if (b) caseActs[b.dataset.c](b.dataset.v); };
 });
-$('caseBar').onchange = e => {
-  const k = e.target.dataset.cs; if (!k) return;
-  if (e.target.value) answers.dfu[k] = e.target.value; else delete answers.dfu[k];
-  renderRefer(); renderCase();
-};
 /* These two buttons stay on Grading: the photograph is read in the background while the
    questions are answered. */
 async function caseTake(f, name = 'camera capture'){
@@ -6066,7 +6309,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v12.1';
+const BUILD = '2027-01-01 \u00b7 v12.2';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6838,10 +7081,10 @@ function renderAssessJourney(){
   const a = answers[DISEASE];
   /* Count only what this screen asks: site and outcome live in step B of the Study team tab. */
   const spec = ASK[DISEASE].filter(f => (f.req || []).length);
-  const answered = spec.filter(f => a[f.id] !== undefined).length;
+  const answered = pi ? spec.filter(f => a[f.id] !== undefined).length : caseN(a), asks = pi ? spec.length : caseAsks(a).length;
   const rules = pi ? [['NPIAP stage', ruleNpiap(a)]]
                    : [['Meggitt–Wagner', ruleWagner(a)], ['University of Texas', ruleTexas(a)]];
-  const settled = rules.filter(([, r]) => r.label);
+  const settled = rules.filter(([, r]) => r.label && (pi || !r.need.length));       // on the foot side a grade with a finding still open is not settled
   const log = loadLog();
   const waiting = awaitingCulture(log).length;
   /* Read "has this been recorded" from the log rather than a session flag. Switching between a
@@ -6877,7 +7120,7 @@ function renderAssessJourney(){
         d: !currentImg ? 'Waiting for a photograph.'
            : (settled.length === rules.length
               ? `${settled.map(([, r]) => r.label).join(' · ')}.`
-              : `Optional. ${answered} of ${spec.length} answered — the grading ${DISEASE === 'dfu' ? 'below' : 'above'} the questions fills in as you go.`) }
+              : `Optional. ${answered} of ${asks} answered — the grading ${DISEASE === 'dfu' ? 'below' : 'above'} the questions fills in as you go.`) }
     : { k: '2b', s: 'Your findings',
       done: settled.length === rules.length && answered > 0,
       d: !currentImg ? 'Waiting for a photograph.'
@@ -6885,12 +7128,12 @@ function renderAssessJourney(){
             until the findings they are defined by are answered." True, and discouraging, and now
             said better by the live result line, which names the next single answer. A progress
             note should say what the next step buys, not what is impossible without it. */
-         : `${answered} of ${spec.length} answered. `
+         : `${answered} of ${asks} answered. `
            + (settled.length === rules.length
               ? `Every definition is satisfied: ${settled.map(([, r]) => r.label).join(' · ')}.`
               : (DISEASE === 'pi'
                  ? 'The first two answers decide whether a stage can be assigned at all.'
-                 : 'The first two answers settle the Texas grade and narrow Wagner to two values.')) },
+                 : 'Anything you could not check is named beside the grade.')) },
     /* Healing is OPTIONAL and the strip has to say so, because most photographs are a single
        visit and a step nobody can complete on one image reads as a failure. It is dim and
        untouched until a first capture is made; from then on it behaves like any other step,
@@ -11053,7 +11296,7 @@ const cntVisit = cntSafe(() => cntSend({ e: 'visit', d: CASE_DEVICE === 'compute
 /* Which tabs were used, each once while the page is open. Opening a tab is not use, except the note's: it is there to be read. */
 const cntUsed = new Set();
 const cntUse = cntSafe(t => { if (cntUsed.has(t)) return; cntUsed.add(t); cntSend({ e: 'use', t }); });
-cntOn('askFind', 'change', () => cntUse('grade'));
+cntOn('askFind', 'change', () => cntUse('grade')); cntOn('gForm', 'change', () => cntUse('grade'));
 cntOn('tabReferral', 'click', () => { if (!$('referCard').classList.contains('hidden')) cntUse('refer'); });
 ['refCopy', 'refPrint'].forEach(id => cntOn(id, 'click', () => cntUse('refer_out')));
 cntOn('healPrint', 'click', () => cntUse('heal_out'));
@@ -11111,7 +11354,7 @@ const cntAnswer = cntSafe(() => {
   if (cntPractice() || referStale || !Object.keys(answers[DISEASE]).length) return;
   cntStep(3); if (cntGraded()) cntStep(4);
 });
-cntOn('askFind', 'change', cntAnswer); cntOn('abxAsk', 'change', cntAnswer);  // after the question's own handler, which has stored the answer
+cntOn('askFind', 'change', cntAnswer); cntOn('gForm', 'change', cntAnswer); cntOn('abxAsk', 'change', cntAnswer);  // after the question's own handler, which has stored the answer
 /* 5  finished: the note is copied or printed, or the case is finished, with a grade reached. */
 const cntDone = cntSafe(via => { if (!cntPractice() && !referStale && cntGraded()) cntStep(5); if (via === 'finish') cntCur = null; });
 cntOn('refCopy', 'click', () => cntDone('note'));

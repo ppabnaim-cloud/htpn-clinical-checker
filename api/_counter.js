@@ -13,6 +13,9 @@ const ASSESS_KEEP = 2 * 86400                // an open assessment is forgotten 
 const PER_MINUTE = 300                       // a flood stops being counted before it eats the free allowance
 export const DONE = 5                        // the last step
 export const STEPS = [1, 2, 3, 4, 5]
+/* What can be used: a photo read on Findings, a Grading question answered, the referral note opened, a photo added
+   on Healing, and each of the two results copied, printed or saved. Not the Antibiotic tab: it follows from Grading. */
+export const USES = ['find', 'grade', 'refer', 'refer_out', 'heal', 'heal_out']
 export const LANGS = ['en', 'ms', 'zh', 'ta', 'other']
 const VIAS = ['note', 'finish', 'study']
 const HEX32 = /^[0-9a-f]{32}$/
@@ -57,6 +60,7 @@ export function readEvent(b) {
   if (b.e === 'visit') return { e: 'visit', dev: b.d === 'phone' ? 'phone' : 'computer', lang: LANGS.includes(b.l) ? b.l : 'other' }
   if (b.e === 'step' && HEX32.test(b.a) && ['dfu', 'pi'].includes(b.s) && STEPS.includes(b.n))
     return { e: 'step', a: b.a, s: b.s, n: b.n, via: b.n === DONE && VIAS.includes(b.via) ? b.via : '' }
+  if (b.e === 'use' && USES.includes(b.t)) return { e: 'use', t: b.t }
   return null
 }
 
@@ -72,7 +76,15 @@ export async function record(ev, who, now = Date.now()) {
     if (first !== 'OK') return 'same visit'
     const d = P + 'd:' + day
     await redis([['HINCRBY', d, 'visits', 1], ['HINCRBY', d, 'dev.' + ev.dev, 1], ['HINCRBY', d, 'lang.' + ev.lang, 1],
-      ['HINCRBY', P + 'm:' + day.slice(0, 7), 'visits', 1], ['HINCRBY', P + 't', 'visits', 1], ...seen, ['DEL', P + 'sum:' + day]])
+      ['HINCRBY', P + 'm:' + day.slice(0, 7), 'visits', 1], ['HINCRBY', P + 't', 'visits', 1], ...seen, ['DEL', P + 'sum2:' + day]])
+    return 'counted'
+  }
+  /* Each is counted like a visit: once per browser in 30 minutes. */
+  if (ev.e === 'use') {
+    const f = 'use.' + ev.t, [n, , first] = await redis([...guard, ['SET', P + 'x:' + ev.t + ':' + h, 1, 'NX', 'EX', VISIT_WINDOW]])
+    if (n > PER_MINUTE) return 'busy'
+    if (first !== 'OK') return 'same visit'
+    await redis([['HINCRBY', P + 'd:' + day, f, 1], ['HINCRBY', P + 't', f, 1], ['PFADD', P + 'ux:' + ev.t, h], ['SET', P + 'since.use', day, 'NX'], ...seen, ['DEL', P + 'sum2:' + day]])
     return 'counted'
   }
   /* An assessment belongs to the day and the side it was started on, whenever it is finished.
@@ -89,22 +101,23 @@ export async function record(ev, who, now = Date.now()) {
   c.push(['HINCRBY', d, 's' + ev.n, 1])
   if (ev.n === DONE) c.push(['HINCRBY', d, 'completed', 1], ['HINCRBY', d, 'completed.' + side, 1], ['HINCRBY', d, 'via.' + (ev.via || 'finish'), 1],
     ['HINCRBY', m, 'completed', 1], ['HINCRBY', t, 'completed', 1])
-  if (made || !was || ev.n === DONE) c.push(['DEL', P + 'sum:' + day])     // a step between changes nothing on the first page
+  if (made || !was || ev.n === DONE) c.push(['DEL', P + 'sum2:' + day])     // a step between changes nothing on the first page
   await redis(c)
   return 'counted'
 }
 
-/* ── the four figures on the first page. One command a minute when nothing has changed. ── */
+/* ── the figures on the first page. One command a minute when nothing has changed. ── */
 export async function summary(now = Date.now()) {
-  const day = dayOf(now), mon = day.slice(0, 7), key = P + 'sum:' + day
+  const day = dayOf(now), mon = day.slice(0, 7), key = P + 'sum2:' + day
   const [kept] = await redis([['GET', key]])
   if (kept) return JSON.parse(kept)
   const F = ['visits', 'started', 'completed'], mdays = daysBetween(mon + '-01', day)
-  const [t, m, d, ua, um, ud, aa, am, ad, since] = await redis([['HMGET', P + 't', ...F], ['HMGET', P + 'm:' + mon, ...F], ['HMGET', P + 'd:' + day, ...F],
+  const [t, m, d, ua, um, ud, aa, am, ad, since, sinceUse, uses, ...by] = await redis([['HMGET', P + 't', ...F], ['HMGET', P + 'm:' + mon, ...F], ['HMGET', P + 'd:' + day, ...F],
     ['PFCOUNT', P + 'u:all'], ['PFCOUNT', ...mdays.map(x => P + 'u:' + x)], ['PFCOUNT', P + 'u:' + day],
-    ['PFCOUNT', P + 'a:all'], ['PFCOUNT', ...mdays.map(x => P + 'a:' + x)], ['PFCOUNT', P + 'a:' + day], ['GET', P + 'since']])
+    ['PFCOUNT', P + 'a:all'], ['PFCOUNT', ...mdays.map(x => P + 'a:' + x)], ['PFCOUNT', P + 'a:' + day], ['GET', P + 'since'],
+    ['GET', P + 'since.use'], ['HMGET', P + 't', ...USES.map(x => 'use.' + x)], ...USES.map(x => ['PFCOUNT', P + 'ux:' + x])])
   const one = (h, u, a) => ({ visits: +(h[0] || 0), unique: +u, active: +a, started: +(h[1] || 0), completed: +(h[2] || 0) })
-  const out = { since: since || null, total: one(t, ua, aa), month: one(m, um, am), today: one(d, ud, ad) }
+  const out = { since: since || null, sinceUse: sinceUse || null, uses: Object.fromEntries(USES.map((x, i) => [x, { times: +(uses[i] || 0), users: +by[i] }])), total: one(t, ua, aa), month: one(m, um, am), today: one(d, ud, ad) }
   await redis([['SET', key, JSON.stringify(out), 'EX', 600]])
   return out
 }

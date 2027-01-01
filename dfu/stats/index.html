@@ -61,6 +61,8 @@ body.in{background:transparent}body.in main{padding:0 0 10px}body.in h1{margin-t
     </div>
     <div id="chart"></div>
   </section>
+  <section><h2>Tabs used</h2><div class="bars" id="use"></div>
+    <p class="small" style="margin:12px 0 0">Once per visit, demo photos included. Counted from version 11.96, so later than visits.</p></section>
   <section><h2>Where people stop</h2><div class="bars" id="stops"></div>
     <p class="small" style="margin:12px 0 0">Each assessment is counted once, at the furthest step it reached. One still in progress is shown where it is now.</p></section>
   <div class="two" style="margin-top:14px">
@@ -90,6 +92,7 @@ const add = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0,
 const sum = (rows, k) => rows.reduce((t, r) => t + (r[k] || 0), 0);
 const rate = (c, s) => s ? Math.round(100 * c / s) + ' %' : 'none started';
 const STOPS = [['s1', 'Opened a photo, findings not shown'], ['s2', 'Saw the findings, did not start Grading'], ['s3', 'Started Grading, no grade reached'], ['s4', 'Reached a grade, did not finish'], ['s5', 'Completed']];
+const USE = [['use.find', 'Findings: a photo was read'], ['use.grade', 'Grading: a question was answered'], ['use.refer', 'Referral: the note was opened'], ['use.refer_out', 'Referral: the note was copied, printed or saved'], ['use.heal', 'Healing: a photo was added'], ['use.heal_out', 'Healing: the result was printed or saved']];
 const LANG = [['lang.en', 'English'], ['lang.ms', 'Malay'], ['lang.zh', 'Chinese'], ['lang.ta', 'Tamil'], ['lang.other', 'Other']];
 const DEV = [['dev.phone', 'Phone or tablet'], ['dev.computer', 'Computer']];
 const SIDE = [['dfu', 'Diabetic foot ulcer'], ['pi', 'Pressure injury']];
@@ -139,6 +142,7 @@ function draw() {
     [rate(co, st), `Completion rate<span class="small">${num(co)} completed of ${num(st)} started</span>`, 'wide']].map(([v, n, c]) => `<div class="${c || ''}"><b${/none/.test(v) ? ' style="font-size:18px;line-height:34px"' : ''}>${v}</b><span>${n}</span></div>`).join('');
   bars('stops', [['Opened the app, started no assessment', Math.max(0, D.range.unique - D.range.active), num(Math.max(0, D.range.unique - D.range.active)) + ' visitors']]
     .concat(STOPS.map(([k, n]) => [n, sum(ds, k), num(sum(ds, k)) + (st ? ` (${Math.round(100 * sum(ds, k) / st)} %)` : '')])));
+  bars('use', USE.map(([k, n]) => [n, sum(ds, k), num(sum(ds, k))]));
   bars('dev', DEV.map(([k, n]) => [n, sum(ds, k)])); bars('lang', LANG.map(([k, n]) => [n, sum(ds, k)])); bars('via', VIA.map(([k, n]) => [n, sum(ds, k)]));
   bars('side', SIDE.map(([k, n]) => { const s = sum(ds, 'started.' + k), c = sum(ds, 'completed.' + k); return [n, s, `${num(c)} of ${num(s)}`]; }));
   const rows = by === 'day' ? ds : monthRows();
@@ -197,9 +201,10 @@ function sheets() {
   return [['Summary', [H(['Wound Vision: use of the app']), ['From', { d: D.from }], ['To', { d: D.to }], ['Counting since', D.since ? { d: D.since } : 'not started'], ['Last update', new Date(D.at).toLocaleString('en-GB')], [],
       ['Visits', S('visits')], ['Unique visitors (estimate)', D.range.unique], ['Active users (estimate)', D.range.active], ['Assessments started', st], ['Completed assessments', co], ['Completion rate', st ? { p: co / st } : 'none started']]],
     ['Daily', [H(HEAD('day')), ...ds.map(fix)]], ['Monthly', [H(HEAD('month')), ...monthRows().map(fix)]],
-    ['Breakdown', [H(['Where assessments stop', 'Assessments']), ...STOPS.map(([k, n]) => [n, S(k)]), [], H(['Device', 'Visits']), ...DEV.map(([k, n]) => [n, S(k)]), [], H(['Browser language', 'Visits']), ...LANG.map(([k, n]) => [n, S(k)]), [],
+    ['Breakdown', [H(['Tabs used', 'Visits']), ...USE.map(([k, n]) => [n, S(k)]), [], H(['Where assessments stop', 'Assessments']), ...STOPS.map(([k, n]) => [n, S(k)]), [], H(['Device', 'Visits']), ...DEV.map(([k, n]) => [n, S(k)]), [], H(['Browser language', 'Visits']), ...LANG.map(([k, n]) => [n, S(k)]), [],
       H(['Side', 'Started', 'Completed']), ...SIDE.map(([k, n]) => [n, S('started.' + k), S('completed.' + k)]), [], H(['How completed', 'Assessments']), ...VIA.map(([k, n]) => [n, S(k)])]],
     ['What is counted', [['Visit: the app is opened. One per browser in 30 minutes.'], ['Unique visitors: different browsers, an estimate. One person may use two devices; a shared ward device counts as one. Daily figures do not add up to the monthly one.'],
+      ['Tabs used: once per visit, demonstration photos included. The Antibiotic tab is not counted, because it follows from Grading.'],
       ['Active user: a visitor who starts at least one wound assessment.'], ['Started: the user\u2019s own photo is opened on Findings, or a Grading question is answered. Demonstration pictures do not count.'],
       ['Completed: a grade is reached, and the note is copied or printed, the case is finished, or the study team saves it.'], ['A completed assessment is counted on the day it was started.'],
       ['Robots, test runs and devices marked as the owner\u2019s are left out. Days are Malaysian days.'], ['No names, IC numbers, photos, findings, IP addresses or locations are stored.']]]];

@@ -1580,7 +1580,7 @@ const main = async () => {
      so the earlier phrasing promised a button that no longer exists. */
   check('the healing screen says no image or measurement leaves the device',
         /no image or measurement\s+leaves it/i.test(healText))
-  check('the healing screen offers no save and no export',
+  check('the healing screen stores no comparison and exports no data',
         !/Save this comparison|Export healing/i.test(healText)
           && await pg5.evaluate(`!document.getElementById('healSave') && !document.getElementById('healExport')`))
   /* The context fields (dressing, poor-healing factors, HbA1c) were taken out: the screen is

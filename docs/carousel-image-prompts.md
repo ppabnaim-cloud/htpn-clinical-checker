@@ -113,6 +113,9 @@ The images are the backdrop; this is the argument they sit under. Add the words 
 | 4 | Study team | Restricted access. For appointed graders and administrators, who label images and match them with ground truth to improve the training data. |
 | 5 | Dashboard | Restricted access. For appointed graders and administrators, tracking how much of each class has been collected against its target. |
 
+The live band has a sixth card, Antibiotic, since v11.96. Its picture was not generated from a prompt and uses no
+other artwork: `docs/make-antibiotic-picture.py` draws it. It is not in the five downloadable slides.
+
 These captions are kept in step with `dfu/showcase.html`, which carries the same five lines on
 the live band, and with `docs/make-carousel-slides.py`, which burns them into the slides. When
 one changes, all three change — they drifted apart once already and the slides spent a week

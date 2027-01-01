@@ -132,6 +132,7 @@ body.camon .toast{bottom:auto;top:64px}#camLast.hidden{display:block!important;v
 #tab-usage iframe{display:block;width:100%;height:70vh;border:0;background:transparent}
 .cntgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
 @media (min-width:700px){.cntgrid{grid-template-columns:repeat(4,1fr)}}
+.cntgrid>.all{grid-column:1/-1}.cntgrid>.all b{font-size:52px}
 .cntgrid>div{border:1px solid var(--line);border-radius:12px;padding:12px 10px;min-width:0}
 .cntgrid b{display:block;font-size:40px;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
 .cntgrid b.na{font-size:17px;line-height:35px;color:var(--muted);font-weight:600}
@@ -1183,7 +1184,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
     <label><input type="checkbox" id="ack1"> I understand this is a clinical support tool with data training and validation still ongoing.</label>
     <label><input type="checkbox" id="ack2"> I will not upload a photograph showing a name, I.C. number or face, and will not put patient details in a file name.</label>
-    <p class="small" style="margin:8px 0 10px">We count visits, assessments, device type and language. No names, photos or findings.</p>
+    <p class="small" style="margin:8px 0 10px">We count visits, tabs used, assessments, device type and language. No names, photos or findings.</p>
     <button class="btn btn-primary" id="enter" disabled>Continue to the tool</button>
   </div>
 </div>
@@ -1272,8 +1273,8 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <section class="card cnt hidden" id="cntCard">
     <h3>Use of Wound Vision</h3>
     <div class="cntgrid" id="cntGrid" aria-live="off"></div>
-    <p class="small" style="margin:0 0 4px">Unique visitors is an <b>estimate</b>: one person may use two devices, and a shared ward device counts as one.</p>
-    <p class="small" style="margin:0 0 4px" id="cntSay">We count visits, assessments, device type and language. No names, photos or findings.</p>
+    <p class="small" style="margin:0 0 4px">Running totals, which only rise. Each is counted once per visit, demo photos included. A download is a note or result saved, printed or copied. Users is an <b>estimate</b>: one person may use two devices, and a shared ward device counts as one.</p>
+    <p class="small" style="margin:0 0 4px" id="cntSay">We count visits, tabs used, assessments, device type and language. No names, photos or findings.</p>
     <p class="small" style="margin:0;color:var(--muted)" id="cntAt"></p>
   </section>
 
@@ -1629,7 +1630,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            the placeholder instead. That is a cost of the rule, not a fault, and it is said here
            rather than discovered. -->
       <p class="small" style="margin:8px 0 0;color:var(--faint)">No image or file name is written to this
-        device, and no image or measurement leaves it. The photographs below are held only while this page is
+        device, and no image or measurement leaves it. Printing the result saves words only, no photograph. The photographs below are held only while this page is
         open, so a slot captured before the page was last closed shows its figures without
         its photograph.</p>
     </div>
@@ -1640,11 +1641,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     </div>
 
     <div id="healVerdict"></div>
+    <button class="btn btn-teal btn-sm hidden" id="healPrint" style="margin-top:10px;min-height:44px">Print or save as PDF</button>
 
 
-    <!-- No save and no export. This screen is for trying the measurement out, and a stored
-         comparison would be a second record of a patient with no study using it. Clear stays,
-         because starting a fresh pair is the one thing still needed. -->
+    <!-- Nothing is stored: a kept comparison would be a second record of a patient with no study using
+         it. The result can be printed since v11.96, as words only, so no photograph is saved with it. -->
     <div class="row" style="margin-top:12px">
       <!-- The "Try it" paragraph above used to send the reader to Findings to do six steps
            across two tabs before anything appeared here, and the tab itself stayed empty.
@@ -6024,7 +6025,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v11.95';
+const BUILD = '2027-01-01 \u00b7 v11.96';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7200,11 +7201,11 @@ $('occBtn') && ($('occBtn').onclick = async () => {
 /* ── data ────────────────────────────────────────────────────────────────────
    Pure data. Nothing about a card is written into the component below: the
    order here is the order on screen, and the band opens on the MIDDLE entry.
-   Order follows the app's own tab order so that a reader meets the five
+   Order follows the app's own tab order so that a reader meets the six
    screens in the sequence they appear in the app; the consequence is that
-   Healing opens the band. Move an entry to index 2 to change that.
+   Healing opens the band. Move an entry to index 3 to change that.
 
-   provenance: every photograph on this page was generated with an image model
+   provenance: every photograph on this page but the Antibiotic one was generated with an image model
    in December 2026 from prompts in docs/carousel-image-prompts.md. None is a
    clinical photograph, no real patient or staff member appears in any of them,
    so there is no consent question outstanding. Recorded here and not only in
@@ -7225,6 +7226,14 @@ const HOME_CARDS = [
     line:'Clinical decision support — Meggitt–Wagner and University of Texas classification.',
     tab:'Grading', goTo:'grading',
     provenance:'generated illustration, December 2026 — not a clinical photograph' },
+
+  { id:'antibiotic', photo:'showcase/antibiotic.webp',
+    pop:{ src:'showcase/pop-antibiotic.webp', width:'112%', bottom:'0%' },
+    theme:{ base:'#8A4B12', deep:'#4E290A' },
+    name:'Antibiotic',
+    line:'Decision support for the prescriber to check, not a prescription. It appears once the Grading questions are answered.',
+    tab:'Antibiotic', goTo:'antibiotic',
+    provenance:'original 3D picture drawn by docs/make-antibiotic-picture.py, January 2027 — not a clinical photograph' },
 
   { id:'healing',   photo:'showcase/healing.webp',
     pop:{ src:'showcase/pop-healing.webp', width:'112%', bottom:'0%' },
@@ -8056,7 +8065,7 @@ function captureHealSlot(which){
     seg_arm: segArm(), arm: DISEASE,
     app_build: BUILD, model_sha: (segMetrics && segMetrics.weights_sha256) || ''
   };
-  saveHealSlots(slots); healNames[which] = currentName || '';
+  saveHealSlots(slots); healNames[which] = currentName || ''; cntUse('heal');
   healCm[which] = null;                                  // the length was typed for the photograph just replaced
   if (healPick && healPick.which === which) healPick = null;
   if (healMeas && healMeas.which === which) healMeas = null;
@@ -8249,7 +8258,7 @@ function renderHealing(){
   $('healSlotB').innerHTML = slotHtml(b, 'b', 'Post-dressing image') + (b ? '' : offerHtml('b'));
 
   const r = healCompare(a, b);
-  const v = $('healVerdict');
+  const v = $('healVerdict'); $('healPrint').classList.toggle('hidden', !r.ok);
   if (!r.ok){
     v.innerHTML = `<div class="healout none"><b>No healing measurement.</b> ${r.why}</div>`;
   } else {
@@ -8353,6 +8362,21 @@ function renderHealing(){
   }
 }
 
+/* The result in words, for the record. The name stays blank to be written by hand, as on the referral note. */
+function healSheet(){
+  const o = loadHealSlots(), r = o.a && o.b ? healCompare(o.a, o.b) : { ok: false }; if (!r.ok) return '';
+  const day = d => new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+  const one = s => `${day(s.photo_date)}: ${s.area_cm2.toFixed(2)} cm2 (${s.area_source === 'manual' ? 'length x width, measured by hand on the photograph' : 'outline traced by the app'})`;
+  return [referIsDemo(o.a.image) || referIsDemo(o.b.image) ? '*** DEMONSTRATION IMAGES: NOT A PATIENT ***\n' : '',
+    `WOUND HEALING RESULT: ${DISEASE === 'pi' ? 'PRESSURE INJURY' : 'DIABETIC FOOT'}`, 'Printed: ' + day(Date.now()), '',
+    'Patient: ______________________________', 'I.C. / RN: ____________________________', 'Wound site: ___________________________', '',
+    'Pre-dressing image, ' + one(o.a), 'Post-dressing image, ' + one(o.b), '',
+    'RESULT: ' + (r.noise ? 'change is within measurement error' : `${Math.abs(r.par).toFixed(0)} % ${r.par >= 0 ? 'smaller' : 'larger'}`) + ` over ${r.days} day${r.days === 1 ? '' : 's'}`, '',
+    ...[...$('healVerdict').querySelectorAll('p')].map(x => x.textContent.replace(/\s+/g, ' ').trim() + '\n'),
+    `Measured from two photographs with Wound Vision ${BUILD.split(' ').pop()}, a prototype. It does not replace examination of the wound.`, '',
+    'Checked by: ___________________________'].join('\n').trim();
+}
+$('healPrint').onclick = () => { const t = healSheet(); if (!t) return; $('refSheet').textContent = t; document.body.classList.add('refprint'); window.print(); };
 $('healDemo') && ($('healDemo').onclick = loadHealDemo);
 $('healClear') && ($('healClear').onclick = () => {
   if (!confirm('Clear both captured photographs?')) return;
@@ -10959,7 +10983,8 @@ wireMask();
 /* ═══════════════════════════ the visitor counter ═══════════════════════════
    How many open the app and how many assess a wound with it. The rules are in api/_counter.js
    and docs/visitor-counter.md. What is sent, in full: that the app was opened, phone or computer,
-   one of five languages; and for an assessment a random number, foot or pressure injury, and how
+   one of five languages; the first use of a tab, or of its result, in this visit;
+   and for an assessment a random number, foot or pressure injury, and how
    far it got. The browser's own random number is a cookie the server sets and this page cannot read.
 
    Nothing here may ever stop the app. Every entry point is wrapped, nothing is awaited by the
@@ -10977,6 +11002,14 @@ function cntSend(o){
 }
 const cntVisit = cntSafe(() => cntSend({ e: 'visit', d: CASE_DEVICE === 'computer' ? 'computer' : 'phone',
   l: ({ en:'en', ms:'ms', zh:'zh', ta:'ta' })[(navigator.language || '').slice(0, 2).toLowerCase()] || 'other' }));
+
+/* Which tabs were used, each once while the page is open. Opening a tab is not use, except the note's: it is there to be read. */
+const cntUsed = new Set();
+const cntUse = cntSafe(t => { if (cntUsed.has(t)) return; cntUsed.add(t); cntSend({ e: 'use', t }); });
+cntOn('askFind', 'change', () => cntUse('grade'));
+cntOn('tabReferral', 'click', () => { if (!$('referCard').classList.contains('hidden')) cntUse('refer'); });
+['refCopy', 'refPrint'].forEach(id => cntOn(id, 'click', () => cntUse('refer_out')));
+cntOn('healPrint', 'click', () => cntUse('heal_out'));
 
 /* The assessment in hand: { a: its random number, s: which side, n: the furthest step, c: case }.
    An unfinished case can be reopened after a reload, so which number belongs to which case is
@@ -11007,6 +11040,7 @@ function cntStep(n, via){
 /* 1  the user's own photograph is opened. A demonstration picture, or a photograph on Healing, is not
       an assessment. If answers are waiting to be told whose they are, so is this. */
 const cntPhoto = cntSafe(ofCase => {
+  if ($('tab-healing').classList.contains('hidden')) cntUse('find');
   const own = cntOwn && cntOwn === currentName; cntOwn = ''; cntMine = false;   // cntMine: the photograph on screen is an assessment's
   if (cntWait){ cntWait = false; cntSend({ e: 'step', a: cntId(), s: DISEASE === 'pi' ? 'pi' : 'dfu', n: 1 }); }   // the last one was never settled
   if (!own || cntIsDemo(currentName)) return;
@@ -11037,19 +11071,19 @@ cntOn('refCopy', 'click', () => cntDone('note'));
 cntOn('refPrint', 'click', () => cntDone('note'));
 const cntStudy = cntSafe(it => { if (!cntIsDemo(it.name)) cntSend({ e: 'step', a: cntId(), s: it.wtype === 'pi' ? 'pi' : 'dfu', n: 5, via: 'study' }); });
 
-/* The four figures on Home: totals since counting began, which only rise. Days and months are on the
+/* The figures on Home: totals since counting began, which only rise. Days and months are on the
    private page. A failure says "not available": a nought would be a claim. */
 const cntNum = n => Number(n).toLocaleString('en-GB');
+const cntDay = d => new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
 function cntDraw(d){
   $('cntCard').classList.toggle('hidden', !!d && d.why === 'setup');      // no database connected yet: nothing to show, and nothing wrong
-  const T = [['visits', 'Visits'], ['unique', 'Unique visitors'], ['active', 'Active users'], ['completed', 'Completed assessments']];
-  const ok = d && d.ok && d.total && T.every(([f]) => Number.isFinite(d.total[f]));
-  $('cntGrid').innerHTML = T.map(([k, name]) => ok
-    ? `<div><b>${cntNum(d.total[k])}</b><span>${name}${k === 'unique' ? ' (estimate)' : ''}</span>`
-      + (k === 'active' ? '<small>Started an assessment</small>' : k === 'completed' ? `<small>${d.total.started ? `${Math.round(100 * d.total.completed / d.total.started)} % of ${cntNum(d.total.started)} started` : 'None started yet'}</small>` : '') + '</div>'
-    : `<div><b class="na">not available</b><span>${name}</span></div>`).join('');
+  const T = [['find', 'Findings used'], ['grade', 'Grading used'], ['refer', 'Referral used', 'refer_out'], ['heal', 'Healing used', 'heal_out']];
+  const ok = d && d.ok && d.total && Number.isFinite(d.total.visits) && d.uses && T.every(([k, , o]) => d.uses[k] && (!o || d.uses[o]));
+  const box = (n, name, users, more, c) => `<div${c ? ` class="${c}"` : ''}>` + (ok ? `<b>${cntNum(n)}</b><span>${name}</span><small>by ${cntNum(users)} user${users === 1 ? '' : 's'}</small>${more ? `<small>${more}</small>` : ''}` : `<b class="na">not available</b><span>${name}</span>`) + '</div>';
+  $('cntGrid').innerHTML = box(ok && d.total.visits, 'Visits to the app', ok && d.total.unique, '', 'all')
+    + T.map(([k, name, o]) => box(ok && d.uses[k].times, name, ok && d.uses[k].users, ok && o ? `${cntNum(d.uses[o].times)} download${d.uses[o].times === 1 ? '' : 's'}` : '')).join('');
   $('cntAt').textContent = ok
-    ? `Last update ${new Date(d.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}.` + (d.since ? ` Counting since ${new Date(d.since).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}.` : ' No visits counted yet.')
+    ? `Last update ${new Date(d.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}.` + (d.since ? ` Visits since ${cntDay(d.since)}` + (d.sinceUse && d.sinceUse !== d.since ? `, tabs since ${cntDay(d.sinceUse)}.` : '.') : ' No visits counted yet.')
     : 'The counter cannot be reached. The rest of the app is not affected.';
 }
 let cntLast = 0;

@@ -9,10 +9,19 @@ Counting starts from zero on the day the database is connected. No earlier figur
 |---|---|
 | Visit | The app is opened. One per browser in 30 minutes, so a refresh adds nothing |
 | Unique visitors | Different browsers. An estimate: one person may use two devices, and a shared ward device counts as one |
+| Findings used | A photo is read there, the user's own or a demo |
+| Grading used | A question is answered |
+| Referral used | The note is opened. Beside it: copied, printed or saved as PDF |
+| Healing used | A photo is added. Beside it: the result printed or saved as PDF |
 | Active user | A visitor who starts at least one assessment |
 | Started | The user's own photo is opened on Findings, or a Grading question is answered |
 | Completed | A grade is reached **and** the referral note is copied or printed, "Finish this case" is confirmed, or the study team saves the grade. Once per assessment |
 | Completion rate | Completed divided by started, always shown with both numbers |
+
+Home shows visits and the four tabs, each with its number of users (different browsers, an estimate). All are
+totals since counting began, so they only rise. A tab counts once per browser in 30 minutes, like a visit. Tabs
+have been counted since v11.96, so they start later than visits. The Antibiotic tab is not counted: it follows
+from Grading. Active users, started, completed and the completion rate are on the private page only.
 
 Details that matter when reading them:
 
@@ -24,8 +33,7 @@ Details that matter when reading them:
 - The pressure injury side has no referral note and no finish button. Only a study team save completes
   an assessment there, so its completion rate will look low.
 - Demonstration pictures and photos on Healing are not assessments.
-- The four figures on Home are totals since counting began, so they only rise. Today, each day and each
-  month are on the private page.
+- Today, each day and each month are on the private page.
 - They are on Home, which only the diabetic foot side has. Both sides are counted in them. The
   card stays hidden until a database is connected; after that, a failure reads "not available".
 - "Language" is the browser's setting. The app itself is in English.

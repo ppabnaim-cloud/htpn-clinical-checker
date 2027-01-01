@@ -54,7 +54,7 @@ class Who { constructor(ua = UA) { this.ua = ua; this.jar = {} }
     for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split('='); this.jar[k] = v; this.set = c } return { code: r.status, h: r.headers, ...(await r.json().catch(() => ({}))) } }
   visit(x) { return this.go('/api/count', { e: 'visit', d: 'phone', l: 'en', ...x }) }
   step(a, n, x) { return this.go('/api/count', { e: 'step', a, s: 'dfu', n, ...x }) } }
-const totals = async () => { count.forget(); await R('DEL', 'wv1:sum:' + day()); return new Who().go('/api/count') }
+const totals = async () => { count.forget(); await R('DEL', 'wv1:sum2:' + day()); return new Who().go('/api/count') }
 const id = core.newId
 const stamp = p => p.evaluate(() => { const d = document.createElement('div'); d.textContent = 'TEST FIGURES, NOT REAL USE'; d.style.cssText = 'position:absolute;top:0;left:0;right:0;z-index:9999;background:#B45309;color:#fff;font:700 15px/2.2 sans-serif;text-align:center'; const c = document.getElementById('cntCard') || document.body; if (c !== document.body) c.style.position = 'relative'; c.prepend(d); c.style.paddingTop = '46px' })
 
@@ -75,6 +75,10 @@ console.log('\n  Counting rules')
   ck('visiting alone is not active use', t.total.active === 0)
   const x = id(); await a.step(x, 1); await a.step(x, 1); await a.step(id(), 1); t = await totals()
   ck('a visitor who starts two assessments is one active user', t.total.active === 1 && t.total.started === 2, t.total)
+  { const use = (w, t) => w.go('/api/count', { e: 'use', t }); await use(a, 'find'); await use(a, 'find'); await use(b, 'find'); await use(a, 'heal_out'); let u = (await totals()).uses
+    ck('a tab is counted once a visit for each browser, with its users', u.find.times === 2 && u.find.users === 2 && u.heal_out.times === 1 && u.grade.times === 0 && u.grade.users === 0, u)
+    await R('DEL', ...(await R('KEYS', 'wv1:x:*'))); await use(a, 'find'); u = (await totals()).uses; ck('the next visit adds to the total and not to the users', u.find.times === 3 && u.find.users === 2, u)
+    const keep = shift; shift += 40 * 86400e3; u = await totals(); shift = keep; ck('and the total carries on into the next month', u.uses.find.times === 3 && u.total.visits === 3 && u.today.visits === 0, u) }
   await a.step(x, 3); await a.step(x, 4); await a.step(x, 2); let s = await D()
   ck('an assessment sits at the furthest step it reached, and never goes back', s.s4 === 1 && s.s1 === 1 && !s.s2 && !s.s3, s)
   await a.step(x, 5, { via: 'note' }); await a.step(x, 5, { via: 'finish' }); s = await D(); t = await totals()
@@ -102,7 +106,7 @@ console.log('\n  Who and what is left out')
   await new Who('Mozilla/5.0 (Linux; Android 13; CUBOT P80) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36').visit(); ck('a Cubot phone is a phone, not a robot', await S0() === 1)
   process.env.VERCEL_ENV = 'preview'; const p = await new Who().visit(); process.env.VERCEL_ENV = 'production'; ck('a test copy of the site is not counted', p.result === 'test site' && await S0() === 1, p)
   const o = await new Who().go('/api/count', { e: 'visit' }, { 'Sec-Fetch-Site': 'cross-site' }); ck('another website cannot add to the count', o.code === 403 && await S0() === 1, o)
-  const junk = [{ e: 'visit2' }, { e: 'step', a: 'Ali bin Abu', s: 'dfu', n: 1 }, { e: 'step', a: id(), s: 'eye', n: 1 }, { e: 'step', a: id(), s: 'dfu', n: 9 }, 'not json', [], null]
+  const junk = [{ e: 'visit2' }, { e: 'use', t: 'abx' }, { e: 'use' }, { e: 'step', a: 'Ali bin Abu', s: 'dfu', n: 1 }, { e: 'step', a: id(), s: 'eye', n: 1 }, { e: 'step', a: id(), s: 'dfu', n: 9 }, 'not json', [], null]
   ck('anything unexpected is refused', (await Promise.all(junk.map(j => new Who().go('/api/count', j)))).every(r => r.code === 400))
   const w = new Who(); await w.visit({ l: 'Kajang ward 5', d: 'Ali', name: 'Ali bin Abu', ic: '800101-14-5555' }); await w.step(id(), 5, { via: 'Wagner 3' })
   const dump = []; for (const k of await R('KEYS', '*')) { const t = await R('TYPE', k); dump.push(k, t === 'hash' ? JSON.stringify(await H(k)) : String(await R('GET', k))) }
@@ -158,11 +162,22 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
   await p.reload({ waitUntil: 'domcontentloaded' }); await gate(p); ck('and a reload is not another', (await D()).visits === 1)
   await totals(); await p.evaluate('cntLoad()'); await p.click('#tabHome'); const t = await p.innerText('#cntCard')
   ck('the first page shows running totals only, not today or this month', !/today|this month/i.test(t), t)
-  ck('Home shows the four figures, the estimate, the line on privacy and the time', /Visits/.test(t) && /Unique visitors \(estimate\)/.test(t) && /Active users/.test(t) && /Completed assessments/.test(t) && /estimate: one person may use two devices/.test(t) && /No names, photos or findings/.test(t) && /Last update \d/.test(t) && !/not available/.test(t), t)
+  ck('Home shows the five totals, the estimate, the line on privacy and the time', /1\s*Visits to the app\s*by 1 user/.test(t) && ['Findings', 'Grading', 'Referral', 'Healing'].every(x => new RegExp('0\\s*' + x + ' used\\s*by 0 users').test(t)) && (t.match(/\b0 downloads/g) || []).length === 2 && /Users is an estimate: one person may use two devices/.test(t) && /No names, photos or findings/.test(t) && /Last update \d/.test(t) && !/Antibiotic|Active users|Completed/.test(t), t)
   ck('nothing runs off a phone', await p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+  /* The tabs, each once in a visit. */
+  const use = async () => { const d = await D(); return core.USES.map(k => d['use.' + k] || 0).join() }
+  for (const t of ['Findings', 'Grading', 'Abx', 'Referral', 'Healing']) { await p.click('#tab' + t); await sent(p) } ck('looking at an empty tab is not use', await use() === '0,0,0,0,0,0', await use())
   /* Demonstration pictures. */
   await p.click('#tabFindings'); await p.click('[data-name="Sample B"]'); await p.waitForFunction(`currentName === 'Sample B'`); await p.click('#tabGrading'); await pick(p, 'gangrene', 'local'); await p.evaluate(`document.getElementById('refCopy').click()`); await sent(p)
   ck('a demonstration picture is never an assessment', !(await D()).started, await D())
+  ck('but reading one, answering and copying the note are use of those tabs', await use() === '1,1,0,1,0,0', await use())
+  await p.click('#tabAbx'); await p.selectOption('#abxAsk select', { index: 1 }); await p.click('#tabReferral'); await sent(p); await p.click('#tabFindings'); await p.click('#tabReferral'); await sent(p); ck('opening the note is use of Referral, once, and Antibiotic adds nothing', await use() === '1,1,1,1,0,0', await use())
+  await p.click('#tabHealing'); ck('no PDF button before there is a result', !(await p.isVisible('#healPrint')))
+  const sheet = await p.evaluate(() => { const s = (d, a) => ({ image: '', photo_date: d, captured: d, found: true, px_per_cm: 40, area_source: 'model', size_px: 900, diam_px: 40, area_cm2: a, diam_cm: 4, area_state: 'measured', tissue: { gran: .5, slough: .4, necro: .1 }, arm: 'dfu' })
+    saveHealSlots({ a: s('2026-12-01', 10), b: s('2026-12-29', 4) }); renderHealing(); window.print = () => { window.said = document.getElementById('refSheet').textContent }; const on = document.getElementById('healPrint').offsetWidth > 0; document.getElementById('healPrint').click(); dispatchEvent(new Event('afterprint')); return [on, window.said] }); await sent(p)
+  ck('the healing result prints in words, with the name left blank', sheet[0] && /RESULT: 60 % smaller over 28 days/.test(sheet[1]) && /1 December 2026: 10\.00 cm2/.test(sheet[1]) && /Patient: _{10}/.test(sheet[1]) && /does not replace examination/.test(sheet[1]) && !/<|undefined|NaN/.test(sheet[1]), sheet)
+  ck('and is counted as saved', await use() === '1,1,1,1,0,1', await use()); await p.evaluate(`captureHealSlot('a')`); await sent(p); console.log('        printed result:\n' + sheet[1].replace(/^/gm, '          | '))
+  await p.evaluate(`saveHealSlots({}); renderHealing()`)
   await p.evaluate(`document.getElementById('refNew').click(); caseFinish()`); await p.click('#tabGrading')
   /* Questions only, then a reload, then finish. */
   await press(p, 'nophoto'); await pick(p, 'ulcer', 'yes'); d = await D(); ck('answering a Grading question starts one', d.started === 1 && d.s3 === 1, d)
@@ -189,10 +204,12 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
   ck('the pressure injury side starts without an error, and counts there', errs.length === e0 && (s['started.pi'] || 0) === (s0['started.pi'] || 0) + 1 && s.s4 === (s0.s4 || 0) + 1, [errs.slice(e0), s]); await p.context().close() }
 { const n = (await D()).visits, p = await open({ robot: true }); await enter(p); ck('a browser driven by a program does not count itself', (await D()).visits === n); await p.context().close() }
 { const p = await open({ models: true }), s1 = (await D()).s2 || 0; await enter(p); await p.waitForFunction(`!/Preparing/.test(document.getElementById('modelPill').textContent)`, null, { timeout: 120000 })
-  await p.click('#tabFindings'); await photo(p, '#fileInput', 'read.jpg'); await p.waitForFunction('lastPred', null, { timeout: 90000 }); await p.waitForTimeout(3000); await sent(p); ck('findings shown is the step after the photo', (await D()).s2 === s1 + 1, await D()); await p.context().close() }
+  await p.click('#tabFindings'); await photo(p, '#fileInput', 'read.jpg'); await p.waitForFunction('lastPred', null, { timeout: 90000 }); await p.waitForTimeout(3000); await sent(p); ck('findings shown is the step after the photo', (await D()).s2 === s1 + 1, await D())
+  const h0 = (await D())['use.heal'] || 0, f0 = (await D())['use.find']; await p.click('#tabHealing'); await p.setInputFiles('[data-heal-input="a"]', { name: 'heal.jpg', mimeType: 'image/jpeg', buffer: await readFile(ROOT + 'dfu/samples/heal_dfu_day0.jpg') }); await p.waitForFunction('loadHealSlots().a', null, { timeout: 60000 }); await sent(p); const u = await D()
+  ck('a photo added on Healing is use of Healing, and not of Findings', u['use.heal'] === h0 + 1 && u['use.find'] === f0, u); await p.context().close() }
 { const u = process.env.KV_REST_API_URL; delete process.env.KV_REST_API_URL; count.forget(); const p = await open(); await enter(p); await p.evaluate('cntLoad()'); await p.click('#tabHome'); ck('until then the first page shows no counter', !(await p.isVisible('#cntCard'))); process.env.KV_REST_API_URL = u; await p.context().close() }
 { apiDown = true; const p = await open(), e0 = errs.length; await enter(p); await p.evaluate('cntLoad()'); await p.click('#tabHome'); const t = await p.innerText('#cntCard')
-  ck('with the counter broken the first page says "not available", not nought', (t.match(/not available/g) || []).length === 4 && !/\b0\b/.test(t), t)
+  ck('with the counter broken the first page says "not available", not nought', (t.match(/not available/g) || []).length === 5 && !/\b0\b/.test(t), t)
   await p.click('#tabGrading'); await press(p, 'nophoto'); await pick(p, 'gangrene', 'local'); ck('and the app still works', /Wagner 4/.test(await p.innerText('#ruleOut')) && errs.length === e0)
   apiDown = false; await p.evaluate('cntLoad()'); await p.click('#tabHome'); ck('it recovers by itself', !/not available/.test(await p.innerText('#cntCard')))
   let g = gets.length; await p.evaluate('cntLast = 0; cntTick(); cntTick()'); await p.waitForTimeout(150); const one = gets.length - g
@@ -202,9 +219,10 @@ console.log('\n  The private page')
 { await wipe(); const today = day(), rows = 45; let seed = 7; const rnd = n => (seed = seed * 16807 % 2147483647) % n
   for (let i = rows - 1; i >= 0; i--) { const d = core.addDays(today, -i), v = 4 + rnd(14), st = rnd(Math.ceil(v / 2) + 1), co = rnd(st + 1), ph = rnd(v + 1), ms = rnd(v - 1), K = 'wv1:d:' + d, left = st - co, q = [rnd(left + 1)]; q.push(left - q[0])
     await R('HSET', K, 'visits', v, 'dev.phone', ph, 'dev.computer', v - ph, 'lang.en', v - ms, 'lang.ms', ms, 'started', st, 'started.dfu', st, 'completed', co, 'completed.dfu', co, 'via.note', co, 's5', co, 's1', q[0], 's3', q[1])
-    for (let k = 0; k < v; k++) { const h = 'b' + rnd(120); await R('PFADD', 'wv1:u:' + d, h); await R('PFADD', 'wv1:u:all', h); if (k < st) { await R('PFADD', 'wv1:a:' + d, h); await R('PFADD', 'wv1:a:all', h) } }
-    for (const t of ['wv1:t', 'wv1:m:' + d.slice(0, 7)]) for (const [f, x] of [['visits', v], ['started', st], ['completed', co]]) await R('HINCRBY', t, f, x) }
-  await R('SET', 'wv1:since', core.addDays(today, 1 - rows)); await totals(); count.forget()
+    const US = core.USES.map((k, n) => ['use.' + k, Math.floor(v * [.7, .6, .4, .2, .3, .1][n])]); await R('HSET', K, ...US.flat())
+    for (let k = 0; k < v; k++) { const h = 'b' + rnd(120); for (const [f, x] of US) if (k < x) await R('PFADD', 'wv1:ux:' + f.slice(4), h); await R('PFADD', 'wv1:u:' + d, h); await R('PFADD', 'wv1:u:all', h); if (k < st) { await R('PFADD', 'wv1:a:' + d, h); await R('PFADD', 'wv1:a:all', h) } }
+    for (const t of ['wv1:t', 'wv1:m:' + d.slice(0, 7)]) for (const [f, x] of [['visits', v], ['started', st], ['completed', co], ...US]) await R('HINCRBY', t, f, x) }
+  await R('SET', 'wv1:since', core.addDays(today, 1 - rows)); await R('SET', 'wv1:since.use', core.addDays(today, 2 - rows)); await totals(); count.forget()
   const p = await open({ viewport: { width: 1280, height: 900 } }); await p.goto(B + '/dfu/stats/'); await p.waitForSelector('#login:not(.hidden)')
   ck('it shows only a sign-in box to anyone else', !(await p.isVisible('#page')))
   await p.fill('#pw', 'wrong password!'); await p.click('#form button'); await p.waitForSelector('#err:not(.hidden)'); ck('and says when the password is wrong', /not right/.test(await p.innerText('#err')))
@@ -214,7 +232,7 @@ console.log('\n  The private page')
   await p.click('[data-q="7"]'); await p.waitForFunction('D.days.length === 7'); ck('so do 7 days', (await tile()).startsWith(String(await S(7, 'visits')) + ' Visits'), await tile())
   await p.evaluate(([a, b]) => { document.getElementById('from').value = a; document.getElementById('to').value = b; document.getElementById('to').onchange() }, [core.addDays(today, -9), core.addDays(today, -5)]); await p.waitForFunction('D.days.length === 5'); ck('and chosen dates', (await tile()).startsWith(String(await S(10, 'visits') - await S(5, 'visits')) + ' Visits'), await tile())
   await p.click('[data-q="all"]'); await p.waitForFunction(`D.days.length === ${rows}`); await p.click('[data-by="month"]'); ck('the monthly chart has a bar for each month', await p.evaluate(`document.querySelectorAll('#chart path').length === D.months.length && /by month/.test(document.getElementById('ctitle').textContent)`))
-  ck('devices, languages and steps are shown', /Phone or tablet/.test(await p.innerText('#dev')) && /Malay/.test(await p.innerText('#lang')) && /Started Grading, no grade reached/.test(await p.innerText('#stops')))
+  ck('devices, languages, tabs and steps are shown', /Findings: a photo was read/.test(await p.innerText('#use')) && /Phone or tablet/.test(await p.innerText('#dev')) && /Malay/.test(await p.innerText('#lang')) && /Started Grading, no grade reached/.test(await p.innerText('#stops')))
   await p.click('[data-by="day"]'); const was = await tile(), g = gets.length; await p.evaluate('last = 0; tick()'); await p.waitForTimeout(400); ck('the minute\'s refresh reads three days and changes nothing else', /rows=/.test(await p.evaluate(`performance.getEntriesByType('resource').at(-1).name`)) && gets.length === g + 1 && await tile() === was && await p.evaluate(`D.days.length === ${rows}`))
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#xlsx')]); const path = (SHOTS || tmpdir()) + '/counter-check.xlsx'; await dl.saveAs(path); const z = await readFile(path); ck('the Excel file is made', /^wound-vision-use-.*\.xlsx$/.test(dl.suggestedFilename()) && z.readUInt32LE(0) === 0x04034b50 && z.includes('xl/worksheets/sheet5.xml'))
   if (SHOTS) { await stamp(p); await p.click('[data-q="30"]'); await p.waitForFunction('D.days.length === 30'); await p.screenshot({ path: SHOTS + '/private-computer.png', fullPage: true }) }

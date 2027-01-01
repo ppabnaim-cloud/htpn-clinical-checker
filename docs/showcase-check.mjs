@@ -90,7 +90,7 @@ console.log(`\n  showcase check\n  target : ${PAGE}\n`)
 /* ── the data, read out of the page rather than duplicated here ──────────────────────────── */
 const cards = [...html.matchAll(/\{\s*id:'([a-z]+)',\s*photo:'([^']+)'[\s\S]*?pop:\{ src:'([^']+)', width:'([^']+)', bottom:'([^']+)' \}[\s\S]*?base:'(#[0-9A-Fa-f]{6})',\s*deep:'(#[0-9A-Fa-f]{6})'[\s\S]*?goTo:'([a-z]+)'/g)]
   .map(m => ({ id: m[1], photo: m[2], pop: m[3], popW: m[4], popB: m[5], base: m[6], deep: m[7], goTo: m[8] }))
-ck('the five cards parse out of the page', cards.length === 5, `${cards.length} found`)
+ck('the six cards parse out of the page', cards.length === 6, `${cards.length} found`)
 
 /* ── assets ──────────────────────────────────────────────────────────────────────────────── */
 const all = cards.flatMap(c => [c.photo, c.pop])
@@ -175,6 +175,8 @@ ck('the band opens on the middle card', /Math\.floor\(HOME_CARDS\.length \/ 2\)/
    already. */
 ck('the page says the photographs are illustrations', /Photographs are illustrations/.test(html))
 
+ck('the Antibiotic card says it is not a prescription', /not a prescription/.test(html.slice(html.indexOf(`id:'antibiotic'`), html.indexOf(`goTo:'antibiotic'`))))
+
 /* The two study-team screens are passcode-gated in the app, and the showcase page has to say
    so: a visitor who taps through expecting them to open, and meets a passcode, has been
    misled by this page rather than stopped by the app. Asserted per card rather than once, so
@@ -196,8 +198,8 @@ ck('every goTo is a real tab in the app', badGo.length === 0,
    `app tabs: ${tabIds.join(', ')}; bad: ${badGo.map(c => c.goTo).join(', ') || 'none'}`)
 /* Home is a tab with no card of its own — it is where the cards live — so the cards must
    match the tab order with Home removed. Usage has none either: it is the owner's private page. Nor
-   have Antibiotic and Referral: both carry on from Grading, and Grading's card leads there. */
-const cardTabs = tabIds.filter(t => t !== 'home' && t !== 'usage' && t !== 'referral' && t !== 'antibiotic')
+   has Referral: it carries on from Grading, and Grading's card leads there. */
+const cardTabs = tabIds.filter(t => t !== 'home' && t !== 'usage' && t !== 'referral')
 ck('one card per tab, in tab order', cards.map(c => c.goTo).join(',') === cardTabs.join(','),
    `${cards.map(c => c.goTo).join(',')} vs ${cardTabs.join(',')}`)
 ck('the app honours a deep link without bypassing the passcode',

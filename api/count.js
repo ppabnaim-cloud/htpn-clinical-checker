@@ -1,5 +1,5 @@
-/* POST  a visit or a step of an assessment, from the app
- * GET   the four totals on the first page; also called once a day by Vercel so that the free
+/* POST  a visit, a tab used, or a step of an assessment, from the app
+ * GET   the totals on the first page; also called once a day by Vercel so that the free
  *       database is never idle long enough to be removed */
 import { body, cookie, cookies, isId, isRobot, newId, readEvent, record, sameSite, summary } from './_counter.js'
 

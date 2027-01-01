@@ -1,6 +1,6 @@
 # Fair grading
 
-Study team tab, foot wounds only. Two graders give a Wagner grade to the same photographs without seeing
+Study team tab, foot wounds only, folded under the line **Two graders check each other**. Tap it to open. Two graders give a Wagner grade to the same photographs without seeing
 the AI answer, each other's answers or the file name. A third person settles the ones they differ on.
 
 ## Order of work

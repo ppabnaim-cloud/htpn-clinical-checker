@@ -114,6 +114,10 @@ body.camon .toast{bottom:auto;top:64px}#camLast.hidden{display:block!important;v
 .fairpause .btn{width:100%;min-height:50px;margin-top:10px}
 @media (min-width:900px){#fairStage{grid-template-rows:none;grid-template-columns:1fr 400px}.fairask{max-height:none;padding:18px}.fairgrades{grid-template-columns:1fr}.fairgrades button{font-size:14.5px;min-height:62px}}
 .fairrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+#fairBox>summary{cursor:pointer;list-style:none;min-height:44px;margin:0;display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:1px}#fairBox>summary::-webkit-details-marker{display:none}
+#fairBox>summary::after{content:"";grid-area:1/3/3/4;width:9px;height:9px;margin:0 5px 4px 4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);flex-shrink:0}#fairBox[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#fairBox>summary .n{grid-area:1/1/3/2}#fairBox>summary .hint{grid-area:2/2;margin-left:0;color:var(--muted)}#fairState{font-weight:600}
+.fairsteps{margin:0 0 10px;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--muted)}
 #fairOut{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}#fairOut h4{margin:0 0 6px}
 #fairOut table{width:100%;font-size:13px;border-collapse:collapse}#fairOut td{padding:5px 0;border-bottom:1px solid var(--line)}#fairOut td:last-child{text-align:right;font-weight:600}
 
@@ -1861,23 +1865,29 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="small" id="dataSummary" style="margin-top:12px"></div>
   </section>
 
-  <!-- Fair grading. Each grader reads every photograph alone: no AI answer, no other grader's answer, no
+  <!-- Fair grading, folded to one line since v11.98: the study needs it, daily use does not. The line keeps
+       "before step B" and the progress, so that it is not passed over. Each grader reads every photograph alone: no AI answer, no other grader's answer, no
        file name. Step B cannot do that, because it shows what is already on the record. -->
   <section class="card only-dfu" id="fairCard">
-    <div class="step"><span class="n">&#9878;</span><h3>Fair grading</h3><span class="hint">Wagner, from the photo alone</span></div>
-    <p class="small" style="margin:0 0 8px">Two graders grade the same photos without seeing each other&rsquo;s answers, the AI or the file
-      name. A third person settles the photos where they differ. Do this <b>before</b> step B, which shows grades already recorded.</p>
-    <div class="note" style="margin-bottom:10px"><b>A photo grade is not a bedside grade.</b> Grades 1 to 3 depend on probing. If the photo
-      cannot settle it, choose <b>Cannot be graded</b>. That is a correct answer, not a failure.</div>
+    <details id="fairBox">
+    <summary class="step"><span class="n">&#9878;</span><h3>Two graders check each other</h3><span class="hint">For the study, before step B &middot; <b id="fairState"></b></span></summary>
+    <p class="small" style="margin:12px 0 8px">This shows that the Wagner grades can be trusted before the AI learns from them.</p>
+    <ol class="fairsteps">
+      <li>Two people each grade the same photos alone. The AI, the file name and the other person&rsquo;s answers are hidden.</li>
+      <li>A third person settles the photos where they differ.</li>
+      <li>The agreed grades go into training.</li>
+    </ol>
+    <div class="note" style="margin-bottom:10px">Grades 1 to 3 depend on probing. If the photo cannot show the answer, choose <b>Cannot be graded</b>. That is a correct answer.</div>
     <div class="field" style="max-width:340px"><label for="fairWho">Who is grading?</label><select id="fairWho"></select></div>
     <div class="fairrow"><button class="btn btn-teal" id="fairGo" style="min-height:46px" disabled>Start grading</button><span class="small" id="fairHow"></span></div>
     <div id="fairOut">
-      <h4>Put the two graders together</h4>
-      <p class="small" style="margin:0 0 8px">If they used different devices, each saves a file and you add both here. Both must grade the <b>same original files</b>: a copy sent by WhatsApp counts as a different photo. The file lists photo names, so a name must not identify a patient.</p>
+      <h4>Using two devices?</h4>
+      <p class="small" style="margin:0 0 8px">Each person taps <b>Save my grades file</b>. Then add both files on one device. Use the <b>same original photos</b>: a copy sent by WhatsApp counts as a different photo. The file lists photo names, so they must not identify a patient.</p>
       <div class="fairrow" style="margin-top:0"><button class="btn btn-ghost btn-sm" id="fairSend" style="min-height:44px">Save my grades file</button>
         <label class="btn btn-ghost btn-sm" style="cursor:pointer">Add a grader&rsquo;s file<input type="file" accept=".json,application/json" id="fairAdd" hidden></label></div>
       <div id="fairRes" style="margin-top:12px"></div>
     </div>
+    </details>
   </section>
 
   <!-- B: tick what each image shows -->
@@ -2224,7 +2234,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         settings, Healing, any unfinished case, and everything already in the Google Sheet.</div>
       <p style="margin:14px 0 6px"><b>2. Save a backup</b></p>
       <button class="btn btn-teal btn-sm" id="resetSave" style="min-height:44px">Save backup file</button>
-      <p class="small" style="margin:6px 0 0">It holds the grades, fair grades, case numbers, culture results and masks, but no photographs.
+      <p class="small" style="margin:6px 0 0">It holds the grades, two-grader grades, case numbers, culture results and masks, but no photographs.
         Keep it as you would a patient record.</p>
       <label class="tickrow" style="margin-top:8px"><input type="checkbox" id="resetSaved" disabled> I can see the backup file on this device</label>
       <p style="margin:14px 0 6px"><b>3. Type RESET to confirm</b></p>
@@ -2556,7 +2566,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <svg id="camGuide" aria-hidden="true"></svg><div id="camSame" class="hidden">Last photo shown. Check that it is the same patient and the same foot.</div></div></div>
   <div class="camlow" id="camLow"></div>
 </div>
-<div id="fairRun" class="hidden" role="dialog" aria-modal="true" aria-label="Fair grading">
+<div id="fairRun" class="hidden" role="dialog" aria-modal="true" aria-label="Two graders check each other">
   <div class="fairtop"><b id="fairN"></b><span class="fairprog"><i id="fairBar"></i></span><button class="btn btn-ghost btn-sm" id="fairStop" style="min-height:44px">Stop</button></div>
   <div id="fairStage">
     <div class="fairpic"><div id="fairView" tabindex="0" aria-label="Photo, scroll to move when zoomed"><img id="fairImg" alt="The wound photo to grade"></div>
@@ -6025,7 +6035,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v11.97';
+const BUILD = '2027-01-01 \u00b7 v11.98';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -11741,8 +11751,10 @@ function renderFair(){
   $('fairGo').disabled = !who || !n || !more; $('fairGo').textContent = who && n && left < ord.length ? 'Carry on grading' : 'Start grading';
   $('fairHow').textContent = !n ? 'Add your images in step A first.' : !who ? `${count(n, 'photo')} ready.` : left ? `${left} of ${ord.length} still to grade.` : more ? 'Nearly done.' : `All ${ord.length} graded.`;
   $('fairSend').disabled = !Object.keys(mine).length;
-  const s = fairSum(), R = $('fairRes'), row = (x, y) => `<tr><td>${x}</td><td>${y}</td></tr>`;
-  if (!s.A){ R.innerHTML = '<p class="small" style="margin:0">No fair grades in this browser yet.</p>'; return; }
+  const s = fairSum(), R = $('fairRes');
+  $('fairState').textContent = !s.A ? 'Not started' : !s.done ? 'In progress' : s.open.length ? `${s.open.length} to settle` : 'Done';
+  const row = (x, y) => `<tr><td>${x}</td><td>${y}</td></tr>`;
+  if (!s.A){ R.innerHTML = '<p class="small" style="margin:0">No grades here yet.</p>'; return; }
   if (!s.done){
     /* Progress only. Agreement worked out half way would tell a grader how they are doing against the other. */
     const all = new Set(Object.values(o.graders).flatMap(m => Object.keys(m)).concat(fairPool().map(labKey))).size;
@@ -11832,7 +11844,7 @@ async function trainHave(arm){                          // what a reset of this 
            log: split(loadLog(), r => rowArm(r) === 'pi'), runs: split(loadRuns(), r => r.target === 'npiap' || headDisease(r.classes || []) === 'pi'),
            heads: split(loadHeadsMeta(), m => headDisease(m.classes || []) === 'pi') };
 }
-const trainSay = h => [[h.labels, 'labelled image'], [h.masks, 'painted mask'], [h.log, 'case log row'], [h.heads, 'trained model'], [h.runs, 'training run'], [h.fair, 'fair grade']]
+const trainSay = h => [[h.labels, 'labelled image'], [h.masks, 'painted mask'], [h.log, 'case log row'], [h.heads, 'trained model'], [h.runs, 'training run'], [h.fair, 'two-grader grade']]
   .map(([x, n]) => count(x.go.length, n)).join(', ');
 const resetArm = () => document.querySelector('[name="resetArm"]:checked').value;
 let resetSaved = '';                                    // what the backup held when it was saved, so later work is not cleared unsaved

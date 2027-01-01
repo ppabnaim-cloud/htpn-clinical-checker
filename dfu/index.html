@@ -245,13 +245,17 @@ header small{display:block;font-size:11.5px;opacity:.7;margin-top:1px}
 }
 @media (max-width:359px){.tabs{overflow-x:auto}}
 @media (min-width:600px){.tabs button{flex:1 1 auto;white-space:nowrap}}
-/* Eight tabs on the foot side since v11.78: two rows of four until one row has the room. */
-@media (max-width:639px){
-  .tabs.eight{display:grid;grid-template-columns:repeat(4,1fr);gap:0 4px;overflow:visible}
-  .tabs.eight button{font-size:13px;padding:9px 0 7px;min-height:40px;white-space:nowrap}
-  .tabs.eight .lock{position:static;font-size:6px;margin-left:1px;vertical-align:2px}
+/* Nine tabs on the foot side since v11.94: a row of five and a row of four until one row has the room. */
+.tabs.nine{max-width:740px}
+@media (max-width:759px){
+  .tabs.nine{display:grid;grid-template-columns:repeat(5,1fr);gap:0 3px;overflow:visible}
+  .tabs.nine button{font-size:13px;padding:9px 0 7px;min-height:40px;white-space:nowrap}
+  .tabs.nine .lock{position:static;font-size:6px;margin-left:1px;vertical-align:2px}
 }
-@media (max-width:374px){.tabs.eight{gap:0 2px}.tabs.eight button{font-size:11.5px;letter-spacing:-.2px}}
+@media (max-width:389px){.tabs.nine{gap:0 1px}.tabs.nine button{font-size:11.5px;letter-spacing:-.2px}}
+@media (max-width:349px){.tabs.nine button{font-size:10.5px;letter-spacing:-.3px}}
+/* Three boxes side by side cut the allergy answer to two letters on a phone. */
+@media (max-width:599px){#abxHost .row3{grid-template-columns:1fr;gap:0}}
 #passGate{position:fixed;inset:0;background:rgba(10,20,34,.72);display:grid;place-items:center;
   padding:20px;z-index:900;overflow-y:auto}
 #passGate.hidden{display:none}
@@ -1187,10 +1191,11 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <button class="pill lockpill hidden" id="detailBtn" title="Show or hide the technical detail: Grad-CAM, the overlay readouts, timings">Technical detail: off</button>
     <button class="pill lockpill hidden" id="lockBtn" title="Return to the tester's view">Study team · lock</button>
   </div>
-  <nav class="tabs eight">
+  <nav class="tabs nine">
     <button class="on" data-tab="home" id="tabHome">Home</button>
     <button data-tab="findings" id="tabFindings">Findings</button>
     <button data-tab="grading" id="tabGrading">Grading</button>
+    <button data-tab="antibiotic" id="tabAbx">Antibiotic</button>
     <button data-tab="referral" id="tabReferral">Referral</button>
     <button data-tab="healing" id="tabHealing">Healing</button>
     <button data-tab="train" id="tabTrain">Study team <span class="lock" id="tabLock">&#9679;</span></button>
@@ -1553,8 +1558,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <h3>Findings from the photograph</h3>
       <span class="hint">on-device</span></div>
     <div id="pubResult"></div>
-    <p class="small nextstep" id="toGrading">Wagner, Texas and the antibiotic are under
-      <b>Grading</b>, from your examination.</p>
+    <p class="small nextstep" id="toGrading"><span class="only-dfu">Wagner and Texas are under <b>Grading</b>, and antibiotic
+      support is under <b>Antibiotic</b>. Both come from your examination.</span><span class="only-pi">Wagner, Texas and the antibiotic are under
+      <b>Grading</b>, from your examination.</span></p>
   </section>
 
 </div>
@@ -1643,7 +1649,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <input type="file" accept="image/*" id="caseFile" hidden>
 
   <section class="card hidden" id="gradeCard">
-    <div class="step"><span class="n">3</span><h3>Grading and antibiotic</h3>
+    <div class="step"><span class="n">3</span><h3>Grading<span class="only-pi"> and antibiotic</span></h3>
       <span class="hint">from your examination</span></div>
 
     <!-- Asked before anything on this screen is shown. The grade and the antibiotic are read
@@ -1681,9 +1687,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
          alone sets it once. -->
     <div class="src-tabs gsub" id="gradeTabBar"></div>
 
-    <!-- Antibiotic before grading. The order is the clinical one: what is this, what does it
-         need now, and what is it called for the record. Wagner and Texas are documentation;
-         the antibiotic decision is the one with a clock on it. -->
+    <!-- Pressure injury only. On the foot side this box lives in the Antibiotic tab: renderDecide puts it there. -->
     <div id="abxBox"></div>
     <span class="lab" id="ruleLab" style="margin-top:14px">Grading <em id="resultState"></em></span>
     <div class="ruleout" id="ruleOut"></div>
@@ -1693,10 +1697,18 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     </div>
   </section>
 
+  <!-- The antibiotic has its own tab, and its severity stays here as well, for the same reason as the note below. -->
+  <section class="card hidden only-dfu" id="abxGo">
+    <div class="step"><span class="n">4</span><h3>Antibiotic support</h3>
+      <span class="hint">in its own tab</span></div>
+    <div class="refurg" id="abxGoSay"></div>
+    <button class="btn btn-teal" id="goAbx" style="margin-top:12px;min-height:44px">Open antibiotic support</button>
+  </section>
+
   <!-- The note has its own tab. Its urgency stays here as well: a same-day sign must be seen where
        it was answered, and not only by someone who opens the note. -->
   <section class="card hidden only-dfu" id="referGo">
-    <div class="step"><span class="n">4</span><h3>Referral note</h3>
+    <div class="step"><span class="n">5</span><h3>Referral note</h3>
       <span class="hint">in its own tab</span></div>
     <div class="refurg" id="goUrg"></div>
     <button class="btn btn-teal" id="goRefer" style="margin-top:12px;min-height:44px">Open the referral note</button>
@@ -1711,6 +1723,20 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
 </div>
 
+<!-- ═══════════════════════════ ANTIBIOTIC TAB ═══════════════════════════ -->
+<!-- Foot side only. No result until every finding it reads has been answered: never from the photograph. -->
+<div id="tab-antibiotic" class="hidden">
+  <section class="card" id="abxWait"><div class="wmsg" style="margin:0"><h4 id="abxWaitH"></h4><p id="abxWaitP"></p>
+    <div class="wbtns"><button class="btn btn-teal refBack">Open Grading</button></div></div></section>
+  <section class="card hidden only-dfu" id="abxCard">
+    <div class="step"><span class="n">&#8478;</span><h3>Antibiotic support</h3>
+      <span class="hint">from your examination</span></div>
+    <div id="abxAsk"></div>
+    <div id="abxHost"></div>
+    <p class="small" style="margin:12px 0 0"><button class="btn btn-ghost btn-sm refBack" style="min-height:44px">Back to Grading</button></p>
+  </section>
+</div>
+
 <!-- ═══════════════════════════ REFERRAL TAB ═══════════════════════════ -->
 <!-- Written from the examination: every clinical line is an answer given under Grading, and nothing
      here is a model's opinion. -->
@@ -1720,10 +1746,10 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <section class="card hidden only-dfu" id="referCard">
     <div class="step"><span class="n">&#9998;</span><h3>Referral note</h3>
       <span class="hint">from your examination</span></div>
-    <p class="small" style="margin:0 0 10px">Written from your answers under Grading. Check it, change
+    <p class="small" style="margin:0 0 10px">Written from your answers under Grading and Antibiotic. Check it, change
       anything, then copy or print it. The patient&rsquo;s name and I.C. are left blank to complete by
       hand or in the hospital record. <b>What you type in this note is not
-      saved or sent.</b> Your Grading answers, the foot and the site stay on this device until you finish
+      saved or sent.</b> Your answers, the foot and the site stay on this device until you finish
       the case, or for up to 12 hours.</p>
 
     <p id="refCase" style="margin:0;font-weight:600"></p>
@@ -2708,7 +2734,7 @@ function openTab(name){
   if (name === 'referral') renderRefer();
   /* The grading pane reads the same answers as the findings pane, so it is rebuilt on arrival
      rather than left showing whatever was true when the photograph was first analysed. */
-  if (name === 'grading' && typeof renderDecide === 'function' && typeof currentImg !== 'undefined'){
+  if ((name === 'grading' || name === 'antibiotic') && typeof renderDecide === 'function' && typeof currentImg !== 'undefined'){
     renderDecide(); renderOffline(true);
   }
   window.scrollTo({top:0});
@@ -2746,7 +2772,7 @@ $('lockBtn') && ($('lockBtn').onclick = leaveStudyMode);
 
 /* Two assessment tabs, ONE assessment pane. Two panes would be two copies of the same markup
    to fix twice and drift apart; the tab chooses how much of the one pane is shown. */
-const TABS = ['home', 'findings', 'grading', 'referral', 'healing', 'train', 'data', 'usage'];
+const TABS = ['home', 'findings', 'grading', 'antibiotic', 'referral', 'healing', 'train', 'data', 'usage'];
 /* Where this browser was last working. Home earns its place on a first visit, when nobody
    knows what the five screens are; it does not earn one more tap before every photograph
    thereafter. Remembered per arm, because the two arms are different studies. */
@@ -2764,7 +2790,7 @@ function restoreTab(){
   openTab(want);
   return true;
 }
-const PANE = { home: 'home', findings: 'findings', grading: 'grading', referral: 'referral', healing: 'healing', train: 'train', data: 'data', usage: 'usage' };
+const PANE = { home: 'home', findings: 'findings', grading: 'grading', antibiotic: 'antibiotic', referral: 'referral', healing: 'healing', train: 'train', data: 'data', usage: 'usage' };
 /* Technical detail used to be a tab of its own, "Assess (full)". With the audience settled as
    clinicians, a whole tab to say the same thing twice stopped earning its place: it is a
    SWITCH now, shown only to the study team, over whichever clinical tab you are on. Everything
@@ -2782,7 +2808,7 @@ function setDetail(on){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   /* The two clinical panes are open; the study team's two sit behind the switch. */
-  if (b.dataset.tab !== 'home' && b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && b.dataset.tab !== 'usage' && b.dataset.tab !== 'referral' && !studyMode){
+  if (b.dataset.tab !== 'home' && b.dataset.tab !== 'findings' && b.dataset.tab !== 'grading' && b.dataset.tab !== 'healing' && b.dataset.tab !== 'usage' && b.dataset.tab !== 'referral' && b.dataset.tab !== 'antibiotic' && !studyMode){
     $('passGate').classList.remove('hidden');
     setTimeout(() => $('passInput').focus(), 50);
     return;
@@ -2795,8 +2821,8 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
      Findings when study mode is left and when a training run finishes, and how the passcode
      dialog drops you on Study team — none of which is anyone choosing a tab. Counting there
      would quietly add a Findings visit to every training run. */
-  if (b.dataset.tab !== 'usage' && b.dataset.tab !== 'referral') bumpUse('tab.' + b.dataset.tab);      // the owner's page is not use, and the note is the end of Grading
-  rememberTab(b.dataset.tab === 'referral' ? 'grading' : b.dataset.tab);   // a reload empties the note, so it opens where the answers are
+  if (!['usage', 'referral', 'antibiotic'].includes(b.dataset.tab)) bumpUse('tab.' + b.dataset.tab);      // the owner's page is not use; the other two carry on from Grading
+  rememberTab(['referral', 'antibiotic'].includes(b.dataset.tab) ? 'grading' : b.dataset.tab);   // a reload empties the note, so it opens where the answers are
   openTab(b.dataset.tab);
   if (PANE[b.dataset.tab] === 'findings') renderAssessJourney();
 });
@@ -4134,37 +4160,58 @@ function regimenHtml(r){
     <div class="row3">${gatesHtml()}</div>${body}${src}</div>`;
 }
 
+/* What the antibiotic result reads and does not have. All of them, not only the four that name the
+   severity: depth and probe-to-bone are what lift a mild infection to moderate, and ischaemia its
+   urgency. With no break in the skin there is nothing to probe. */
+const abxSpec = a => ASK.dfu.filter(f => (f.req || []).includes('abx') && !(a.ulcer === 'no' && a[f.id] === undefined && (f.id === 'depth' || f.id === 'ptb')));
+const abxMissing = a => abxSpec(a).filter(f => a[f.id] === undefined);
+/* "Not infected" beside an abscess is a contradiction for the examiner to settle, not an "Uninfected"
+   for anyone to act on. Read by the referral note too. */
+const abxClash = a => a.infection === 'no' ? [a.abscess === 'yes' && 'abscess or osteomyelitis', a.ptb === 'pos' && 'positive probe-to-bone',
+  a.erythema === 'gt2' && 'erythema beyond 2 cm'].filter(Boolean) : [];
+/* Systemic signs settle it alone: nothing still unanswered can lower "severe", so it never waits. */
+const abxReady = a => a.systemic === 'yes' || !abxMissing(a).length && !abxClash(a).length;
+
+/* Missing answers first, and a question stays once shown, or it would vanish under the finger that
+   answered it. The ones already given are folded, so nobody is sent back to change one. */
+let abxAsked = new Set();
+const abxFresh = () => { abxAsked = new Set(); $('abxAsk').innerHTML = ''; };
+function renderAbxTab(){
+  const a = answers.dfu, why = caseOff('For a pressure injury, the antibiotic is under Grading.', 'antibiotic support', ['No result yet', 'Antibiotic support is worked out from your examination. Start under Grading.']);
+  ['abxCard', 'abxGo'].forEach(id => $(id).classList.toggle('hidden', !!why)); $('abxWait').classList.toggle('hidden', !why);
+  if (why){ $('abxWaitH').textContent = why[0]; $('abxWaitP').textContent = why[1]; $('abxAsk').innerHTML = ''; return; }
+  const miss = abxMissing(a), spec = abxSpec(a), at = document.activeElement && document.activeElement.id, was = $('abxAsk').querySelector('details[open]');
+  miss.forEach(f => abxAsked.add(f.id));
+  const open = spec.filter(f => abxAsked.has(f.id)), kept = spec.filter(f => !abxAsked.has(f.id)), row = f => askRowHtml(f, a, 'abxq_' + f.id);
+  $('abxAsk').innerHTML = (open.length ? `<p class="small qgroup">${kept.length && miss.length ? 'Still needed' : 'Your examination'}<span>${miss.length ? miss.length + ' left' : 'all answered'}</span></p>${open.map(row).join('')}` : '')
+    + (kept.length ? `<details class="refask done"${was ? ' open' : ''}><summary>${count(kept.length, 'answer')} already given: check or change</summary>${kept.map(row).join('')}</details>` : '');
+  if (at && at.startsWith('abxq_') && $(at)) $(at).focus();
+  const r = ruleInfection(a), say = $('abxGoSay'), clash = abxClash(a), names = miss.map(f => REFER_NAME[f.id]).join(', ');
+  say.className = 'refurg' + (abxReady(a) && r.cls === 'crit' ? ' crit' : '');
+  say.innerHTML = abxReady(a) ? `<b>${r.label}</b><span>${r.urgency}.</span>`
+    : clash.length ? `<b>Findings conflict</b><span>&ldquo;Not infected&rdquo; is recorded with ${clash.join(' and ')}.</span>`
+    : `<b>${count(miss.length, 'answer')} still needed</b><span>${names.charAt(0).toUpperCase() + names.slice(1)}.</span>`;
+}
+
 function renderAbx(){
   const el = $('abxBox'); if (!el) return;
+  renderAbxTab();
   /* IWGDF grades a diabetic foot infection; NPIAP has no equivalent, because NPIAP stages depth
      and says nothing about infection. The guideline handles pressure injury separately and much
      more briefly, and that brevity is the clinical point \u2014 so the panel is separate too. */
   if (DISEASE === 'pi'){ el.innerHTML = piAbxHtml(answers.pi); bindGates(el); return; }
   if (DISEASE !== 'dfu'){ el.innerHTML = ''; return; }
-  const r = ruleInfection(answers.dfu);
+  const a = answers.dfu, r = ruleInfection(a), clash = abxClash(a), miss = abxMissing(a);
   const unresolved = [...new Set(r.need)].filter(Boolean);
-  if (!r.label){
-    /* Severity cannot be read off a photograph — erythema extent, abscess and systemic signs
-       all need the patient. But leaving the panel empty until nine questions are answered
-       means the regimen never appears in the quick view, so when the verdict above says
-       infection the mild row is shown provisionally and says so. Escalating to moderate or
-       severe only ever adds cover, so a provisional mild line is the safe direction to be
-       wrong in, and the questions correct it. */
-    if (!detailFull() && pubInfected){
-      el.innerHTML = `<div class="abx mild"><h4>Antibiotics</h4>
-        <div class="lbl">Provisional &mdash; mild infection assumed</div>
-        <div class="why">Severity needs the examination: erythema extent, abscess and systemic
-        signs are not in the photograph. Answer those above to confirm or escalate.</div>
-        ${regimenHtml({ label:'Mild', notes:[] })}
-        <div class="policy"><b>Decision support, not a prescription.</b> Check against the
-        current guideline and the patient in front of you.</div></div>`;
-      bindGates(el);
-      return;
-    }
-    el.innerHTML = `<div class="abx"><h4>Antibiotics</h4>
-      <div class="lbl">Not yet determined</div>
-      <div class="why">Infection severity is a definition, so it needs the findings it is defined by.</div>
-      <div class="need">Still needed: ${unresolved.join(', ')}.</div></div>`;
+  /* Until v11.93 a photo the app read as infected brought up a "mild infection" regimen before any
+     question was answered. A severe infection looks the same in a photograph, so it waits now. */
+  if (!abxReady(a)){
+    el.innerHTML = clash.length ? `<div class="abx warn"><h4>Antibiotics</h4>
+      <div class="lbl">Findings conflict</div>
+      <div class="why">&ldquo;Not infected&rdquo; is recorded with ${clash.join(' and ')}. Check both answers above. No result is shown until they agree.</div></div>`
+      : `<div class="abx"><h4>Antibiotics</h4>
+      <div class="lbl">No result yet</div>
+      <div class="why">${miss.length === 1 ? 'Answer the last question above' : `Answer the ${miss.length} questions above`}. The result comes from your examination, never from the photograph.</div></div>`;
     return;
   }
   el.innerHTML = `<div class="abx ${r.cls}">
@@ -4462,9 +4509,6 @@ function autoFindings(){
    clear.                                                                                     */
 
 const PUB_TAP = [['pus','Pus'], ['abscess','Abscess'], ['wet_gangrene','Wet gangrene']];
-/* Read by renderAbx so the regimen appears with the verdict rather than waiting on the
-   optional questions below it. */
-let pubInfected = false;
 /* Cleared per image with the rest of the per-image state. */
 
 function infEstimates(){
@@ -4769,7 +4813,6 @@ function renderPublic(){
      rather than in NOT ENOUGH TO CALL INFECTION. The distinction is the whole point of the
      change: the app still escalates the ACTION, it just stops asserting the DIAGNOSIS. */
   const awaiting  = !infected && (panelUnknown.length > 0 || modelFlag);
-  pubInfected = infected;
 
   /* Both models side by side, which is the comparison this study exists to make, and as a
      percentage because that is what a clinician reads without translating.
@@ -4980,7 +5023,7 @@ function renderPublic(){
     </div>
     ${pctLine}
     <p class="support"><b>Decision support.</b> The patient still needs to be seen. The
-    diagnosis, the grading and the antibiotic are yours, under <b>Grading</b>.</p>${viab}`;
+    diagnosis, the grading and the antibiotic are yours, under ${DISEASE === 'dfu' ? '<b>Grading</b> and <b>Antibiotic</b>' : '<b>Grading</b>'}.</p>${viab}`;
   el.querySelectorAll('select.tapsel').forEach(sel => sel.onchange = () => {
     const k = sel.dataset.s;
     if (sel.value === 'y') pubSigns[k] = true;
@@ -4989,6 +5032,15 @@ function renderPublic(){
     renderPublic(); renderAbx();
   });
 }
+
+const askRowHtml = (f, a, id) =>
+    `<div class="askrow${a[f.id] ? ' done' : ''}">
+       <div class="q"><b>${f.q}</b><em>${f.why}</em></div>
+       <select data-f="${f.id}"${id ? ` id="${id}" aria-label="${f.q}"` : ''}>
+         <option value="">— not answered</option>
+         ${f.opts.map(([v, l]) => `<option value="${v}"${a[f.id] === v ? ' selected' : ''}>${l}</option>`).join('')}
+       </select>
+     </div>`;
 
 /* ── grading sub-tabs ──────────────────────────────────────────────────────────
    Each question already carries a `req` tag naming which definitions read it, so one scale's
@@ -5000,7 +5052,7 @@ function renderPublic(){
    the Texas questions it never uses are not in the way. */
 const GTABS = () => DISEASE === 'pi'
   ? [['npiap','NPIAP stage'], ['abx','Antibiotic']]
-  : [['wagner','Wagner'], ['texas','Texas'], ['abx','Antibiotic']];
+  : [['wagner','Wagner'], ['texas','Texas']];       // the antibiotic has a tab of its own on the foot side
 let gradeTab = '';
 try { gradeTab = localStorage.getItem('wv_gradetab') || ''; } catch(e){}
 const gradeTabKey = () => {
@@ -5019,7 +5071,7 @@ function renderDecide(){
   if ($('gradeWait'))  $('gradeWait').classList.toggle('hidden', open || !!hold);
   $('refGate').classList.toggle('hidden', !referStale);
   $('gradeBody').classList.toggle('hidden', referStale);
-  if (!open || hold){ renderRefer(); renderCase(); return; }
+  if (!open || hold){ renderAbx(); renderRefer(); renderCase(); return; }
   if (has) $('autoFind').innerHTML = autoFindings().map(r =>
     `<div class="find"><div class="k">${r.k}<em>${r.why}</em></div><div class="v ${r.cls||''}">${r.v}</div><div class="src">${r.src}</div></div>`).join('');
 
@@ -5050,14 +5102,7 @@ function renderDecide(){
      middle of a grading list looking like grading. */
   const gk = gradeTabKey();
   const sortSpec = list => list.slice().sort((x, y) => rank(x.id) - rank(y.id));
-  const askRow = f =>
-    `<div class="askrow${a[f.id] ? ' done' : ''}">
-       <div class="q"><b>${f.q}</b><em>${f.why}</em></div>
-       <select data-f="${f.id}">
-         <option value="">— not answered</option>
-         ${f.opts.map(([v, l]) => `<option value="${v}"${a[f.id] === v ? ' selected' : ''}>${l}</option>`).join('')}
-       </select>
-     </div>`;
+  const askRow = f => askRowHtml(f, a);
   const spec = ASK[DISEASE].filter(f => (f.req || []).length);
   const forTab = k => sortSpec(spec.filter(f => (f.req || []).includes(k)));
 
@@ -5113,7 +5158,7 @@ function renderDecide(){
   const rules = DISEASE === 'pi' ? [['NPIAP stage', ruleNpiap(a)]]
                                  : [['Meggitt–Wagner', ruleWagner(a)], ['University of Texas', ruleTexas(a)]];
   renderHitl(spec, a, rules);
-  renderPublic();          // sets pubInfected, which renderAbx reads
+  renderPublic();
   renderAbx();
 
   /* The antibiotic panel and the grading rule card are the two tabs' outputs, so each is
@@ -5123,9 +5168,12 @@ function renderDecide(){
   const isAbx = gk === 'abx';
   /* On the foot arm every result follows the questions that decide it: after the last answer it was
      a scroll back up. Moved only when out of place, so an open list is never disturbed. */
-  const foot = DISEASE === 'dfu', box = $('abxBox'), after = foot ? $('askFind') : $('gradeTabBar'), where = foot ? 'below' : 'above';
-  if (box && after && after.nextElementSibling !== box) after.after(box, $('ruleLab'), $('ruleOut'));
-  if ($('abxBox'))  $('abxBox').classList.toggle('hidden', !isAbx);
+  const foot = DISEASE === 'dfu', box = $('abxBox'), where = foot ? 'below' : 'above';
+  if (foot){
+    if (box.parentNode !== $('abxHost')) $('abxHost').append(box);
+    if ($('askFind').nextElementSibling !== $('ruleLab')) $('askFind').after($('ruleLab'), $('ruleOut'));
+  } else if ($('gradeTabBar').nextElementSibling !== box) $('gradeTabBar').after(box, $('ruleLab'), $('ruleOut'));
+  box.classList.toggle('hidden', !foot && !isAbx);
   if ($('ruleLab')) $('ruleLab').classList.toggle('hidden', isAbx);
   if ($('ruleOut')) $('ruleOut').classList.toggle('hidden', isAbx);
 
@@ -5307,11 +5355,8 @@ function referText(){
     const n = [...new Set(r.need)].filter(Boolean).map(noun).join(', ');
     return r.label ? r.label + (n ? ` (PROVISIONAL, not recorded: ${n})` : '') : `not determined (needs ${n})`;
   };
-  /* "Not infected" beside an abscess is a contradiction for the referrer to resolve, not a
-     line reading "Uninfected" for the receiving team to rely on. */
-  const clash = a.infection === 'no' && [a.abscess === 'yes' && 'abscess or osteomyelitis', a.ptb === 'pos' && 'positive probe-to-bone',
-                                         a.erythema === 'gt2' && 'erythema beyond 2 cm'].filter(Boolean);
-  const inf = clash && clash.length ? `CONFLICTING FINDINGS, please check: "not infected" recorded with ${clash.join(' and ')}`
+  const clash = abxClash(a);
+  const inf = clash.length ? `CONFLICTING FINDINGS, please check: "not infected" recorded with ${clash.join(' and ')}`
                                     : settled(ruleInfection(a));
   /* The ward's own date, not UTC: before 8 a.m. in Malaysia the UTC date is still yesterday. */
   const date = new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
@@ -5349,17 +5394,16 @@ function referText(){
   return L.join('\n');
 }
 
+/* Why a tab built from the Grading answers has nothing to show, or null when it has. */
+const caseOff = (pi, held, none) => DISEASE !== 'dfu' ? ['For the diabetic foot only', pi]
+  : referStale || caseHold() ? ['Grading has a question first', 'It needs to know whose findings these are. Answer it there, and ' + held + ' will be ready here.']
+  : currentImg || noPhoto ? null : none;
 function renderRefer(){
   const card = $('referCard'); if (!card) return;
   caseSave();                                        // every answer passes through here
-  const off = !(currentImg || noPhoto) || DISEASE !== 'dfu' || referStale || !!caseHold();
-  card.classList.toggle('hidden', off); $('referGo').classList.toggle('hidden', off); $('referWait').classList.toggle('hidden', !off);
-  if (off){
-    const [h, p] = DISEASE !== 'dfu' ? ['For the diabetic foot only', 'There is no referral note for a pressure injury.']
-      : referStale || caseHold() ? ['Grading has a question first', 'It needs to know whose findings these are. Answer it there, and the note will be ready here.']
-      : ['Nothing to refer yet', 'The note is written from your answers under Grading. Start there.'];
-    $('referWaitH').textContent = h; $('referWaitP').textContent = p; return;
-  }
+  const off = caseOff('There is no referral note for a pressure injury.', 'the note', ['Nothing to refer yet', 'The note is written from your answers under Grading. Start there.']);
+  card.classList.toggle('hidden', !!off); $('referGo').classList.toggle('hidden', !!off); $('referWait').classList.toggle('hidden', !off);
+  if (off){ $('referWaitH').textContent = off[0]; $('referWaitP').textContent = off[1]; return; }
   const a = answers.dfu;
   $('refCaseWhat').textContent = kase ? `${kase.code} is a random code the app made for this case, so that two cases are not mixed up. It is not the patient\u2019s I.C. or RN.` : '';
   $('refCase').textContent = [kase && 'Case ' + kase.code, caseWhere(a)].filter(Boolean).join(' \u00b7 ');
@@ -5387,13 +5431,18 @@ function renderRefer(){
 }
 
 function referReset(){
-  refAsked = new Set(); referIn = {}; referEdited = false; referBuilt = ''; $('refHeal').checked = false;
+  refAsked = new Set(); abxFresh(); referIn = {}; referEdited = false; referBuilt = ''; $('refHeal').checked = false;
 }
 Object.entries(REF_FIELDS).forEach(([id, k]) => { $(id).oninput = () => { referIn[k] = $(id).value; renderRefer(); }; });
 [['refSite', 'site'], ['refSide', 'side']].forEach(([id, k]) => { $(id).onchange = () => {
   if ($(id).value) answers.dfu[k] = $(id).value; else delete answers.dfu[k];
   renderRefer(); renderCase(); }; });
 $('refHeal').onchange = renderRefer;
+$('abxAsk').onchange = e => { const id = e.target.dataset.f, a = answers.dfu; if (!id) return;
+  if (e.target.value) a[id] = e.target.value; else delete a[id];
+  renderDecide(); renderAssessJourney(); if (lastPred) renderClass(); };
+$('goAbx').onclick = () => $('tabAbx').click();
+$('tabAbx').addEventListener('click', () => { abxFresh(); renderAbx(); });
 $('goRefer').onclick = () => $('tabReferral').click();
 $('tabReferral').addEventListener('click', () => { refAsked = new Set(); renderRefer(); });       // answered ones are gone next time
 document.querySelectorAll('.refBack').forEach(b => { b.onclick = () => $('tabGrading').click(); });
@@ -5512,7 +5561,7 @@ function hidePhoto(){
   ['imgCanvas','camCanvas','segCanvas','tissueCanvas','scaleCanvas'].forEach(id => $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height));
   lastPred = null; lastSeg = null; lastBox = null; lastTissue = null; pxPerCm = null; manualMeas = null; manualBox = null;
   if (lastActs){ lastActs.dispose(); lastActs = null; }
-  pubSigns = {}; pubInfected = false; featPred = {}; photoDark = photoDim = darkKept = false; photoPoor = null; renderPoor(); renderDark();
+  pubSigns = {}; featPred = {}; photoDark = photoDim = darkKept = false; photoPoor = null; renderPoor(); renderDark();
   $('imgName').textContent = ''; $('pubResult').innerHTML = '';
 }
 function closePhoto(){
@@ -5580,7 +5629,7 @@ const caseMsg = (title, happened, saved, next, buttons, cls) =>
   `<div class="wmsg" style="margin:0"><h4>${title}</h4><dl><dt>What happened</dt><dd>${happened}</dd>
    <dt>What is saved</dt><dd>${saved}</dd><dt>What to do next</dt><dd>${next}</dd></dl><div class="wbtns ${cls || ''}">${buttons}</div></div>`;
 const caseBtn = (act, label, kind, arg) => `<button class="${kind === 'lk' ? 'lk' : 'btn ' + (kind || 'btn-ghost')}" data-c="${act}"${arg ? ` data-v="${arg}"` : ''}>${label}</button>`;
-const CASE_HEAD = '<div class="step"><span class="n">3</span><h3>Grading and antibiotic</h3></div>';
+const CASE_HEAD = '<div class="step"><span class="n">3</span><h3>Grading</h3></div>';
 
 function casePickHtml(){
   const l = caseOthers();
@@ -5958,7 +6007,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2026-12-31 \u00b7 v11.93';
+const BUILD = '2027-01-01 \u00b7 v11.94';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -9343,8 +9392,8 @@ $('exportCsv').onclick = () => {
 if (ARM === 'pi'){
   const hb = $('tabHome'); if (hb) hb.remove();
   const hp = $('tab-home'); if (hp) hp.remove();
-  ['tabUsage', 'tab-usage', 'tabReferral'].forEach(id => $(id).remove());        // the note's own page stays, hidden: "same patient" clears it
-  document.querySelector('.tabs').classList.remove('eight');                    // Usage covers both sides from the foot side; the note is for the foot
+  ['tabUsage', 'tab-usage', 'tabAbx', 'tabReferral'].forEach(id => $(id).remove());        // the note's own page stays, hidden: "same patient" clears it
+  document.querySelector('.tabs').classList.remove('nine');                    // Usage covers both sides from the foot side; the note is for the foot
   openTab('findings');
 } else {
   try { buildHome(); renderHome(); } catch(e){ console.error('home band', e); }
@@ -10964,7 +11013,7 @@ const cntAnswer = cntSafe(() => {
   if (cntPractice() || referStale || !Object.keys(answers[DISEASE]).length) return;
   cntStep(3); if (cntGraded()) cntStep(4);
 });
-cntOn('askFind', 'change', cntAnswer);  // after the question's own handler, which has stored the answer
+cntOn('askFind', 'change', cntAnswer); cntOn('abxAsk', 'change', cntAnswer);  // after the question's own handler, which has stored the answer
 /* 5  finished: the note is copied or printed, or the case is finished, with a grade reached. */
 const cntDone = cntSafe(via => { if (!cntPractice() && !referStale && cntGraded()) cntStep(5, via); if (via === 'finish') cntCur = null; });
 cntOn('refCopy', 'click', () => cntDone('note'));

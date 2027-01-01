@@ -18,7 +18,7 @@ const app = join(dirname(fileURLToPath(import.meta.url)), '../dfu'), src = readF
 /* 1. the names in bold */
 const plain = src.replace(/&rsquo;|\\u2019|’/g, "'").replace(/&times;|\\u00d7/g, '×')
 const NAMES = ['Take photo', 'Use this photo', 'Take again', 'I cannot get a better one', 'Match last photo', "Use the phone's own camera", 'No wound found', 'Set the scale from a known length', 'Reset scale', 'Set scale',
-  'Measure the wound myself', 'Measure length × width', 'Finish this case', 'Clear both', 'Not assessed', 'Study team', 'Light', 'Focus', 'Distance', 'Angle', 'Findings', 'Grading', 'Referral', 'Healing']
+  'Measure the wound myself', 'Measure length × width', 'Finish this case', 'Clear both', 'Not assessed', 'Study team', 'Light', 'Focus', 'Distance', 'Angle', 'Findings', 'Grading', 'Antibiotic', 'Referral', 'Healing']
 const lost = NAMES.filter(n => !plain.includes(n)); if (lost.length) { console.error('No longer in the app: ' + lost.join(', ')); process.exit(1) }
 for (const n of NAMES) for (const [l, g] of Object.entries(GUIDE)) if (!JSON.stringify(g.pages).replace(/’/g, "'").includes(n)) { console.error(`${l}: “${n}” is not mentioned`); process.exit(1) }
 

@@ -310,7 +310,8 @@ await show('#gradeCard', 6500)
 await cap(13, 'The antibiotic is entered by the study team, not written into the app',
   'Malaysian National Antimicrobial Guideline 2024 · displayed with source, edition and who entered it · ' +
   'gated behind allergy and renal function, because empirical choice follows local MRSA and ESBL prevalence')
-await show('#abxBox', 8000)
+await p.locator('#tabAbx').click(); await beat(1200)
+await show('#abxCard', 8000)
 
 /* ═══════════════════════ 9 · study team ═══════════════════════ */
 await p.locator('#tabTrain').click(); await beat(1200)

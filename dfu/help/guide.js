@@ -6,7 +6,7 @@
    To approve a language after the paper is signed: put the approver, the pages ticked and the code
    printed at the foot of that PDF into APPROVED. The code is made from the words themselves, so if any
    word changes later the approval no longer counts and the bubble goes back into hiding. */
-export const VERSION = '0.4'
+export const VERSION = '0.5'
 export const APPROVED = {
   en: { by: '', pages: [], words: '' },
   ms: { by: '', pages: [], words: '' } }
@@ -26,14 +26,15 @@ const en = {
       ['h', 'Where each result comes from'],
       ['table', ['Tab', 'Comes from'], [
         ['**Findings**', 'The photo, and the signs you mark there yourself'],
-        ['**Grading**: Wagner, Texas and antibiotic', 'Your own answers. The AI does not fill them in'],
-        ['**Referral**: the note and its urgency', 'Your answers under Grading, and what you type'],
+        ['**Grading**: Wagner and Texas', 'Your own answers. The AI does not fill them in'],
+        ['**Antibiotic**: infection severity and antibiotic support', 'Your own answers. No result shows until they are complete, unless there are signs of sepsis'],
+        ['**Referral**: the note and its urgency', 'Your answers under Grading and Antibiotic, and what you type'],
         ['**Healing**', 'Two photos of the same wound on different dates']]],
       ['h', 'When the app is unsure'],
       ['ul', ['**Not assessed** means the app could not read it. It does not mean normal.',
         'If the photo is too dark, the AI stays off. Use your own examination.',
         'The app can miss a wound, or draw the line in the wrong place.']],
-      ['box', 'You decide the diagnosis, the grade and the treatment. The antibiotic page is decision support, not a prescription.']] },
+      ['box', 'You decide the diagnosis, the grade and the treatment. The **Antibiotic** tab is decision support, not a prescription.']] },
     { title: 'How do I take a good wound photo?', shot: 'cam', blocks: [
       ['box', 'No name, IC number, face, wristband or bed label in the photo.'],
       ['ol', ['Open **Findings** and press **Take photo**. Allow the camera if the phone asks.',
@@ -110,14 +111,15 @@ const ms = {
       ['h', 'Dari mana datangnya setiap keputusan'],
       ['table', ['Tab', 'Datang daripada'], [
         ['**Findings**', 'Gambar, dan tanda yang anda sendiri tandakan di situ'],
-        ['**Grading**: Wagner, Texas dan antibiotik', 'Jawapan anda sendiri. AI tidak mengisinya'],
-        ['**Referral**: nota rujukan dan tahap segera', 'Jawapan anda di Grading, dan apa yang anda taip'],
+        ['**Grading**: Wagner dan Texas', 'Jawapan anda sendiri. AI tidak mengisinya'],
+        ['**Antibiotic**: tahap jangkitan dan sokongan antibiotik', 'Jawapan anda sendiri. Keputusan tidak dipaparkan sehingga jawapan lengkap, kecuali ada tanda sepsis'],
+        ['**Referral**: nota rujukan dan tahap segera', 'Jawapan anda di Grading dan Antibiotic, dan apa yang anda taip'],
         ['**Healing**', 'Dua gambar luka yang sama pada tarikh berbeza']]],
       ['h', 'Apabila aplikasi tidak pasti'],
       ['ul', ['**Not assessed** bermaksud aplikasi tidak dapat membacanya. Ia tidak bermaksud normal.',
         'Jika gambar terlalu gelap, AI tidak digunakan. Bergantung pada pemeriksaan anda sendiri.',
         'Aplikasi boleh terlepas luka, atau melukis garisan di tempat yang salah.']],
-      ['box', 'Anda yang menentukan diagnosis, gred dan rawatan. Bahagian antibiotik ialah sokongan keputusan, bukan preskripsi.']] },
+      ['box', 'Anda yang menentukan diagnosis, gred dan rawatan. Tab **Antibiotic** ialah sokongan keputusan, bukan preskripsi.']] },
     { title: 'Bagaimana mengambil gambar luka yang baik?', shot: 'cam', blocks: [
       ['box', 'Jangan ada nama, nombor kad pengenalan, muka, gelang tangan atau label katil dalam gambar.'],
       ['ol', ['Buka **Findings** dan tekan **Take photo**. Benarkan kamera jika telefon bertanya.',

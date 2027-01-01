@@ -850,18 +850,23 @@ const main = async () => {
   const tabs = await page.evaluate(
     `[...document.querySelectorAll('#gradeTabBar button')].map(b => [b.dataset.g, b.innerText.replace(/\\s+/g,' ').trim()])`)
   log(`  grading sub-tabs: ${tabs.map(t => t[1]).join(' | ') || '(none)'}`)
-  check('three grading sub-tabs render', tabs.length === 3, tabs.map(t => t[1]).join(' | '))
+  check('two grading sub-tabs render', tabs.length === 2, tabs.map(t => t[1]).join(' | '))
   for (const [key, label] of tabs) {
     await page.click(`#gradeTabBar button[data-g="${key}"]`)
     await page.waitForTimeout(500)
     const n = await page.evaluate(`document.querySelectorAll('#askFind select').length`)
     await capture(`grading · ${key}`)
-    const want = { wagner: 5, texas: 4, abx: 8 }[key]
+    const want = { wagner: 5, texas: 4 }[key]
     if (want) check(`${key} tab asks ${want} questions`, n === want, `asked ${n}`)
     check(`the ${key} result comes straight after its last question`, await page.evaluate(`(() => {
-      const r = id => document.getElementById(id).getBoundingClientRect(), gap = r('${key === 'abx' ? 'abxBox' : 'ruleLab'}').top - r('askFind').bottom
-      return r('${key === 'abx' ? 'abxBox' : 'ruleOut'}').height > 40 && gap >= 0 && gap < 40 && !/above/.test(document.getElementById('askLead').textContent) })()`))
+      const r = id => document.getElementById(id).getBoundingClientRect(), gap = r('ruleLab').top - r('askFind').bottom
+      return r('ruleOut').height > 40 && gap >= 0 && gap < 40 && !/above/.test(document.getElementById('askLead').textContent) })()`))
   }
+
+  /* The antibiotic has its own tab since v11.94. docs/antibiotic-tab-check.mjs tests it in full. */
+  await page.click('#tabAbx'); await page.waitForTimeout(400); await capture('antibiotic tab')
+  check('the Antibiotic tab asks its eight questions, and gives no result before them',
+        await page.evaluate(`document.querySelectorAll('#abxAsk select').length`) === 8 && /No result yet/.test(await page.innerText('#abxBox')))
 
   /* The model card, in the state a reader actually meets it. Nothing in this scan had ever
      opened it: the label rule was only ever captured from the provenance table on Findings,
@@ -1327,7 +1332,7 @@ const main = async () => {
   await pg3.waitForTimeout(400)
 
   for (const [sel, label] of [['#tabHome', 'home'], ['#tabFindings', 'findings'],
-                              ['#tabGrading', 'grading'], ['#tabReferral', 'referral'], ['#tabHealing', 'healing'],
+                              ['#tabGrading', 'grading'], ['#tabAbx', 'antibiotic'], ['#tabReferral', 'referral'], ['#tabHealing', 'healing'],
                               ['#tabTrain', 'study team'], ['#tabUsage', 'usage'],
                               ['#tabData', 'dashboard']]) {
     try { await pg3.click(sel) } catch (e) { continue }
@@ -1463,8 +1468,9 @@ const main = async () => {
   /* Healing is a clinical screen, so it sits with the clinical ones and before the locked
      pair, not stranded between them. */
   const tabOrder = await pg5.evaluate(`[...document.querySelectorAll('.tabs button')].map(b => b.dataset.tab)`)
-  check('the note sits after grading, then healing, before the study-team tabs',
-        tabOrder.indexOf('referral') === tabOrder.indexOf('grading') + 1
+  check('the antibiotic sits after grading, then the note, then healing, before the study-team tabs',
+        tabOrder.indexOf('antibiotic') === tabOrder.indexOf('grading') + 1
+          && tabOrder.indexOf('referral') === tabOrder.indexOf('antibiotic') + 1
           && tabOrder.indexOf('healing') === tabOrder.indexOf('referral') + 1
           && tabOrder.indexOf('healing') < tabOrder.indexOf('train'),
         tabOrder.join(' | '))
@@ -2709,7 +2715,7 @@ const main = async () => {
         /Size: 38\.0 cm2.*outline traced by the app/.test(await note()), (await note()).match(/Size:.*/)[0])
   await pgR.setViewportSize({ width: 390, height: 844 })
   const rows = await pgR.evaluate(`[...document.querySelectorAll('.tabs button')].map(b => [b.id, b.offsetHeight, b.scrollWidth - b.clientWidth])`)
-  check('on a phone the eight tabs are two even rows, each name on one line', rows.length === 8 && rows.every(r => r[1] <= 42 && r[2] <= 0), JSON.stringify(rows))
+  check('on a phone the nine tabs are two even rows, each name on one line', rows.length === 9 && rows.every(r => r[1] <= 42 && r[2] <= 0), JSON.stringify(rows))
   await pgR.click('#tabReferral')
   check('a reload from the note would open Grading, where the answers are', await pgR.evaluate(`localStorage.getItem('wv_last_tab_v1:dfu')`) === 'grading')
   check('no page error while writing the note', rErrs.length === 0, rErrs.join(' | '))

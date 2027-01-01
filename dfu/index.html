@@ -136,7 +136,7 @@ body.camon .toast{bottom:auto;top:64px}#camLast.hidden{display:block!important;v
 #tab-usage iframe{display:block;width:100%;height:70vh;border:0;background:transparent}
 .cntgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
 @media (min-width:700px){.cntgrid{grid-template-columns:repeat(4,1fr)}}
-.cntgrid>.all{grid-column:1/-1}.cntgrid>.all b{font-size:52px}
+.cntgrid>.all{grid-column:span 2}.cntgrid>.all b{font-size:52px}
 .cntgrid>div{border:1px solid var(--line);border-radius:12px;padding:12px 10px;min-width:0}
 .cntgrid b{display:block;font-size:40px;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
 .cntgrid b.na{font-size:17px;line-height:35px;color:var(--muted);font-weight:600}
@@ -1277,7 +1277,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <section class="card cnt hidden" id="cntCard">
     <h3>Use of Wound Vision</h3>
     <div class="cntgrid" id="cntGrid" aria-live="off"></div>
-    <p class="small" style="margin:0 0 4px">Running totals, which only rise. Each is counted once per visit, demo photos included. A download is a note or result saved, printed or copied. Users is an <b>estimate</b>: one person may use two devices, and a shared ward device counts as one.</p>
+    <p class="small" style="margin:0 0 4px">Running totals. Each is counted once per visit, demo photos included. A download is a note or result saved, printed or copied.</p>
     <p class="small" style="margin:0 0 4px" id="cntSay">We count visits, tabs used, assessments, device type and language. No names, photos or findings.</p>
     <p class="small" style="margin:0;color:var(--muted)" id="cntAt"></p>
   </section>
@@ -6035,7 +6035,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v11.98';
+const BUILD = '2027-01-01 \u00b7 v11.99';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -11092,11 +11092,10 @@ const cntNum = n => Number(n).toLocaleString('en-GB');
 const cntDay = d => new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
 function cntDraw(d){
   $('cntCard').classList.toggle('hidden', !!d && d.why === 'setup');      // no database connected yet: nothing to show, and nothing wrong
-  const T = [['find', 'Findings used'], ['grade', 'Grading used'], ['refer', 'Referral used', 'refer_out'], ['heal', 'Healing used', 'heal_out']];
-  const ok = d && d.ok && d.total && Number.isFinite(d.total.visits) && d.uses && T.every(([k, , o]) => d.uses[k] && (!o || d.uses[o]));
-  const box = (n, name, users, more, c) => `<div${c ? ` class="${c}"` : ''}>` + (ok ? `<b>${cntNum(n)}</b><span>${name}</span><small>by ${cntNum(users)} user${users === 1 ? '' : 's'}</small>${more ? `<small>${more}</small>` : ''}` : `<b class="na">not available</b><span>${name}</span>`) + '</div>';
-  $('cntGrid').innerHTML = box(ok && d.total.visits, 'Visits to the app', ok && d.total.unique, '', 'all')
-    + T.map(([k, name, o]) => box(ok && d.uses[k].times, name, ok && d.uses[k].users, ok && o ? `${cntNum(d.uses[o].times)} download${d.uses[o].times === 1 ? '' : 's'}` : '')).join('');
+  const T = [['find', 'Findings used'], ['grade', 'Grading used'], ['refer', 'Referral used'], ['refer_out', 'Referral downloads'], ['heal', 'Healing used'], ['heal_out', 'Healing downloads']];
+  const ok = d && d.ok && d.total && Number.isFinite(d.total.visits) && d.uses && T.every(([k]) => d.uses[k]);
+  const box = (n, name, c) => `<div${c ? ` class="${c}"` : ''}>` + (ok ? `<b>${cntNum(n)}</b>` : '<b class="na">not available</b>') + `<span>${name}</span></div>`;
+  $('cntGrid').innerHTML = box(ok && d.total.visits, 'Visits to the app', 'all') + T.map(([k, name]) => box(ok && d.uses[k].times, name)).join('');
   $('cntAt').textContent = ok
     ? `Last update ${new Date(d.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}.` + (d.since ? ` Visits since ${cntDay(d.since)}` + (d.sinceUse && d.sinceUse !== d.since ? `, tabs since ${cntDay(d.sinceUse)}.` : '.') : ' No visits counted yet.')
     : 'The counter cannot be reached. The rest of the app is not affected.';

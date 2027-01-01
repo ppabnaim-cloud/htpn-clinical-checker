@@ -18,7 +18,8 @@ Counting starts from zero on the day the database is connected. No earlier figur
 | Completed | A grade is reached **and** the referral note is copied or printed, "Finish this case" is confirmed, or the study team saves the grade. Once per assessment |
 | Completion rate | Completed divided by started, always shown with both numbers |
 
-Home shows visits and the four tabs, each with its number of users (different browsers, an estimate). All are
+Home shows seven numbers: visits, the four tabs, and the downloads of Referral and Healing. It does not show the
+number of users, which is an estimate and is on the private page. All are
 totals since counting began, so they only rise. A tab counts once per browser in 30 minutes, like a visit. Tabs
 have been counted since v11.96, so they start later than visits. The Antibiotic tab is not counted: it follows
 from Grading. Active users, started, completed and the completion rate are on the private page only.

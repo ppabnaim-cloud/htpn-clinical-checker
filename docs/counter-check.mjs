@@ -162,7 +162,7 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
   await p.reload({ waitUntil: 'domcontentloaded' }); await gate(p); ck('and a reload is not another', (await D()).visits === 1)
   await totals(); await p.evaluate('cntLoad()'); await p.click('#tabHome'); const t = await p.innerText('#cntCard')
   ck('the first page shows running totals only, not today or this month', !/today|this month/i.test(t), t)
-  ck('Home shows the five totals, the estimate, the line on privacy and the time', /1\s*Visits to the app\s*by 1 user/.test(t) && ['Findings', 'Grading', 'Referral', 'Healing'].every(x => new RegExp('0\\s*' + x + ' used\\s*by 0 users').test(t)) && (t.match(/\b0 downloads/g) || []).length === 2 && /Users is an estimate: one person may use two devices/.test(t) && /No names, photos or findings/.test(t) && /Last update \d/.test(t) && !/Antibiotic|Active users|Completed/.test(t), t)
+  ck('Home shows the seven totals, the line on privacy and the time, and no number of users', /1\s*Visits to the app/.test(t) && ['Findings used', 'Grading used', 'Referral used', 'Referral downloads', 'Healing used', 'Healing downloads'].every(x => new RegExp('0\\s*' + x).test(t)) && await p.locator('#cntGrid > div').count() === 7 && /No names, photos or findings/.test(t) && /Last update \d/.test(t) && !/user|visitor|Antibiotic|Active|Completed/i.test(t), t)
   ck('nothing runs off a phone', await p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
   /* The tabs, each once in a visit. */
   const use = async () => { const d = await D(); return core.USES.map(k => d['use.' + k] || 0).join() }
@@ -209,7 +209,7 @@ const photo = async (p, sel, name) => { await p.setInputFiles(sel, { name, mimeT
   ck('a photo added on Healing is use of Healing, and not of Findings', u['use.heal'] === h0 + 1 && u['use.find'] === f0, u); await p.context().close() }
 { const u = process.env.KV_REST_API_URL; delete process.env.KV_REST_API_URL; count.forget(); const p = await open(); await enter(p); await p.evaluate('cntLoad()'); await p.click('#tabHome'); ck('until then the first page shows no counter', !(await p.isVisible('#cntCard'))); process.env.KV_REST_API_URL = u; await p.context().close() }
 { apiDown = true; const p = await open(), e0 = errs.length; await enter(p); await p.evaluate('cntLoad()'); await p.click('#tabHome'); const t = await p.innerText('#cntCard')
-  ck('with the counter broken the first page says "not available", not nought', (t.match(/not available/g) || []).length === 5 && !/\b0\b/.test(t), t)
+  ck('with the counter broken the first page says "not available", not nought', (t.match(/not available/g) || []).length === 7 && !/\b0\b/.test(t), t)
   await p.click('#tabGrading'); await press(p, 'nophoto'); await pick(p, 'gangrene', 'local'); ck('and the app still works', /Wagner 4/.test(await p.innerText('#ruleOut')) && errs.length === e0)
   apiDown = false; await p.evaluate('cntLoad()'); await p.click('#tabHome'); ck('it recovers by itself', !/not available/.test(await p.innerText('#cntCard')))
   let g = gets.length; await p.evaluate('cntLast = 0; cntTick(); cntTick()'); await p.waitForTimeout(150); const one = gets.length - g

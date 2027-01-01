@@ -1620,36 +1620,14 @@ const main = async () => {
         demoTiles.every(t => t.n.length === 5 && t.n.every(Number.isFinite) && t.n[4] > 0),
         JSON.stringify(demoTiles.map(t => t.n)))
 
-  check('the healing screen offers the demo pair button',
-        await pg5.evaluate(`!!document.getElementById('healDemo')`))
-  check('the try-it paragraph points at the button rather than at Findings',
-        /Load the demo pair/i.test(healText) && !/Try it\.\s*On\s*Findings/i.test(healText),
-        healText.slice(0, 160).replace(/\s+/g, ' '))
+  /* The foot pair came off in v11.97: its later photograph cannot be outlined, so the demo never reached a
+     result. The flow is still run here by name, because it is the worked case of a refusal. */
+  check('the foot side offers no demo pair and no demo button',
+        !(await pg5.isVisible('#healDemo')) && await pg5.evaluate(`!document.querySelector('.healoffer')`)
+          && !/demo/i.test(healText), healText.slice(0, 160).replace(/\s+/g, ' '))
+  check('and its empty slots still say so', await pg5.evaluate(`document.querySelectorAll('.healempty').length === 2`))
 
-  /* The empty slot offers the photograph that belongs in it. The hazard this introduces is
-     a picture inside a slot being read as a measurement that exists, so the checks are about
-     how it is marked, not only that it is there. */
-  const offers = await pg5.evaluate(`(() => ({
-    n: document.querySelectorAll('.healoffer').length,
-    srcs: [...document.querySelectorAll('.healoffer img')].map(i => i.getAttribute('src')),
-    text: [...document.querySelectorAll('.healoffer')].map(o => o.innerText.replace(/\\s+/g, ' ')),
-    dashed: [...document.querySelectorAll('.healoffer')]
-      .every(o => getComputedStyle(o).borderStyle === 'dashed'),
-    stillEmpty: document.querySelectorAll('.healempty').length
-  }))()`)
-  check('each empty slot offers the photograph that belongs in it',
-        offers.n === 2
-          && /heal_dfu_day0/.test(offers.srcs[0] || '')
-          && /heal_dfu_day21/.test(offers.srcs[1] || ''),
-        JSON.stringify(offers.srcs))
-  check('the offered photograph is marked as not captured',
-        offers.text.length === 2 && offers.text.every(t => /not captured/i.test(t)),
-        JSON.stringify(offers.text.map(t => t.slice(0, 60))))
-  check('the offer is drawn as a suggestion, not as a captured photograph',
-        offers.dashed && offers.stillEmpty === 2,
-        JSON.stringify({ dashed: offers.dashed, nothingCapturedYet: offers.stillEmpty }))
-
-  await pg5.click('#healDemo')
+  await pg5.evaluate(`void loadHealDemo()`)
   await pg5.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 180000 })
   await pg5.waitForTimeout(600)
   demo = await pg5.evaluate(`(() => {
@@ -1835,6 +1813,37 @@ const main = async () => {
   await pg6.waitForTimeout(1200)
   await pg6.click('#tabHealing')
   await pg6.waitForTimeout(700)
+  /* The empty slot offers the photograph that belongs in it. The hazard this introduces is
+     a picture inside a slot being read as a measurement that exists, so the checks are about
+     how it is marked, not only that it is there. */
+  const offers = await pg6.evaluate(`(() => ({
+    n: document.querySelectorAll('.healoffer').length,
+    srcs: [...document.querySelectorAll('.healoffer img')].map(i => i.getAttribute('src')),
+    text: [...document.querySelectorAll('.healoffer')].map(o => o.innerText.replace(/\\s+/g, ' ')),
+    dashed: [...document.querySelectorAll('.healoffer')]
+      .every(o => getComputedStyle(o).borderStyle === 'dashed'),
+    stillEmpty: document.querySelectorAll('.healempty').length
+  }))()`)
+  check('each empty slot offers the photograph that belongs in it',
+        offers.n === 2
+          && /heal_pi_day0/.test(offers.srcs[0] || '')
+          && /heal_pi_day42/.test(offers.srcs[1] || ''),
+        JSON.stringify(offers.srcs))
+  check('the offered photograph is marked as not captured',
+        offers.text.length === 2 && offers.text.every(t => /not captured/i.test(t)),
+        JSON.stringify(offers.text.map(t => t.slice(0, 60))))
+  check('the offer is drawn as a suggestion, not as a captured photograph',
+        offers.dashed && offers.stillEmpty === 2,
+        JSON.stringify({ dashed: offers.dashed, nothingCapturedYet: offers.stillEmpty }))
+
+  /* Inside the card its thumbnail read as a photograph already supplied. */
+  check('an empty slot offers its demo below the card, not inside it',
+        await pg6.evaluate(`!document.querySelector('.healcard .healoffer') && !!document.querySelector('#healSlotA > .healoffer')`))
+  await pg6.click('[data-heal-demo="a"]')
+  await pg6.waitForFunction(`document.querySelectorAll('.healshot').length >= 1`, null, { timeout: 180000 })
+  check('tapping the offer fills that slot and leaves the other offered',
+        await pg6.evaluate(`Object.keys(loadHealSlots()).join() === 'a' && document.querySelectorAll('.healoffer').length === 1`))
+
   await pg6.click('#healDemo')
   await pg6.waitForFunction(`!document.getElementById('healDemo').disabled`, null, { timeout: 180000 })
   await pg6.waitForTimeout(600)
@@ -1913,7 +1922,7 @@ const main = async () => {
   await pg7.click('#tabHealing')
   await pg7.waitForTimeout(700)
 
-  await pg7.click('[data-heal-demo="a"]')
+  await pg7.evaluate(`void loadHealDemoOne('a')`)
   await pg7.waitForFunction(`document.querySelectorAll('.healshot').length >= 1`, null, { timeout: 180000 })
   await pg7.waitForTimeout(500)
   const half = await pg7.evaluate(`(() => {
@@ -1922,14 +1931,14 @@ const main = async () => {
              offers: document.querySelectorAll('.healoffer').length,
              note: (document.getElementById('healDemoNote') || {}).textContent || '' }
   })()`)
-  check('tapping one slot fills that slot and leaves the other offered',
+  check('filling one slot fills only that slot',
         half.slots.length === 1 && half.slots[0] === 'a'
-          && half.shots === 1 && half.offers === 1,
+          && half.shots === 1 && half.offers === 0,
         JSON.stringify({ slots: half.slots, shots: half.shots, offers: half.offers }))
   check('after one slot the screen says the other is still needed',
         /load the other one/i.test(half.note), half.note.slice(0, 140))
 
-  await pg7.click('[data-heal-demo="b"]')
+  await pg7.evaluate(`void loadHealDemoOne('b')`)
   await pg7.waitForFunction(`document.querySelectorAll('.healshot').length >= 2`, null, { timeout: 180000 })
   await pg7.waitForTimeout(500)
   const oneByOne = await pg7.evaluate(`(() => {
@@ -2167,10 +2176,6 @@ const main = async () => {
   check('the slots are named for the dressing, not for which is earlier',
         await pgS.evaluate(`[...document.querySelectorAll('.healhd')].map(e => e.textContent.trim()).join('/')`)
           === 'Pre-dressing image/Post-dressing image')
-  /* Inside the card its thumbnail read as a photograph already supplied. */
-  check('an empty slot offers its demo below the card, not inside it',
-        await pgS.evaluate(`!document.querySelector('.healcard .healoffer')
-                            && !!document.querySelector('#healSlotA > .healoffer')`))
 
   await pgS.evaluate(`loadHealDemo()`)
   await pgS.waitForTimeout(14000)

@@ -103,6 +103,11 @@ succeeds teaches a reader to expect success, which is the wrong lesson for a too
 honest answer is often "not from this photograph". It is also a real failure case worth
 keeping for the training backlog.
 
+**Not offered in the app since v11.97.** Dr Naim asked for the pair to come off the Healing tab, because
+a demo that never reaches a result does not show what the tab does. The failure itself has not been
+fixed: the outline can still come out far too small on a clean, red, granulating wound. The files stay
+here because the release checks use them as that failure case and the patient page's example shows them.
+
 ## What these images are for
 
 They are demonstration images, shipped so the app has something to show on the pressure
@@ -179,7 +184,7 @@ describe none of it numerically. That is the lesson the pair is here to teach.
 
 ## The ruler scales stored on the four healing samples
 
-The Healing tab's **Load the demo pair** button sets each photograph's scale the way a
+The Healing tab's **Load the demo pair** button (pressure injury side only since v11.97) sets each photograph's scale the way a
 clinician sets it, by two points on the printed ruler, rather than by a px/cm number
 nobody can check. Those two points are stored in the `HEAL_DEMO` table in `dfu/index.html`
 as `scale: "x1,y1,x2,y2,cm"`, in the photograph's own pixels:

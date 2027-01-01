@@ -6025,7 +6025,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v11.96';
+const BUILD = '2027-01-01 \u00b7 v11.97';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7724,6 +7724,10 @@ const HEAL_DEMO = {
   ]
 };
 function healDemoTiles(){ return HEAL_DEMO[DISEASE] || []; }
+/* The foot pair is not offered since v11.97, at Dr Naim's request: the outline model finds 0.08 % of the later
+   photograph, so the demo never reached a result. It stays listed because the scale tests run on it and a slot
+   filled before v11.97 must still be known as a demo. Offer a foot pair again once both of its photographs measure. */
+const healDemoShown = () => DISEASE !== 'dfu';
 
 /* One slot's worth of the flow: analyse the photograph, set its scale from the ruler, capture
    it into that slot, date it. This is the whole of what a clinician does at one visit, and the
@@ -8159,7 +8163,7 @@ function renderHealing(){
      the honest order, because a real pair is built one visit at a time, not in one tap. */
   const offerHtml = which => {
     const t = healDemoTiles()[which === 'b' ? 1 : 0];
-    if (!t) return '';
+    if (!t || !healDemoShown()) return '';
     return `<button class="healoffer" type="button" data-heal-demo="${which}">
       <img src="${t.src}" alt="${t.alt}">
       <span class="healofferlab">Demo \u00b7 not captured</span>
@@ -8258,6 +8262,7 @@ function renderHealing(){
   $('healSlotB').innerHTML = slotHtml(b, 'b', 'Post-dressing image') + (b ? '' : offerHtml('b'));
 
   const r = healCompare(a, b);
+  $('healDemo').classList.toggle('hidden', !healDemoShown());
   const v = $('healVerdict'); $('healPrint').classList.toggle('hidden', !r.ok);
   if (!r.ok){
     v.innerHTML = `<div class="healout none"><b>No healing measurement.</b> ${r.why}</div>`;

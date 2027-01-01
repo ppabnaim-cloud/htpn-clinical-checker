@@ -156,6 +156,15 @@ body.camon .toast{bottom:auto;top:64px}#camLast.hidden{display:block!important;v
 /* ── disclaimer gate ── */
 #gate{position:fixed;inset:0;z-index:9999;background:rgba(8,17,28,.96);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #gate.hidden{display:none}
+/* Bubbles drifting up while the disclaimer is read, as on the BLS platform: some behind the card, and some inside it,
+   behind the words, because on a phone the card is the whole screen. Movement and fading only, so a phone stays smooth,
+   and they end with the page. They stand still for anyone whose device asks for less motion. */
+.gate-box{position:relative;isolation:isolate}
+.drift{position:fixed;inset:0;overflow:hidden;pointer-events:none}.gate-box .drift{position:absolute;z-index:-1;border-radius:inherit}
+.drift i{position:absolute;border-radius:50%;border:1px solid #3fd6bd;background:radial-gradient(circle at 32% 28%,#fff,transparent 16%),radial-gradient(circle,transparent 52%,#3fd6bd);opacity:.3;--o:.42;animation:drift linear infinite}
+.gate-box .drift i{border-color:#12927e;background:radial-gradient(circle at 32% 28%,#fff,transparent 16%),radial-gradient(circle,transparent 45%,#1cb8a0);opacity:.16;--o:.24}
+@keyframes drift{from{transform:translate3d(0,55vh,0);opacity:0}18%{opacity:var(--o)}50%{transform:translate3d(1.4rem,0,0)}82%{opacity:var(--o)}to{transform:translate3d(-.6rem,-55vh,0);opacity:0}}
+@media (prefers-reduced-motion:reduce){.drift i{animation:none}}
 .gate-box{background:var(--card);border-radius:18px;max-width:640px;width:100%;padding:28px 26px;border-top:5px solid var(--amber);box-shadow:var(--shadow-lg);margin:auto}
 .tag{display:inline-block;background:var(--amber);color:var(--navy);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 11px;border-radius:999px}
 .gate-box h2{font-family:var(--serif);font-size:26px;margin:12px 0 6px;color:var(--navy);line-height:1.2}
@@ -199,7 +208,7 @@ body.arm-dfu .only-pi,body.arm-pi .only-dfu{display:none}
 .protocol li::before{content:"";position:absolute;left:0;top:9px;width:16px;height:16px;border-radius:50%;background:var(--teal);opacity:.9}
 .protocol li::after{content:"✓";position:absolute;left:3.5px;top:4.5px;color:#fff;font-size:11px;font-weight:700}
 .gate-box label{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;margin:12px 0;color:var(--text)}
-.gate-box label input{margin-top:4px;width:18px;height:18px;accent-color:var(--teal)}
+.gate-box label input{margin-top:4px;flex:none;width:18px;height:18px;accent-color:var(--teal)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:11px;padding:13px 20px;font-weight:600;font-size:15px;transition:.15s}
 .btn-primary{background:var(--navy);color:#fff;width:100%}
 .btn:disabled{opacity:.4;cursor:not-allowed}
@@ -1099,7 +1108,15 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
 <!-- ───────────── DISCLAIMER GATE ───────────── -->
 <div id="gate">
+  <div class="drift" aria-hidden="true"></div>
   <div class="gate-box">
+    <div class="drift" aria-hidden="true"></div>
+    <script>
+    /* Across %, down %, size in rem, seconds to rise: where each one rests, for those who have motion off. */
+    (() => { const B = [[6,18,5,19],[14,72,9,24],[21,40,3,15],[28,88,4,17],[33,12,7,22],[41,80,2.5,13],[47,6,3,16],[55,92,6,20],[61,22,2.5,14],[66,70,4,18],[73,10,9,26],[79,48,3.5,15],[84,84,7,21],[90,30,5,18],[95,62,3,14],[2,50,3,16],[37,58,2,12],[70,36,2,13]];
+      document.querySelectorAll('#gate .drift').forEach((d, n) => { d.innerHTML = B.filter((_, i) => !n || i % 3 !== 1).map(([x, y, s, t], i) =>
+        `<i style="left:${x}%;top:${y}%;width:${s}rem;height:${s}rem;animation-duration:${t}s;animation-delay:${-((i * 7 + n * 3) % t)}s"></i>`).join(''); }); })();
+    </script>
     <h2>Wound Vision</h2>
     <p style="font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:14px">A prototype by Dr Naim</p>
 
@@ -6007,7 +6024,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v11.94';
+const BUILD = '2027-01-01 \u00b7 v11.95';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -11884,7 +11901,7 @@ try { restoreTab(); caseStart(); } catch(e){ console.error('restore tab', e); }
 try { if ($('gate') && $('gate').classList.contains('hidden')) openHashTab(); } catch(e){}
 /* The help bubble on Home. It shows only the user guide's approved words, and stays hidden until a
    language is approved in help/guide.js. If it cannot load, the app is the same without it. */
-if (DISEASE === 'dfu') import('./help/help.js').then(m => m.start(new URLSearchParams(location.search).get('help') === 'draft')).catch(() => {});
+if (DISEASE === 'dfu') import('./help/help.js').then(m => m.start()).catch(() => {});
 </script>
 </body>
 </html>

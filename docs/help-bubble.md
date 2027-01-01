@@ -1,8 +1,11 @@
 # The help bubble
 
 A round button at the bottom right of the disclaimer page and of Home, on the foot side only. It rises gently
-until it has been opened once, and keeps still for anyone whose device asks for less motion. From v11.87, **hidden** until the user
-guide is signed. To look at it before then: `/dfu/?arm=dfu&help=draft`. It is marked as a draft there.
+until it has been opened once, and keeps still for anyone whose device asks for less motion. Shown to everyone
+since v11.95: the project lead decided on 1 January 2027 that the guide does not need a signature.
+
+The bubbles that drift up behind and inside the disclaimer card are separate, and only decoration. They follow
+the opening page of the BLS platform. Tests: `node docs/bubbles-check.mjs`.
 
 ## What it does
 
@@ -15,16 +18,11 @@ guide is signed. To look at it before then: `/dfu/?arm=dfu&help=draft`. It is ma
   **An ordinary name cannot be recognised**, which is why the warning never leaves the screen.
 - Nothing typed is sent, saved or counted.
 
-## Switching it on
+## Changing the guide
 
-1. The approver signs page 5 of the PDF and ticks the pages. Page 6 (the window's own words) must be among them. Malay also needs a language check.
-2. In `dfu/help/guide.js`, fill in `APPROVED` for that language: name, post and date; the pages ticked; and the
-   code printed at the foot of the signed PDF.
-3. `node docs/make-user-guide.mjs dfu/help` puts the final PDF beside the app, for the "Open the guide" link.
-4. `node docs/help-check.mjs`, then publish.
-
-Each language is switched on by itself, and only the ticked pages are quoted. If any word changes afterwards
-the code no longer matches, and that language goes back into hiding until it is signed again.
+1. Edit the words in `dfu/help/guide.js`, both languages, and raise `VERSION`.
+2. `node docs/make-user-guide.mjs` rebuilds the two PDFs in `dfu/help`, which the window links to.
+3. `node docs/help-check.mjs`, then publish.
 
 ## How well it finds the answer
 

@@ -1,10 +1,9 @@
 /* The help bubble on Home. It is not a chatbot: a question is matched, on this device, against the
-   approved user guide (guide.js), and the guide's own words are shown with their page. It writes no
+   user guide (guide.js), and the guide's own words are shown with their page. It writes no
    sentence of its own, so it cannot invent an answer, and nothing typed is sent, saved or logged.
 
-   Hidden until a language is approved in guide.js. index.html?arm=dfu&help=draft shows it early, marked
-   as a draft. Tests: node docs/help-check.mjs                                                        */
-import { GUIDE, VERSION, okPages } from './guide.js'
+   It is on the disclaimer page and on Home, for everyone on the foot side. Tests: node docs/help-check.mjs */
+import { GUIDE, VERSION } from './guide.js'
 
 /* ── finding the answer ── */
 /* Other words people use for each part of each page. Search words only; they are never shown.
@@ -65,7 +64,7 @@ const CSS = `#helpBub{position:fixed;right:16px;bottom:16px;width:56px;height:56
 #helpWin{position:fixed;right:16px;bottom:16px;width:390px;max-width:calc(100vw - 24px);max-height:min(640px,calc(100vh - 24px));max-height:min(640px,calc(100dvh - 24px));display:flex;flex-direction:column;background:#fff;color:#0b1f3a;border-radius:18px;box-shadow:0 16px 50px rgba(11,31,58,.4);z-index:61;font:14.5px/1.45 var(--sans,sans-serif);overflow:hidden}
 #helpWin .t{display:flex;align-items:center;gap:8px;background:#0b1f3a;color:#fff;padding:8px 8px 8px 16px}#helpWin .t h2{flex:1;margin:0;font:600 16px var(--sans,sans-serif);color:#fff}
 #helpWin .t button{min-width:44px;min-height:44px;border:1px solid #8fa0b1;border-radius:10px;background:transparent;color:#fff;font:600 14px var(--sans,sans-serif);cursor:pointer}#helpWin .t button[aria-pressed=true]{background:#fff;color:#0b1f3a}#helpWin .t .x{font-size:22px;line-height:1}
-#helpWin .w{background:#fff3dc;border-left:4px solid #e0962b;padding:8px 14px;font-weight:600}#helpWin .dr{background:#8a2a12;color:#fff;padding:5px 16px;font-size:13px;font-weight:600}
+#helpWin .w{background:#fff3dc;border-left:4px solid #e0962b;padding:8px 14px;font-weight:600}
 #helpWin .b{padding:12px 16px;display:flex;flex-direction:column;gap:9px;overflow:auto;overscroll-behavior:contain;min-height:0}#helpWin p{margin:0;font-size:14.5px}#helpWin .b>*{flex:none}
 #helpWin .q{min-height:46px;text-align:left;border:1.5px solid #9fb3c8;border-radius:12px;background:#fff;color:#0b1f3a;font:600 14.5px/1.3 var(--sans,sans-serif);padding:9px 13px;cursor:pointer}
 #helpWin .me{align-self:flex-end;max-width:90%;background:#e8eef4;border-radius:14px 14px 3px 14px;padding:8px 13px;overflow-wrap:anywhere}
@@ -84,10 +83,10 @@ const show = ([k, v, rows]) => k === 'h' ? `<h3>${rich(v)}</h3>` : k === 'ol' ||
   : k !== 'table' ? `<p class="${k}">${rich(v)}</p>` : v.length < 3 ? `<table><tr>${v.map(x => `<th scope="col">${rich(x)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${rich(x)}</td>`).join('')}</tr>`).join('')}</table>`
   : `<dl>${rows.map(r => `<dt>${rich(r[0])}</dt><dd>${r.slice(1).map((x, i) => `${esc(v[i + 1])}: ${rich(x)}`).join('<br>')}</dd>`).join('')}</dl>`
 
-export function start(draft) {
-  const pages = Object.fromEntries(Object.keys(GUIDE).map(l => [l, draft ? [1, 2, 3, 4] : okPages(l)])), langs = Object.keys(pages).filter(l => pages[l].length)
-  if (!langs.length || document.getElementById('helpBub')) return false
-  let L = langs.includes('ms') && /^ms/i.test(navigator.language || '') ? 'ms' : langs[0], view = null, raf = 0
+export function start() {
+  const langs = Object.keys(GUIDE), pages = Object.fromEntries(langs.map(l => [l, GUIDE[l].pages.map((_, i) => i + 1)]))
+  if (document.getElementById('helpBub')) return false
+  let L = /^ms/i.test(navigator.language || '') ? 'ms' : 'en', view = null, raf = 0
   const el = (tag, id) => { const e = document.createElement(tag); e.id = id; e.hidden = true; document.body.append(e); return e }
   const css = document.createElement('style'); css.textContent = CSS; document.head.append(css)
   const bub = el('button', 'helpBub'), win = el('section', 'helpWin'), home = document.getElementById('tab-home'), gate = document.getElementById('gate')
@@ -110,7 +109,7 @@ export function start(draft) {
     if (!h) win.hidden = true; bub.hidden = !h || isOpen(); document.body.classList.toggle('helpon', h); place() }
 
   function draw(focus) {
-    const g = GUIDE[L], u = g.ui, src = p => `<div class="s"><b>${u.source}:</b> ${esc(g.name)}, ${u.version} ${VERSION}, ${g.page} ${p}${draft ? '' : `<br><a href="help/wound-vision-user-guide-${L}.pdf#page=${p}" target="_blank" rel="noopener">${u.pdf}</a>`}</div>`
+    const g = GUIDE[L], u = g.ui, src = p => `<div class="s"><b>${u.source}:</b> ${esc(g.name)}, ${u.version} ${VERSION}, ${g.page} ${p}<br><a href="help/wound-vision-user-guide-${L}.pdf#page=${p}" target="_blank" rel="noopener">${u.pdf}</a></div>`
     const say = m => `<div class="a n"><b>${esc(m[0])}</b><span>${esc(m[1])}</span></div>`
     bub.setAttribute('aria-label', u.open); bub.setAttribute('aria-expanded', isOpen()); bub.setAttribute('aria-controls', 'helpWin'); win.lang = L; if (!isOpen()) return
     const ready = pages[L].map(p => `<button type="button" class="q" data-p="${p}">${esc(g.pages[p - 1].title)}</button>`).join('')
@@ -119,8 +118,8 @@ export function start(draft) {
     else { const all = view.page && partsOf(L, view.page), parts = !view.page ? [] : view.whole ? all : view.k != null ? [all[view.k]] : all.slice(0, view.page === 3 ? 1 : FIRST[view.page - 1])
       body = (view.q ? `<div class="me">${esc(view.q)}</div>` : '') + `<div id="helpAns" tabindex="-1" style="display:grid;gap:9px;outline:0">${view.kind === 'ok' ? '' : say(u[view.kind])}${parts.length ? `<div class="a">${src(view.page)}${view.k ? `<b>${esc(g.pages[view.page - 1].title)}</b>` : ''}${parts.flatMap(x => x.blocks).map(show).join('')}</div>` : ''}</div>`
         + (parts.length && parts.length < all.length ? `<button type="button" class="q" data-whole>${u.whole}</button>` : '') + (view.kind === 'none' ? `<b>${u.pick}</b>${ready}` : `<button type="button" class="q" data-back>&larr; ${u.back}</button>`) }
-    win.innerHTML = `<div class="t"><h2 id="helpH">${u.title}</h2>${langs.length > 1 ? langs.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === L}" aria-label="${l === 'ms' ? 'Bahasa Melayu' : 'English'}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('') : ''}<button type="button" class="x" aria-label="${u.close}">&times;</button></div>`
-      + (draft ? `<div class="dr">${esc(g.draft)}</div>` : '') + `<div class="w">${esc(u.warn)}</div><div class="b">${body}</div><form><input maxlength="200" aria-label="${u.ph}" placeholder="${u.ph}" autocomplete="off" autocapitalize="sentences" spellcheck="false"><button class="go">${u.ask}</button></form>`
+    win.innerHTML = `<div class="t"><h2 id="helpH">${u.title}</h2>${langs.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === L}" aria-label="${l === 'ms' ? 'Bahasa Melayu' : 'English'}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}<button type="button" class="x" aria-label="${u.close}">&times;</button></div>`
+      + `<div class="w">${esc(u.warn)}</div><div class="b">${body}</div><form><input maxlength="200" aria-label="${u.ph}" placeholder="${u.ph}" autocomplete="off" autocapitalize="sentences" spellcheck="false"><button class="go">${u.ask}</button></form>`
     const f = focus && win.querySelector(focus); if (f) f.focus({ preventScroll: true }) }
   const open = () => { bub.classList.remove('move'); win.hidden = false; view = null; draw('.q'); sync() }
   const close = back => { if (!isOpen()) return; win.hidden = true; view = null; win.textContent = ''; draw(); sync(); if (back) bub.focus({ preventScroll: true }) }
@@ -138,6 +137,6 @@ export function start(draft) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(true) } }, true)
   document.addEventListener('pointerdown', e => { if (isOpen() && !win.contains(e.target)) close(false) })
   const mo = new MutationObserver(sync); mo.observe(home, { attributes: true, attributeFilter: ['class'] }); mo.observe(gate, { attributes: true, attributeFilter: ['class'] })
-  addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); gate.addEventListener('scroll', soon, { passive: true }); const ro = new ResizeObserver(soon); ro.observe(home); if (gate.firstElementChild) ro.observe(gate.firstElementChild)
+  addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); gate.addEventListener('scroll', soon, { passive: true }); const ro = new ResizeObserver(soon); ro.observe(home); ro.observe(gate.querySelector('.gate-box'))
   draw(); sync(); return true
 }

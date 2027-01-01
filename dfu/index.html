@@ -206,6 +206,16 @@ details.more p{font-size:13.5px;line-height:1.6;color:var(--muted);margin-top:8p
 /* Each arm reads its own wording. Hidden rather than rewritten in script, so the gate needs no
    JavaScript to say the right thing and cannot briefly show the wrong one. */
 body.arm-dfu .only-pi,body.arm-pi .only-dfu{display:none}
+.mstbar{height:10px;border-radius:5px;background:#e4ebf3;overflow:hidden;margin:8px 0 12px}.mstbar i{display:block;height:100%;background:var(--teal-dim)}
+.msttiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(max-width:699px){.msttiles button:first-child:nth-last-child(odd){grid-column:1/-1}}@media(min-width:700px){.msttiles{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}}
+.msttiles button{font:inherit;text-align:left;background:#fff;border:1px solid #d5dfea;border-radius:11px;padding:9px 12px;min-height:58px;cursor:pointer;color:var(--navy);font-size:13px;font-weight:600;line-height:1.3}
+.msttiles button b{display:block;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}.msttiles button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+#mstSay{margin:0;font-size:15px}#mstSay b{font-size:19px;color:var(--navy)}#mstBox{margin-top:8px}#mstBox summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:600;color:var(--navy)}
+#mstFind{width:100%;max-width:360px;min-height:44px;font-size:16px;border:1px solid #d5dfea;border-radius:10px;padding:8px 12px}
+.mstscroll{overflow:auto;max-height:440px;border:1px solid #d5dfea;border-radius:10px}.msttab{border-collapse:collapse;font-size:13px;min-width:100%}
+.msttab th,.msttab td{padding:8px 10px;text-align:left;border-bottom:1px solid #d5dfea;white-space:nowrap}.msttab th{position:sticky;top:0;background:var(--cloud);font-size:12px;color:var(--muted)}
+.msttab td:nth-child(2){max-width:min(210px,34vw);overflow:hidden;text-overflow:ellipsis}.msttab .st{font-weight:600}.msttab .st::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;border:2px solid #8296ab}
+.msttab .st.ready::before{background:var(--teal-dim);border-color:var(--teal-dim)}.msttab .st.settle::before{background:#b4530a;border-color:#b4530a}.msttab .st.one::before,.msttab .st.wait::before{background:linear-gradient(90deg,var(--teal-dim) 50%,#fff 50%);border-color:var(--teal-dim)}
 .protocol{background:var(--cloud);border-radius:12px;padding:14px 16px;margin:14px 0}
 .protocol h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-dim);margin-bottom:8px}
 .protocol ul{list-style:none}
@@ -2322,6 +2332,25 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="step"><span class="n">&#9638;</span><h3>Readiness by class</h3>
       <span class="hint"><b class="arm-name">&mdash;</b></span></div>
     <div id="readyMatrix"></div>
+  </section>
+
+  <!-- One row for each image, graded or not: the only list in the app that can say what is still missing. The case
+       log cannot, because it gains a row only when a grade is given. -->
+  <section class="card tight only-dfu" id="masterCard">
+    <div class="step"><span class="n">&#9776;</span><h3>Image master list</h3><span class="hint">one row per image &middot; this device</span></div>
+    <p id="mstSay" aria-live="polite"></p>
+    <div id="mstBody">
+      <div class="mstbar" id="mstBar" aria-hidden="true"><i></i></div>
+      <div class="msttiles" id="mstTiles"></div>
+      <p class="small" id="mstAlso" style="margin:9px 0 0"></p>
+      <div class="labnav" style="margin-top:10px"><button class="btn btn-teal btn-sm" id="mstXlsx">Download Excel</button><button class="btn btn-ghost btn-sm" id="mstCopy">Copy for Sheets</button></div>
+      <details id="mstBox"><summary>Show the list</summary>
+        <input type="search" id="mstFind" placeholder="Find an image or patient code" aria-label="Find an image or patient code" autocomplete="off">
+        <p class="small" id="mstCount" style="margin:8px 0 4px"></p>
+        <div class="mstscroll" tabindex="0" role="region" aria-label="Image master list"><table class="msttab"><thead></thead><tbody></tbody></table></div>
+        <button class="btn btn-ghost btn-sm hidden" id="mstMore" style="margin-top:8px">Show 100 more</button></details>
+      <p class="small" style="margin:10px 0 0"><b>Ground truth</b> here means two graders chose the same Wagner grade, or a third person settled it. One grader alone is not enough.</p>
+    </div>
   </section>
 
   <section class="card tight">
@@ -6037,7 +6066,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v12.0';
+const BUILD = '2027-01-01 \u00b7 v12.1';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -9111,7 +9140,7 @@ function renderDashboard(){
   $('dashTiles').innerHTML = tiles.map(([k, v, lab, sub]) =>
     `<div class="tile${k === 'w' ? ' warn' : ''}"><div class="v">${v}</div><div class="k">${lab}</div><div class="s">${sub}</div></div>`).join('');
   $('dashWhen').textContent = log.length ? 'counted just now' : 'nothing on this arm yet';
-  renderReadyMatrix();
+  renderReadyMatrix(); try { renderMaster(); } catch(e){ console.warn('master list', e); }
   /* Kept, but out of the tile grid: it is the only number here that spans both arms, and sitting
      among arm-scoped tiles it read as this arm's total. */
   /* The cross-arm image total and its caveat are gone with the rest of the explanatory text.
@@ -9940,7 +9969,7 @@ const loadSeen  = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)
 const loadRuns  = () => { try { return JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch(e){ return []; } };
 function noteSeen(items){
   const m = loadSeen(); const now = new Date().toISOString();
-  items.forEach(it => { const k = labKey(it); if (!m[k]) m[k] = { name: it.name, first: now }; });
+  items.forEach(it => { const k = labKey(it); if (!m[k]) m[k] = { name: it.name, first: now, t: it.wtype }; });
   try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch(e){ /* counting is not worth a crash */ }
   return Object.keys(m).length;
 }
@@ -10916,7 +10945,8 @@ $('labClear') && ($('labClear').onclick = () => {
 $('labRemove') && ($('labRemove').onclick = () => {
   const it = pool[cur]; if (!it) return;
   if (!confirm(`Remove ${it.name} from this session, and delete any ticks stored for it?\n\nThe file itself is not touched — only this app's record of it.`)) return;
-  try { const m = loadLabels(); delete m[labKey(it)]; localStorage.setItem(LABELS_KEY, JSON.stringify(m)); } catch(e){}
+  try { const m = loadLabels(); delete m[labKey(it)]; localStorage.setItem(LABELS_KEY, JSON.stringify(m));
+        const sn = loadSeen(); delete sn[labKey(it)]; localStorage.setItem(SEEN_KEY, JSON.stringify(sn)); } catch(e){}     // or it would wait for a grade for ever
   if (it.url) URL.revokeObjectURL(it.url);
   pool.splice(cur, 1);
   if (cur >= pool.length) cur = Math.max(0, pool.length - 1);
@@ -11795,6 +11825,86 @@ function fairCsv(){
   const esc = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   fairDown('fair-grades-' + new Date().toISOString().slice(0, 10) + '.csv', 'text/csv', L.map(l => l.map(esc).join(',')).join('\r\n'));
 }
+/* ═══════════════════════════ image master list ═══════════════════════════
+   Every photograph added in step A, one row each, and what its ground truth still needs.
+   While two graders are still working apart nothing here gives a grade away: an image in that round says
+   who has read it and no more, and one they differ on stays hidden until the third person has settled it. */
+const MST = [['ready', 'Ground truth ready'], ['one', 'Second grader needed'], ['wait', 'Both graded, not compared yet'], ['settle', 'Graders differ'], ['none', 'Not graded'], ['cant', 'Cannot be graded']];
+const MST_COLS = ['No.', 'Image', 'Status', 'Wagner', 'Graded by', 'How', 'Patient code', 'Added', 'Tissue findings', 'Tissue painted', 'Culture', 'Skin type'];
+let mstPick = '', mstShow = 100, mstPainted = new Set();
+function masterRows(){
+  const L = loadLabels(), seen = loadSeen(), f = fairSum(), o = f.o, me = deviceId(), flab = Object.fromEntries(FEAT_OPTS), logs = {};
+  const busy = Object.keys(o.graders).length > 0 && !f.done;      // someone is still grading apart: no grade is shown for any image
+  const fairKeys = new Set(Object.values(o.graders).flatMap(m => Object.keys(m))), final = fairFinal(), none = new Set(f.none || []);
+  loadLog().forEach(r => { const id = String(r.id); if (rowArm(r) !== 'pi' && id.startsWith('B|') && id.split('|').length > 3) (logs[id.slice(2, id.lastIndexOf('|'))] = logs[id.slice(2, id.lastIndexOf('|'))] || []).push(r); });
+  /* A case log row from this device alone, with no image and no label behind it, is an image that was taken out. */
+  const keys = new Set(Object.keys(seen).concat(Object.keys(L), [...fairKeys], Object.keys(logs).filter(k => logs[k].some(r => r.device && r.device !== me))));
+  const isPi = k => L[k] ? labelArm(L[k]) === 'pi' : (seen[k] || {}).t === 'pi';
+  return [...keys].filter(k => !isPi(k)).map(k => {
+    const e = L[k] || {}, lg = logs[k] || [], got = {}; let st, w = '', who = [], how = '';
+    Object.entries(graderViews(e)).forEach(([g, v]) => { if (v.w) got[g] = v.w; });
+    if (e.w && !Object.values(got).includes(e.w)) got[((e.r || {}).grader || '').trim() || 'No name recorded'] = e.w;
+    lg.forEach(r => { if (r.device && r.device !== me && r.gt_wagner) got[r.grader || 'No name recorded'] = String(r.gt_wagner);
+      if (r.gt_wagner && r.rater2_wagner) got[r.rater2 || 'Second grader'] = String(r.rater2_wagner); });
+    const done = Object.keys(got).find(g => /^(Agreed|Settled): /.test(g));
+    if (final[k] || done){ [w, how] = final[k] || [got[done], done]; st = 'ready'; who = [how.replace(/^(Agreed|Settled): /, '')]; how = /^Agreed/.test(how) ? 'Two graders, each on their own' : 'Settled by a third person'; }
+    else if (fairKeys.has(k)){
+      who = [...new Set(Object.keys(o.graders).filter(g => o.graders[g][k]).concat(Object.keys(got)))];
+      st = !f.done ? (who.length > 1 ? 'wait' : 'one') : none.has(k) || (o.settle[k] && !o.settle[k].g) ? 'cant' : 'settle';
+      w = st === 'cant' ? '' : 'Hidden'; how = st === 'one' ? 'One grader' : 'Two graders, each on their own';
+    } else {
+      who = Object.keys(got); const g = [...new Set(Object.values(got))]; w = busy && g.length ? 'Hidden' : g.join(' / ');
+      st = !who.length ? 'none' : who.length < 2 ? 'one' : g.length > 1 ? 'settle' : 'ready';
+      how = !who.length ? '' : who.length < 2 ? 'One grader' : 'Two graders, not hidden from each other';
+    }
+    const cult = [...new Set([].concat((e.r || {}).organisms || [], ...lg.map(r => r.organisms || [])).filter(Boolean))].join(', ');
+    return { k, name: k.split('|')[0], st, w, who: who.join(' + '), how, code: ((e.r || {}).case_id || '').trim().toUpperCase() || caseIdOf(k.split('|')[0]), at: (seen[k] || {}).first || (lg[0] || {}).when || '',
+      feats: (e.f || []).map(x => flab[x] || x).join(', '), paint: mstPainted.has(k), cult, skin: e.s || '' };
+  }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+const mstName = st => MST.find(x => x[0] === st)[1], mstDate = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const mstLine = (r, i) => [i + 1, r.name, mstName(r.st), r.w, r.who, r.how, r.code, mstDate(r.at), r.feats, r.paint ? 'Yes' : 'No', r.cult, r.skin];
+function mstSum(R){ const n = Object.fromEntries(MST.map(([s]) => [s, R.filter(r => r.st === s).length])), can = R.length - n.cant;
+  return { n, can, left: can - n.ready, also: [['tissue findings', R.filter(r => r.feats).length], ['tissue painted', R.filter(r => r.paint).length], ['culture result', R.filter(r => r.cult).length], ['skin type', R.filter(r => r.skin).length]] }; }
+function renderMaster(again){
+  if (!$('masterCard') || DISEASE === 'pi') return;
+  if (!again) maskKeys().then(l => { if (l.length !== mstPainted.size || l.some(k => !mstPainted.has(k))){ mstPainted = new Set(l); renderMaster(true); } }).catch(() => {});
+  const R = masterRows(), s = mstSum(R), esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  $('mstBody').classList.toggle('hidden', !R.length);
+  $('mstSay').innerHTML = !R.length ? 'No images yet. Add them in <b style="font-size:inherit">Study team, step A</b>. Each one appears here at once, graded or not.'
+    : s.left ? `<b>${s.left} of ${s.can}</b> ${s.can === 1 ? 'image' : 'images'} still ${s.left === 1 ? 'needs' : 'need'} a ground truth` : `<b>All ${s.can}</b> have a ground truth`;
+  if (!R.length) return;
+  $('mstBar').firstElementChild.style.width = (s.can ? 100 * s.n.ready / s.can : 0) + '%';
+  if (mstPick && !s.n[mstPick]) mstPick = '';
+  $('mstTiles').innerHTML = [['', 'All images', R.length], ...MST.map(([k, t]) => [k, t, s.n[k]])].filter(([k, , n]) => n || !['wait', 'settle', 'cant'].includes(k))
+    .map(([k, t, n]) => `<button data-st="${k}" aria-pressed="${k === mstPick}"><b>${n}</b>${t}</button>`).join('');
+  $('mstAlso').textContent = `Also recorded, of ${count(R.length, 'image')}: ` + s.also.map(([t, n]) => `${t} ${n}`).join(', ') + '.';
+  const q = $('mstFind').value.trim().toLowerCase(), F = R.map((r, i) => [r, i]).filter(([r]) => (!mstPick || r.st === mstPick) && (!q || (r.name + ' ' + r.code).toLowerCase().includes(q)));
+  $('mstCount').textContent = `${mstPick ? mstName(mstPick) : 'All images'}: ${F.length > mstShow ? `first ${mstShow} of ${F.length}` : F.length}`;
+  const T = $('mstBox').querySelector('table'); T.tHead.innerHTML = '<tr>' + MST_COLS.map(c => `<th scope="col">${c}</th>`).join('') + '</tr>';
+  T.tBodies[0].innerHTML = F.slice(0, mstShow).map(([r, i]) => '<tr>' + mstLine(r, i).map((v, j) => j === 2 ? `<td class="st ${r.st}">${v}</td>` : `<td${j === 1 ? ` title="${esc(v)}"` : ''}>${esc(v) || '\u2014'}</td>`).join('') + '</tr>').join('');
+  $('mstMore').classList.toggle('hidden', F.length <= mstShow);
+}
+$('mstTiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; mstPick = b.dataset.st; mstShow = 100; $('mstBox').open = true; renderMaster(true); const on = $('mstTiles').querySelector(`[data-st="${mstPick}"]`); if (on) on.focus(); };
+$('mstFind').oninput = () => { mstShow = 100; renderMaster(true); };
+$('mstMore').onclick = () => { mstShow += 100; renderMaster(true); };
+$('mstCopy').onclick = async () => {
+  /* A cell that starts with = + - or @ would be run as a formula by the sheet it is pasted into. */
+  const t = [MST_COLS, ...masterRows().map(mstLine)].map(l => l.map(v => String(v).replace(/[\t\r\n]+/g, ' ').replace(/^(?=[=+\-@])/, "'")).join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(t); toast('Copied. Open a blank sheet, tap cell A1 and paste'); } catch(e){ toast('Copying is blocked in this browser. Use Download Excel'); }
+};
+$('mstXlsx').onclick = async () => {
+  try {
+    if (!window.xlsxBook) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'xlsx.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const R = masterRows(), s = mstSum(R), h = t => ({ h: t }), pc = (a, b) => b ? { p: a / b } : '', day = new Date().toISOString().slice(0, 10);
+    const b = xlsxBook([['Summary', [[h('Wound Vision: image master list, diabetic foot')], ['Made on', { d: day }], ['Device', deviceId()], [], [h('Still need a ground truth'), h('Images'), h('Share')], ['Pending', s.left, pc(s.left, s.can)], ['Ready', s.n.ready, pc(s.n.ready, s.can)], ['Images that can be graded', s.can], [],
+        [h('Status'), h('Images')], ...MST.map(([k, t]) => [t, s.n[k]]), ['All images', R.length], [], [h('Also recorded'), h('Images')], ...s.also.map(([t, n]) => [t[0].toUpperCase() + t.slice(1), n]), [],
+        ['Ground truth: two graders chose the same Wagner grade, or a third person settled it.'], ['"Hidden": blind grading is not finished, or a third person has not settled it yet.'], ['"Not hidden from each other": the second grader could see the first grade. Do not use these to work out agreement.'],
+        ['The list holds the images added on this device only.'], ['The Wagner grade here is read from a photo. It does not confirm depth, bone involvement or infection.']]],
+      ['Images', [MST_COLS.map(h), ...R.map((r, i) => { const l = mstLine(r, i); if (r.at) l[7] = { d: r.at.slice(0, 10) }; return l; })], { table: true, w: [6, 38, 30, 10, 30, 36, 16, 14, 40, 14, 24, 10] }]]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `image-master-list-${day}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch(e){ console.warn('master list', e); toast('The Excel file could not be made. Check the internet connection'); }
+};
 $('fairSend').onclick = () => { const w = $('fairWho').value, m = fairLoad().graders[w]; if (!m) return;
   fairDown(`fair-grades-${w.replace(/[^A-Za-z]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', JSON.stringify({ kind: 'wound-vision-fair-grades', v: 1, who: w, grades: m }));
   toast('Your grades file is in your downloads. Send it to the study lead only'); };

@@ -12230,8 +12230,8 @@ function renderMaster(again){
     : j === 2 ? `<td class="st ${r.st}">${l[j]}</td>` : `<td${j === 1 ? ` title="${esc(l[j])}"` : ''}>${esc(l[j]) || '\u2014'}</td>`).join('') + '</tr>'; }).join('');
   $('mstMore').classList.toggle('hidden', F.length <= mstShow);
 }
-$('mstTiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; mstPick = b.dataset.st; cuPick = ''; mstShow = 100; $('mstBox').open = true; renderMaster(true); const on = $('mstTiles').querySelector(`[data-st="${mstPick}"]`); if (on) on.focus(); };
-$('mstCult').onclick = e => { const b = e.target.closest('button'); if (!b) return; cuPick = cuPick === b.dataset.cu ? '' : b.dataset.cu; const k = b.dataset.cu; mstPick = ''; mstShow = 100; $('mstBox').open = true; renderMaster(true); const on = $('mstCult').querySelector(`[data-cu="${k}"]`); if (on) on.focus(); };
+$('mstTiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; mstPick = b.dataset.st; cuPick = ''; mstShow = 100; $('mstBox').open = true; renderMaster(true); $('mstBox').querySelector('.mstscroll').scrollTo(0, 0); const on = $('mstTiles').querySelector(`[data-st="${mstPick}"]`); if (on) on.focus(); };
+$('mstCult').onclick = e => { const b = e.target.closest('button'); if (!b) return; cuPick = cuPick === b.dataset.cu ? '' : b.dataset.cu; const k = b.dataset.cu; mstPick = ''; mstShow = 100; $('mstBox').open = true; renderMaster(true); $('mstBox').querySelector('.mstscroll').scrollTo(0, 0); const on = $('mstCult').querySelector(`[data-cu="${k}"]`); if (on) on.focus(); };
 $('mstBox').querySelector('tbody').onclick = e => { const b = e.target.closest('[data-ed]'); if (b) cultOpen(b.dataset.k, b.dataset.ed); };
 $('mrnShow').onclick = () => mrnSee(!mrnOn);
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => mrnSee(false)));       // seen only while it is being looked at

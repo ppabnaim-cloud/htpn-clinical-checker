@@ -250,9 +250,9 @@ await cap(8, 'The criterion is a distance, so the app refuses to guess it',
 await show('#pubResult', 7000)
 
 // set the scale through the real ruler, then watch the criterion become answerable
-await show('#scaleBtn', 1200)
-await p.fill('#scaleCm', '2').catch(() => {})
-await p.locator('#scaleBtn').click().catch(() => {})
+await show('#szActs', 1200)
+await p.locator('#szActs button').first().click().catch(() => {})
+await p.fill('#szCm', '2').catch(() => {})
 await beat(900)
 {
   const box = await p.locator('#viewer').boundingBox()

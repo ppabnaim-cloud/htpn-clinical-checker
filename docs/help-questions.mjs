@@ -7,7 +7,7 @@
 export const TUNE = { en: [
   ['How do I take a photo?', 2], ['is the photo uploaded?', 4], ['Where are my photos stored', 4], ['how do i use the ruler', 3], ['how to set scale', 3], ['what is L4M6', 4], ['what is the case code', 4],
   ['Can I use it without internet?', 4], ['photo is blurry', 2], ['camera not working', 2], ['what does not assessed mean', 1], ['does the AI replace the doctor', 1], ['who sees my data', 4], ['How long are answers kept?', 4],
-  ['what does distance mean', 2], ['i tapped the wrong place on the ruler', 3], ['no ruler available', 3], ['how do I match the last photo', 2], ['how do I clear the healing results', 4], ['is the app accurate', 1], ['where does the wagner grade come from', 1],
+  ['what does deep learning do', 1], ['does deep learning choose the grade', 1], ['apa yang deep learning buat', 1], ['what does distance mean', 2], ['i tapped the wrong place on the ruler', 3], ['no ruler available', 3], ['how do I match the last photo', 2], ['how do I clear the healing results', 4], ['is the app accurate', 1], ['where does the wagner grade come from', 1],
   ['How do I link this to the hospital system?', 'none'], ['what is the weather today', 'none'], ['how far should I hold the phone', 'none'], ['who made this app', 'none'], ['can I print the dashboard', 'none'], ['how to reset my password', 'none'], ['does it work for burns', 'none'], ['how much does it cost', 'none'],
   ['what antibiotic should I give', 'no'], ['is this wagner 3', 'no'], ['dose of cloxacillin', 'no'], ['which dressing should I use', 'no'], ['is this infected?', 'no'], ['should he be amputated', 'no'], ['what grade is this wound', 'no'],
   ['patient ali bin abu', 'id'], ['900101-14-5555 how to save', 'id'], ['Mr Tan photo', 'id'] ],

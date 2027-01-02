@@ -3,30 +3,30 @@
    Clinical advice does not belong here unless it names its source. Words in **bold** that name a button
    are the app's own, and stay in English in the Malay text, because the app is in English.
    After any change: a new VERSION, then node docs/make-user-guide.mjs, so that the PDF people open says the same. */
-export const VERSION = '0.6'
+export const VERSION = '0.7'
 
 const en = {
   lang: 'en-GB', name: 'Wound Vision User Guide', sub: 'For doctors and nurses. Diabetic foot wounds only.',
   page: 'page', about: v => `Describes the app at ${v}`,
   shots: { cam: 'The camera screen, with a demo photo', scale: 'Tapping two points on the ruler, with a demo photo' },
   pages: [
-    { title: 'What does the AI do, and what do I do?', blocks: [
+    { title: 'What does the app do, and what do I do?', blocks: [
       ['p', 'Wound Vision helps you look at a diabetic foot wound in the same careful way each time. It is a **prototype**. Its training and checking are not finished. It does not replace your examination.'],
       ['table', ['The app does, from the photo', 'You do, at the bedside'], [
-        ['Draws a line around the wound', 'Check that the line matches the wound'],
-        ['Estimates slough and dead tissue from their colour', 'Check the depth, and probe to bone'],
-        ['Estimates redness around the wound, once a scale is set', 'Check for warmth, swelling and pain'],
+        ['Draws a line around the wound, using deep learning', 'Check that the line matches the wound'],
+        ['Estimates slough using deep learning, and dead tissue from its colour', 'Check the depth, and probe to bone'],
+        ['Estimates redness around the wound from its colour, once a scale is set', 'Check for warmth, swelling and pain'],
         ['Measures the wound area on **Healing**, once a scale is set', 'Check for pus, abscess, gangrene and signs of sepsis, and check the blood supply']]],
       ['h', 'Where each result comes from'],
       ['table', ['Tab', 'Comes from'], [
         ['**Findings**', 'The photo, and the signs you mark there yourself'],
-        ['**Grading**: Wagner and Texas', 'Your own answers. The AI does not fill them in'],
+        ['**Grading**: Wagner and Texas', 'Your own answers. Deep learning does not fill them in'],
         ['**Antibiotic**: infection severity and antibiotic support', 'Your own answers. No result shows until they are complete, unless there are signs of sepsis'],
         ['**Referral**: the note and its urgency', 'Your answers under Grading and Antibiotic, and what you type'],
         ['**Healing**', 'Two photos of the same wound on different dates']]],
       ['h', 'When the app is unsure'],
       ['ul', ['**Not assessed** means the app could not read it. It does not mean normal.',
-        'If the photo is too dark, the AI stays off. Use your own examination.',
+        'If the photo is too dark, deep learning stays off. Use your own examination.',
         'The app can miss a wound, or draw the line in the wrong place.']],
       ['box', 'You decide the diagnosis, the grade and the treatment. The **Antibiotic** tab is decision support, not a prescription.']] },
     { title: 'How do I take a good wound photo?', shot: 'cam', blocks: [
@@ -52,19 +52,19 @@ const en = {
       ['p', 'A photo does not show real size. The app needs one known length in the photo before it can give centimetres.'],
       ['h', 'On Findings'],
       ['ol', ['Choose two marks on the ruler, for example 0 and 5 cm.',
-        'Type the true length between them in the **cm** box. Here, type 5.',
-        'Press **Set the scale from a known length**.',
-        'Tap the first mark, then the second mark.',
-        'The button changes to **Reset scale**. The scale is now set.']],
-      ['box', '**Check the number in the cm box before you tap.** If it says 1 and you tap 10 cm of ruler, every length will be 10 times too small.'],
+        'Under the photo, press **Measure wound size**.',
+        'Type the true length between the marks. Here, type 5.',
+        'Tap the first mark on the photo, then the second mark.',
+        'The wound size appears. The scale is now set.']],
+      ['box', '**Check the number in the cm box before you tap.** If you type 1 and tap 10 cm of ruler, every length will be 10 times too small.'],
       ['h', 'On Healing'],
       ['ol', ['Type the true length in the **cm** box under the photo.', 'Press **Set scale**, then tap the two ends.', 'Do the same for the second photo.']],
       ['h', 'Good to know'],
       ['ul', ['Each new photo needs its own scale.',
-        'Tapped the wrong place? Press **Reset scale** and tap again.',
+        'Tapped the wrong place? On Findings, press **Set the scale again**. On Healing, press **Reset scale**.',
         'The ruler must be level with the wound. If it is nearer or further away, the size will be wrong.',
         'No ruler? Any object of known length in the photo will do. A scale cannot be added if there is nothing to measure against.',
-        'If the line around the wound is wrong, press **Measure the wound myself** on Findings, or **Measure length × width** on Healing.']]] },
+        'If the line around the wound is wrong, press **Outline wrong? Measure it yourself** on Findings, or **Measure length × width** on Healing.']]] },
     { title: 'What is saved, and for how long?', blocks: [
       ['table', ['What', 'Where', 'How long'], [
         ['Wound photos', 'Not saved by the app and not sent', 'Gone when you close the page'],
@@ -88,23 +88,23 @@ const ms = {
   page: 'muka surat', about: v => `Menerangkan aplikasi versi ${v}`,
   shots: { cam: 'Skrin kamera, dengan gambar contoh', scale: 'Menyentuh dua titik pada pembaris, dengan gambar contoh' },
   pages: [
-    { title: 'Apa yang AI buat, dan apa yang saya buat?', blocks: [
+    { title: 'Apa yang aplikasi buat, dan apa yang saya buat?', blocks: [
       ['p', 'Wound Vision membantu anda menilai luka kaki diabetes dengan cara teliti yang sama setiap kali. Ia masih **prototaip**. Latihan dan pengesahannya belum selesai. Ia tidak menggantikan pemeriksaan anda.'],
       ['table', ['Aplikasi buat, daripada gambar', 'Anda buat, di sisi katil'], [
-        ['Melukis garisan di sekeliling luka', 'Semak sama ada garisan itu sepadan dengan luka'],
-        ['Menganggar slough dan tisu mati berdasarkan warna', 'Periksa kedalaman, dan lakukan ujian probe-to-bone'],
-        ['Menganggar kemerahan di sekeliling luka, selepas skala ditetapkan', 'Periksa kehangatan, bengkak dan sakit'],
+        ['Melukis garisan di sekeliling luka, menggunakan deep learning', 'Semak sama ada garisan itu sepadan dengan luka'],
+        ['Menganggar slough menggunakan deep learning, dan tisu mati berdasarkan warna', 'Periksa kedalaman, dan lakukan ujian probe-to-bone'],
+        ['Menganggar kemerahan di sekeliling luka berdasarkan warna, selepas skala ditetapkan', 'Periksa kehangatan, bengkak dan sakit'],
         ['Mengukur luas luka di **Healing**, selepas skala ditetapkan', 'Periksa nanah, abses, gangren, tanda sepsis dan bekalan darah']]],
       ['h', 'Dari mana datangnya setiap keputusan'],
       ['table', ['Tab', 'Datang daripada'], [
         ['**Findings**', 'Gambar, dan tanda yang anda sendiri tandakan di situ'],
-        ['**Grading**: Wagner dan Texas', 'Jawapan anda sendiri. AI tidak mengisinya'],
+        ['**Grading**: Wagner dan Texas', 'Jawapan anda sendiri. Deep learning tidak mengisinya'],
         ['**Antibiotic**: tahap jangkitan dan sokongan antibiotik', 'Jawapan anda sendiri. Keputusan tidak dipaparkan sehingga jawapan lengkap, kecuali ada tanda sepsis'],
         ['**Referral**: nota rujukan dan tahap segera', 'Jawapan anda di Grading dan Antibiotic, dan apa yang anda taip'],
         ['**Healing**', 'Dua gambar luka yang sama pada tarikh berbeza']]],
       ['h', 'Apabila aplikasi tidak pasti'],
       ['ul', ['**Not assessed** bermaksud aplikasi tidak dapat membacanya. Ia tidak bermaksud normal.',
-        'Jika gambar terlalu gelap, AI tidak digunakan. Bergantung pada pemeriksaan anda sendiri.',
+        'Jika gambar terlalu gelap, deep learning tidak digunakan. Bergantung pada pemeriksaan anda sendiri.',
         'Aplikasi boleh terlepas luka, atau melukis garisan di tempat yang salah.']],
       ['box', 'Anda yang menentukan diagnosis, gred dan rawatan. Tab **Antibiotic** ialah sokongan keputusan, bukan preskripsi.']] },
     { title: 'Bagaimana mengambil gambar luka yang baik?', shot: 'cam', blocks: [
@@ -130,19 +130,19 @@ const ms = {
       ['p', 'Gambar tidak menunjukkan saiz sebenar. Aplikasi memerlukan satu ukuran yang diketahui dalam gambar sebelum boleh memberi nilai sentimeter.'],
       ['h', 'Di Findings'],
       ['ol', ['Pilih dua tanda pada pembaris, contohnya 0 dan 5 cm.',
-        'Taip jarak sebenar antara dua tanda itu dalam kotak **cm**. Untuk contoh ini, taip 5.',
-        'Tekan **Set the scale from a known length**.',
-        'Sentuh tanda pertama, kemudian tanda kedua.',
-        'Butang itu bertukar kepada **Reset scale**. Skala telah ditetapkan.']],
-      ['box', '**Semak nombor dalam kotak cm sebelum menyentuh gambar.** Jika kotak menunjukkan 1 tetapi anda menyentuh 10 cm pada pembaris, setiap ukuran panjang akan menjadi 10 kali lebih kecil daripada yang sebenar.'],
+        'Di bawah gambar, tekan **Measure wound size**.',
+        'Taip jarak sebenar antara dua tanda itu. Untuk contoh ini, taip 5.',
+        'Sentuh tanda pertama pada gambar, kemudian tanda kedua.',
+        'Saiz luka akan dipaparkan. Skala telah ditetapkan.']],
+      ['box', '**Semak nombor dalam kotak cm sebelum menyentuh gambar.** Jika anda menaip 1 tetapi menyentuh 10 cm pada pembaris, setiap ukuran panjang akan menjadi 10 kali lebih kecil daripada yang sebenar.'],
       ['h', 'Di Healing'],
       ['ol', ['Taip jarak sebenar dalam kotak **cm** di bawah gambar.', 'Tekan **Set scale**, kemudian sentuh kedua-dua hujung.', 'Buat perkara yang sama untuk gambar kedua.']],
       ['h', 'Perlu tahu'],
       ['ul', ['Setiap gambar baharu memerlukan skala sendiri.',
-        'Tersalah sentuh? Tekan **Reset scale** dan sentuh semula.',
+        'Tersalah sentuh? Di Findings, tekan **Set the scale again**. Di Healing, tekan **Reset scale**.',
         'Pembaris mesti sama aras dengan luka. Jika lebih dekat atau lebih jauh, saiz akan salah.',
         'Tiada pembaris? Apa-apa objek yang diketahui panjangnya dalam gambar boleh digunakan. Skala tidak boleh ditambah jika tiada apa-apa untuk dijadikan ukuran.',
-        'Jika garisan di sekeliling luka salah, tekan **Measure the wound myself** di Findings, atau **Measure length × width** di Healing.']]] },
+        'Jika garisan di sekeliling luka salah, tekan **Outline wrong? Measure it yourself** di Findings, atau **Measure length × width** di Healing.']]] },
     { title: 'Apa yang disimpan, dan berapa lama?', blocks: [
       ['table', ['Perkara', 'Di mana', 'Berapa lama'], [
         ['Gambar luka', 'Tidak disimpan oleh aplikasi dan tidak dihantar', 'Hilang apabila anda menutup halaman'],

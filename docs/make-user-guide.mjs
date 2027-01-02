@@ -15,8 +15,8 @@ const src = readFileSync(join(app, 'index.html'), 'utf8'), ver = src.match(/BUIL
 
 /* 1. the names in bold */
 const plain = src.replace(/&rsquo;|\\u2019|’/g, "'").replace(/&times;|\\u00d7/g, '×')
-const NAMES = ['Take photo', 'Use this photo', 'Take again', 'I cannot get a better one', 'Match last photo', "Use the phone's own camera", 'No wound found', 'Set the scale from a known length', 'Reset scale', 'Set scale',
-  'Measure the wound myself', 'Measure length × width', 'Finish this case', 'Clear both', 'Not assessed', 'Study team', 'Light', 'Focus', 'Distance', 'Angle', 'Findings', 'Grading', 'Antibiotic', 'Referral', 'Healing']
+const NAMES = ['Take photo', 'Use this photo', 'Take again', 'I cannot get a better one', 'Match last photo', "Use the phone's own camera", 'No wound found', 'Measure wound size', 'Set the scale again', 'Reset scale', 'Set scale',
+  'Outline wrong? Measure it yourself', 'Measure length × width', 'Finish this case', 'Clear both', 'Not assessed', 'Study team', 'Light', 'Focus', 'Distance', 'Angle', 'Findings', 'Grading', 'Antibiotic', 'Referral', 'Healing']
 const lost = NAMES.filter(n => !plain.includes(n)); if (lost.length) { console.error('No longer in the app: ' + lost.join(', ')); process.exit(1) }
 for (const n of NAMES) for (const [l, g] of Object.entries(GUIDE)) if (!JSON.stringify(g.pages).replace(/’/g, "'").includes(n)) { console.error(`${l}: “${n}” is not mentioned`); process.exit(1) }
 
@@ -35,12 +35,12 @@ shot.cam = await p.screenshot(); await p.click('#camClose')
 await p.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => { useImage(i, 'Demo photo'); r() }; i.src = 'samples/heal_dfu_day0.jpg' }))
 await p.waitForFunction('lastSeg', null, { timeout: 60000 }); await p.waitForTimeout(1500)
 const [x1, y1, x2, y2, cm] = src.match(/heal_dfu_day0\.jpg'[\s\S]*?scale: '([^']+)'/)[1].split(',').map(Number)
-await p.fill('#scaleCm', String(cm)); await p.click('#scaleBtn')
+await p.click('#szActs button'); await p.fill('#szCm', String(cm))
 const at = await p.evaluate(ends => { const w = currentImg.naturalWidth, h = currentImg.naturalHeight, s = VIEW / Math.max(w, h), k = document.getElementById('viewer').getBoundingClientRect().width / VIEW
   return ends.map(([x, y]) => [(x * s + (VIEW - w * s) / 2) * k, (y * s + (VIEW - h * s) / 2) * k]) }, [[x1, y1], [x2, y2]])
 for (const [x, y] of at) await p.locator('#viewer').click({ position: { x, y } })
 await p.waitForTimeout(4500)
-if (await p.innerText('#scaleBtn') !== 'Reset scale') throw new Error('the scale steps in the guide no longer work')
+if (!(await p.evaluate('!!pxPerCm && !szOpen'))) throw new Error('the scale steps in the guide no longer work')
 shot.scale = await p.locator('#viewer').screenshot()
 
 /* 3. the pages */

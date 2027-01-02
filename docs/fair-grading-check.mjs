@@ -52,7 +52,7 @@ try {
   if (SHOTS) await (await p.$('#fairCard')).screenshot({ path: join(SHOTS, 'fair-card.png') })
   const boxes = await p.evaluate(`(() => { window.__runs = 0; const r = window.runInference; window.runInference = (...a) => { window.__runs++; return r(...a) }; return 1 })()`)
   await p.click('#fairGo'); const st = await T(p, '#fairPause')
-  ck('the start page says what is hidden, and that some come twice', /AI answer, other graders.*file name are hidden/.test(st) && /appear twice/.test(st) && /Do not discuss/.test(st), st)
+  ck('the start page says what is hidden, and that some come twice', /deep learning result, other graders.*file name are hidden/.test(st) && /appear twice/.test(st) && /Do not discuss/.test(st), st)
   await p.click('#fairOn'); await p.waitForFunction(`fair.ready`)
   ck('one photo, six grades, not sure, cannot be graded', await p.isVisible('#fairImg') && await p.locator('#fairGrades button').count() === 6 && await p.isVisible('#fairUnsure') && await p.isVisible('#fairCant'))
   const leak = await p.evaluate(`(() => { const f = document.getElementById('fairRun'); return [f.outerHTML.includes('wagner3'), /K0\\d\\d/.test(f.outerHTML), document.title.includes('K0'), /AI|model/i.test(f.innerText)] })()`)

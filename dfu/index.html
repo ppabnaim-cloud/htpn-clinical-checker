@@ -554,11 +554,28 @@ ol.guide b{color:var(--navy)}
 .verdict.noinf{background:var(--cloud);color:var(--text);border:1px solid var(--line)}
 .verdict.noinf span{color:var(--muted)}
 .verdict.unk{background:#B4530A;color:#fff}
+.szbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0 6px}
+.szbox h4{margin:0;font-size:15px;color:var(--navy)}.szbox p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--text)}
+.szval{font-size:24px;font-weight:700;color:var(--navy);margin-top:4px}
+.szbox ol{list-style:none;margin:10px 0 0;padding:0}.szbox li{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14.5px;color:var(--muted)}
+.szbox li>i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;border:2px solid var(--line);background:#fff;color:var(--muted)}
+.szbox li.on{color:var(--navy);font-weight:600}.szbox li.on>i{background:var(--navy);border-color:var(--navy);color:#fff}
+.szbox li.ok>i{background:#10b981;border-color:#10b981;color:#fff}
+.szbox input{width:84px;min-height:44px;font-size:17px;padding:6px 10px;border:1.5px solid #8296aa;border-radius:8px;margin-right:6px}.szbox input[aria-invalid=true]{border-color:#c0392b;box-shadow:0 0 0 2px rgba(192,57,43,.2)}
+.szacts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}.szacts .btn{min-height:48px}
+.lnk{background:none;border:0;padding:0 2px;min-height:44px;font:inherit;font-size:14px;font-weight:600;color:#0b6b5d;text-decoration:underline;cursor:pointer}
+.jstrip button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:48px;min-width:48px;cursor:pointer;z-index:1}
+.jstrip button:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:8px}
+.jnow.crit{background:#fdecea;border-color:#e6a49c;color:#7f1d1d}
 .scalewhy{margin:6px 2px 0;padding-left:18px;color:var(--muted);line-height:1.55}
 .scalewhy li{margin-bottom:3px}
 .scalewhy li:last-child{margin-bottom:0}
 .sxh{margin:14px 2px 2px;font-size:13px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--text)}
 .sxh:first-child{margin-top:0}
+.sxnew{margin:0 2px 8px;padding:9px 12px;border-radius:9px;background:#eaf4f8;color:var(--navy);font-size:13px;line-height:1.45}
+body.arm-dfu .tapsel{min-width:158px}
+.critfold{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}.critfold>summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--navy);list-style:none}
+.critfold>summary::-webkit-details-marker{display:none}.critfold>summary::after{content:'+';margin-left:auto;font-size:20px;font-weight:700;color:#0b6b5d}.critfold[open]>summary::after{content:'\2212'}.critfold>summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .sxsub{margin:0 2px 7px;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .sxnote{margin:7px 2px 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .est{display:block;font-size:12.5px;line-height:1.5;color:var(--muted);margin:7px 2px 0}
@@ -1364,6 +1381,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <section class="card tight" id="assessJourney">
     <ol class="jstrip" id="jstrip"></ol>
     <p class="jnow" id="jnow"></p>
+    <div class="only-dfu" id="jmore"><span class="small" id="jheal">Follow-up visit?</span> <button class="lnk" id="jHealGo">Compare healing</button></div>
   </section>
 
   <!-- STEP 1: CAPTURE -->
@@ -1475,7 +1493,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            which is the clutter this screen is being cleared of. Both the readout and the control
            move to the fuller view. Drawing the outline stays public: the app asks the clinician
            to check the outline, and that is the only way to act on finding it wrong. -->
-      <div class="sizebox tech" id="sizeBox">
+      <div class="sizebox tech only-pi" id="sizeBox">
         <span class="lab">Wound size</span>
         <div class="sizeval" id="sizeVal">—</div>
         <p class="small" id="sizeHint"></p>
@@ -1484,9 +1502,10 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            than saying nothing. The advice is now what a clinician can actually act on. -->
       <p class="note hidden" id="segUnsure" style="margin:8px 0 0">The app is unsure where this
       wound begins and ends, and what it has outlined may be only part of it. Check it against
-      the wound. <span class="pub-only">If it is wrong, do not rely on the tissue percentages or the AI
-      result: both are read from inside that outline. Take the photo again, or set the scale and use
-      <b>Measure the wound myself</b> for its size.</span><span class="tech">If it is wrong, redraw it with
+      the wound. <span class="pub-only">If it is wrong, do not rely on the tissue percentages or the <span class="only-pi">AI</span><span class="only-dfu">deep learning</span>
+      result: both are read from inside that outline. <span class="only-pi">Take the photo again, or set the scale and use
+      <b>Measure the wound myself</b> for its size.</span><span class="only-dfu">Take the photo again, or measure the wound yourself under
+      <b>Wound size</b>.</span></span><span class="tech">If it is wrong, redraw it with
       <b>Draw the wound area myself</b>: the tissue percentages and the classification are both read
       from inside that outline.</span></p>
       <div class="measure tech">
@@ -1518,7 +1537,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            clinician to use a button they could not see, and one of the five criteria had
            become permanently unanswerable in ordinary use. The ruler is a benign action that
            also puts the wound area in centimetres, so it belongs in the clinical view. -->
-      <div class="scalebar">
+      <div class="scalebar only-pi">
         <button class="btn btn-ghost btn-sm" id="scaleBtn">Set the scale from a known length</button>
         <input id="scaleCm" type="number" step="0.1" min="0.2" max="30" value="" inputmode="decimal" aria-label="true length in centimetres" title="the true length, in cm, of the thing you are about to tap">
         <span class="small">cm &mdash; the <b>true length</b> of something visible in the photograph, then tap its two ends</span>
@@ -1527,14 +1546,14 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
            refusal. The model is not the only way to measure a wound: length by greatest
            perpendicular width is what a wound unit does at the bedside with a paper ruler,
            and once a scale is set the photograph supports exactly that. -->
-      <div class="scalebar">
+      <div class="scalebar only-pi">
         <button class="btn btn-ghost btn-sm" id="measBtn">Measure the wound myself</button>
         <span class="small" id="measHint">needs a scale first</span>
       </div>
       <!-- Four points rather than a paragraph. The first is the reason, the middle two are
            the instruction, the last is what is lost without it — a reader after any one of
            those had to read all four. -->
-      <ul class="small scalewhy">
+      <ul class="small scalewhy only-pi">
         <li><b>A photograph has no size of its own.</b> The same wound can be 2 cm or 20 cm
           depending on how close the camera was.</li>
         <li>Put a <b>ruler, or any object of known length</b>, in the picture.</li>
@@ -1542,6 +1561,15 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <li>Without it there are no centimetres, and the <b>0.5 cm erythema criterion</b>
           cannot be checked.</li>
       </ul>
+      <!-- The foot side: one thing at a time. The two buttons above do different jobs and looked the same,
+           and pressing one after the other left both asking for two taps. See renderSize(). -->
+      <div class="only-dfu szbox" id="szBox" role="group" aria-labelledby="szH">
+        <h4 id="szH">Wound size</h4>
+        <div class="szval" id="szVal"></div>
+        <p id="szSay" role="status"></p>
+        <ol id="szSteps"><li id="sz1"><i aria-hidden="true">1</i><span id="sz1t"></span></li><li id="sz2"><i aria-hidden="true">2</i><span id="sz2t"></span></li></ol>
+        <div class="szacts" id="szActs"></div>
+      </div>
       <div class="readout tech" id="measureRead">
         <p><b>How to read this:</b> <span id="howMeasure"></span></p>
         <p><b>What this shows:</b> <span id="whatMeasure"></span></p>
@@ -1624,7 +1652,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <!-- What the camera sees. The grading, and the antibiotic the grading drives, are a
        different question asked at a different moment, so they are a different tab. -->
   <section class="card hidden" id="decide">
-    <div class="step"><span class="n">2b</span>
+    <div class="step"><span class="n"><span class="only-dfu">2</span><span class="only-pi">2b</span></span>
       <h3>Findings from the photograph</h3>
       <span class="hint">on-device</span></div>
     <div id="pubResult"></div>
@@ -1930,9 +1958,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <section class="card only-dfu" id="fairCard">
     <details id="fairBox">
     <summary class="step"><span class="n">&#9878;</span><h3>Two graders check each other</h3><span class="hint">For the study, before step B &middot; <b id="fairState"></b></span></summary>
-    <p class="small" style="margin:12px 0 8px">This shows that the Wagner grades can be trusted before the AI learns from them.</p>
+    <p class="small" style="margin:12px 0 8px">This shows that the Wagner grades can be trusted before the deep learning model is trained on them.</p>
     <ol class="fairsteps">
-      <li>Two people each grade the same photos alone. The AI, the file name and the other person&rsquo;s answers are hidden.</li>
+      <li>Two people each grade the same photos alone. The deep learning result, the file name and the other person&rsquo;s answers are hidden.</li>
       <li>A third person settles the photos where they differ.</li>
       <li>The agreed grades go into training.</li>
     </ol>
@@ -3194,15 +3222,15 @@ function renderDark(){
   if (!on){ el.innerHTML = ''; return; }
   const n = kase && !referStale ? caseN(answers.dfu) : 0;
   el.innerHTML = darkKept
-    ? `<div class="wmsg"><p><b>AI is off: this photo is too dark to read.</b> Use your own examination.</p>
+    ? `<div class="wmsg"><p><b>Deep learning is off: this photo is too dark to read.</b> Use your own examination.</p>
         <div class="wbtns two">${caseBtn('retake', 'Take photo again')}</div></div>`
-    : caseMsg('Too dark to read', 'The wound cannot be seen clearly, so the AI gives no findings.',
+    : caseMsg('Too dark to read', 'The wound cannot be seen clearly, so the deep learning model gives no findings.',
         (referStale ? 'Your earlier answers are kept. Grading will ask whose they are.'
           : n ? (caseKept ? `Your ${count(n, 'answer')} ${n === 1 ? 'is' : 'are'} saved on this ${CASE_DEVICE}.` : 'Your answers are on this page only.') : 'You have not answered anything yet.')
           + ' This photo is not saved.',
         'Turn on a light near the foot, with a ruler or white paper in view, then take the photo again.',
         caseBtn('retake', 'Take photo again', 'go') + caseBtn('darkok', 'I cannot get a better one'), 'two')
-      + '<p class="small" style="margin:10px 0 12px">If you cannot get a better one, you carry on with your own examination. The AI stays off for this photo.</p>';
+      + '<p class="small" style="margin:10px 0 12px">If you cannot get a better one, you carry on with your own examination. Deep learning stays off for this photo.</p>';
 }
 
 /* ═══════════════════════════ image intake ═══════════════════════════ */
@@ -3241,7 +3269,7 @@ function useImage(img, name, poor){
   $('scaleCm').value = ''; $('scaleCm').removeAttribute('aria-invalid');              // and so does the length typed for it
   /* And so does a hand measurement. Carrying it over would put one wound's axes on
      another wound's photograph, with nothing on screen to say which it came from. */
-  manualMeas = null; measuring = 0; measPts = []; renderMeasUi();
+  manualMeas = null; measuring = 0; measPts = []; szOpen = false; szWas = null; renderMeasUi();
   const light = photoLight();
   cntPhoto(ofCase);
   photoDark = light < LIGHT_MIN; photoDim = !photoDark && light < LIGHT_DIM; darkKept = !!poor && photoDark;
@@ -3582,6 +3610,7 @@ function showWound(seg){
     $('wArea').textContent = 'none found'; $('wDiam').textContent = '—'; $('wConf').textContent = '—';
     $('howMeasure').textContent = 'No wound was segmented, so the whole photograph was classified instead and the figures above are blank rather than zero.';
     $('whatMeasure').textContent = 'Re-shoot with the whole foot in view and the ulcer near the middle of the frame. The segmenter reads the centre square of the photograph and was trained on wounds filling a couple of per cent of it, so a tight close-up is further from what it knows, not closer.';
+    renderSize();
     return;
   }
   const k = VIEW / SEG;
@@ -4664,6 +4693,7 @@ function autoFindings(){
    erythema was present on a bed three-quarters necrotic. A model may escalate here. It may not
    clear.                                                                                     */
 
+let critOpen = false;
 const PUB_TAP = [['pus','Pus'], ['abscess','Abscess'], ['wet_gangrene','Wet gangrene']];
 /* Cleared per image with the rest of the per-image state. */
 
@@ -4757,7 +4787,7 @@ function renderPublic(){
      crop the segmenter produced. */
   const noWound = !lastSeg || !lastSeg.found;
   const reframe = aiOff()
-    ? `<p class="reframe"><b>The AI did not read this photograph, because it is too dark.</b> &ldquo;Not
+    ? `<p class="reframe"><b>The deep learning model did not read this photograph, because it is too dark.</b> &ldquo;Not
        assessed&rdquo; below means not looked at. It does not mean absent.</p>`
     : noWound
     ? `<p class="reframe"><b>No wound was outlined in this photograph.</b> Nothing below could be
@@ -4829,7 +4859,7 @@ function renderPublic(){
      and the reader had to join them up. The row's own provenance line is where a reader looks
      when a value surprises them, so that is where the sentence goes. */
   const eryWhy = {
-    'needs-scale': 'the criterion is a distance, and this photograph has no scale yet — set one above',
+    'needs-scale': DISEASE === 'pi' ? 'the criterion is a distance, and this photograph has no scale yet — set one above' : 'this is a distance, so use Measure wound size above first',
     unmeasurable: aiOff() ? 'the photograph is too dark to compare the skin' : 'too little usable skin around this wound to compare against skin further out',
     present: t && t.extentCm !== null
       ? `redness continuous with the wound edge reaches ${t.extentCensored ? 'at least ' : ''}${t.extentCm.toFixed(2)} cm` : '',
@@ -4869,7 +4899,7 @@ function renderPublic(){
          Saying "ongoing" would claim work that has not started, and this branch is only
          reached WHEN NO HEAD EXISTS -- the moment one is trained, the line above replaces it
          with the head's name and probability, so the wording corrects itself. */
-      : 'your examination supplies this \u00b7 local data training planned';
+      : DISEASE === 'pi' ? 'your examination supplies this \u00b7 local data training planned' : 'check this yourself';
     /* Abscess is predicted from swelling, erythema and induration, not seen, so its row does
        not get to say "present" — the word would claim a sighting the model cannot make. */
     const word = k === 'abscess' ? ['likely', 'unlikely'] : ['present', 'absent'];
@@ -5152,6 +5182,11 @@ function renderPublic(){
        <span class="why">${estWhy}</span></span>${prov}`
     : `<span class="est">${models}</span>`;
 
+  /* Foot side. The note says once what three rows used to repeat, and names only the signs that have no
+     trained model. The five criteria are folded, with the rule itself left in view. */
+  const foot = DISEASE !== 'pi', noHead = PUB_TAP.filter(([k]) => !featPred[k]).map(([, l]) => l.toLowerCase());
+  const signNote = foot && noHead.length ? `    <p class="sxnew">The deep learning model cannot detect <b>${noHead.join(', ').replace(/, ([^,]*)$/, ' or $1')}</b> yet. We are collecting local photos to train it. Until then, please check ${noHead.length > 1 ? 'these' : 'this'} yourself.</p>\n` : '';
+  const foldIn = foot ? `<details class="critfold"${critOpen ? ' open' : ''}><summary><span>Infection means <b>two or more of five signs</b>. See the five.</span></summary>` : '', foldOut = foot ? '</details>' : '';
   el.innerHTML = `${reframe}
     <h4 class="sxh">Tissue in the wound bed</h4>
     <p class="sxsub">What the camera measures inside the outline. These describe the state of the
@@ -5163,16 +5198,16 @@ function renderPublic(){
          five-row table before reaching anything about the patient in front of them. The rows
          ARE the signs; the table explains why there are only two of them, which is a question
          a reader has after seeing the rows, not before. -->
-    <div class="sx">${seen.join('')}${taps}</div>
+${signNote}    <div class="sx">${seen.join('')}${taps}</div>
     ${ringNote}
     ${tiss}
-    <p class="sxsub" style="margin-top:12px">Infection is defined by the <b>IWGDF/IDSA guideline
+    ${foldIn}<p class="sxsub" style="margin-top:12px">Infection is defined by the <b>IWGDF/IDSA guideline
       on diabetes-related foot infection</b> as <b>two or more</b> of five local criteria. This
       screen can reach two of them. The other three are physical findings and are in no
       photograph.</p>
     ${critTable}
     <p class="sxsub">Abscess and wet gangrene are not among the five, but either is severe
-      infection on its own.</p>
+      infection on its own.</p>${foldOut}
     <div class="verdict ${tone}">
       <b>${head}</b>
       <span>${parts.join(' &middot; ')}${infected ? ' &middot; clinical review today' : ''}</span>
@@ -5180,6 +5215,7 @@ function renderPublic(){
     ${pctLine}
     <p class="support"><b>Decision support.</b> The patient still needs to be seen. The
     diagnosis, the grading and the antibiotic are yours, under ${DISEASE === 'dfu' ? '<b>Grading</b> and <b>Antibiotic</b>' : '<b>Grading</b>'}.</p>${viab}`;
+  const fold = el.querySelector('.critfold'); if (fold) fold.ontoggle = () => { critOpen = fold.open; };      // an answer redraws the panel; what was opened stays open
   el.querySelectorAll('select.tapsel').forEach(sel => sel.onchange = () => {
     const k = sel.dataset.s;
     if (sel.value === 'y') pubSigns[k] = true;
@@ -5624,6 +5660,8 @@ function referSize(){
   if (!lastSeg || !lastSeg.found || !segCovers() || (lastTissue && lastTissue.sparse))
     return 'not measured (the app could not outline the wound reliably)';
   const k = VIEW / SEG;
+  /* The longest side is that of one box round everything outlined, so with two wounds it is the distance between them too. */
+  if (lastSeg.parts > 1) return `${(lastSeg.sizePx * k * k / (pxPerCm * pxPerCm)).toFixed(1)} cm2 in total, ${lastSeg.parts} separate areas (outline traced by the app on the photograph)`;
   return `${(lastSeg.sizePx * k * k / (pxPerCm * pxPerCm)).toFixed(1)} cm2, longest ${(lastSeg.diamPx * k / pxPerCm).toFixed(1)} cm (outline traced by the app on the photograph)`;
 }
 
@@ -6006,7 +6044,7 @@ function renderCase(){
     $('caseBar').innerHTML = `<div class="top"><span>Case <b>${kase.code}</b> \u00b7 ${caseWhere(a) || 'started ' + caseWhen(kase.started).replace('today at ', '')}<small class="small" style="display:block">${kase.code} is a random code for this case, not a patient number.</small></span>`
       + (hold ? '' : `<span>${more ? more + ' &nbsp; ' : ''}${caseBtn('wrong', 'Wrong patient?', 'lk')}</span>`) + '</div>'
       + (caseKept ? '' : `<p class="warn"><b>Not saved.</b> This browser does not let the app keep your answers. Finish before you close the page.</p>`)
-      + (!hold && currentImg && aiOff() ? `<p class="warn" style="margin-top:6px"><b>AI is off.</b> The photo is too dark to read. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
+      + (!hold && currentImg && aiOff() ? `<p class="warn" style="margin-top:6px"><b>Deep learning is off.</b> The photo is too dark to read. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
       + (!hold && currentImg && photoPoor && !aiOff() ? `<p class="warn" style="margin-top:6px"><b>The photo is ${photoPoor.what}.</b> Check the app&rsquo;s findings by eye. ${caseBtn('retake', 'Take photo again', 'lk')}</p>` : '')
       + (!hold && !currentImg ? `<div class="wbtns two">${caseBtn('cam', 'Take photo')}${caseBtn('gal', 'Choose from gallery')}</div>` : '');
   }
@@ -6324,7 +6362,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v12.5';
+const BUILD = '2027-01-01 \u00b7 v12.6';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6894,6 +6932,7 @@ function renderMeasUi(){
       ? `${manualMeas.lenCm.toFixed(1)} \u00d7 ${manualMeas.widCm.toFixed(1)} cm \u00b7 `
         + `${manualMeas.areaCm2.toFixed(2)} cm\u00b2 by hand`
       : 'length \u00d7 greatest width, for when the outline is wrong';
+  renderSize();
 }
 function drawMeas(){
   const g = $('scaleCanvas').getContext('2d');
@@ -6916,14 +6955,18 @@ $('measBtn') && ($('measBtn').onclick = () => {
   $('viewer').classList.add('picking');
   drawMeas(); renderMeasUi(); showWound(lastSeg);
 });
-$('viewer').addEventListener('pointerdown', e => {
+/* On the foot side a mark is a tap. Taken on touch-down, a finger that only meant to scroll left one. */
+$('viewer').addEventListener('pointerdown', e => { if (DISEASE === 'pi') measTap(e); });
+$('viewer').addEventListener('click', e => { if (DISEASE !== 'pi') measTap(e); });
+function measTap(e){
   if (!measuring || picking) return;
   const r = $('viewer').getBoundingClientRect();
   measPts.push([(e.clientX - r.left) / r.width * VIEW, (e.clientY - r.top) / r.height * VIEW]);
   drawMeas();
+  renderSize();
   if (measPts.length < 2) return;
   const d = Math.hypot(measPts[0][0] - measPts[1][0], measPts[0][1] - measPts[1][1]);
-  if (d < 5){ toast('Those points are too close together'); measPts = []; drawMeas(); return; }
+  if (d < 5){ toast('Those points are too close together'); measPts = []; drawMeas(); renderSize(); return; }
   if (measuring === 1){
     measLenPx = d; manualMeas = { len: measPts.slice() };
     measuring = 2; measPts = []; renderMeasUi(); drawMeas();
@@ -6935,14 +6978,62 @@ $('viewer').addEventListener('pointerdown', e => {
   measuring = 0; measPts = [];
   $('viewer').classList.remove('picking');
   drawMeas(); renderMeasUi(); showWound(lastSeg);
-  toast(`Measured by hand: ${(lenCm * widCm).toFixed(2)} cm\u00b2`);
-});
+  toast(DISEASE === 'pi' ? `Measured by hand: ${(lenCm * widCm).toFixed(2)} cm\u00b2` : 'Measured');
+}
 /* ═══════════════════════════ ruler scale (optional) ═══════════════════════════ */
 /* The box starts empty and there is no default. It used to start at 1, so 5 cm of ruler tapped with the
    box untouched gave an area 25 times too small, with nothing on screen to show it. */
+/* ── Wound size, foot side ──
+   start: one button.  scale: the length, then its two ends.  hand: the longest part, then the widest.
+   done: the size, and only now the two ways to change it. The scale and the marks themselves are the
+   same variables the pressure injury side uses. */
+let szOpen = false, szWas = null;
+const szClear = () => { picking = measuring = false; measuring = 0; pickPts = []; measPts = []; $('viewer').classList.remove('picking'); };
+const szShow = () => { const v = $('viewer'), t = v.getBoundingClientRect(); if (t.top < 0 || t.bottom > innerHeight) v.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
+const SZ_DO = {
+  scale(){ szClear(); szOpen = true; drawMeas(); if (scaleCm()) szArm(); renderSize(); szShow(); if (!scaleCm()) $('szCm').focus({ preventScroll: true }); },
+  hand(){ szClear(); szOpen = false; szWas = manualMeas && manualMeas.areaCm2 ? manualMeas : null; manualMeas = null; measuring = 1; $('viewer').classList.add('picking'); drawMeas(); renderSize(); szShow(); },
+  outline(){ manualMeas = null; drawMeas(); showWound(lastSeg); renderSize(); },
+  stop(){ if (measuring) manualMeas = szWas; szClear(); szOpen = false; drawMeas(); renderSize(); } };
+const szArm = () => { picking = true; pickPts = []; $('viewer').classList.add('picking'); };
+function renderSize(){
+  const box = $('szBox'); if (!box || DISEASE === 'pi') return;
+  const mode = measuring ? 'hand' : szOpen ? 'scale' : pxPerCm ? 'done' : 'start', hand = mode === 'done' && manualMeas && manualMeas.areaCm2 ? manualMeas : null;
+  const k = VIEW / SEG, few = !!(lastTissue && lastTissue.sparse), line = !!(lastSeg && lastSeg.found && segCovers()) && !few, many = line && lastSeg.parts > 1, n = t => t.toFixed(1);
+  const across = mode === 'done' && line ? lastSeg.diamPx * k / pxPerCm : null, odd = across !== null && (across > 30 || across < .2);
+  const val = hand ? `${n(hand.areaCm2)} cm\u00b2` : across !== null ? `${n(lastSeg.sizePx * k * k / (pxPerCm * pxPerCm))} cm\u00b2` : '';
+  $('szVal').textContent = val; $('szVal').classList.toggle('hidden', !val);
+  $('szSay').innerHTML = mode === 'start' ? 'Needs a ruler, or an object of known length, in the photo. It also lets the app check redness beyond 0.5 cm.'
+    : mode === 'scale' ? 'Use a ruler or any object whose true length you know.'
+    : mode === 'hand' ? 'Tap on the photo.'
+    : (hand ? `${n(hand.lenCm)} \u00d7 ${n(hand.widCm)} cm, measured by you. Length \u00d7 width usually reads higher than the app\u2019s outline, so compare it only with a size measured the same way.`
+      : many ? `Total of the ${lastSeg.parts} areas the app outlined. To size one wound alone, measure it yourself.`
+      : across !== null ? `${n(across)} cm across, from the app\u2019s outline.` : few ? 'The scale is set, but the app\u2019s outline is too small to give a size you can trust.' : 'The scale is set, but there is no wound outline to measure.')
+      + (odd ? ` <b>That is an unlikely size for a wound. Check the length you typed${$('scaleCm').value ? ` (${scaleCm()} cm)` : ''}.</b>` : '');
+  const one = mode === 'scale' ? !scaleCm() : measuring === 1, pts = mode === 'scale' ? pickPts.length : measPts.length;
+  $('szSteps').classList.toggle('hidden', mode === 'start' || mode === 'done');
+  if (mode === 'scale' && !$('szCm')) $('sz1t').innerHTML = '<label for="szCm">Length of the object</label> <input id="szCm" type="number" step="0.1" min="0.2" max="30" inputmode="decimal"> cm';
+  if (mode === 'scale'){ if ($('szCm').value !== $('scaleCm').value && document.activeElement !== $('szCm')) $('szCm').value = $('scaleCm').value;
+    $('sz2t').textContent = one ? 'Tap its two ends on the photo' : pts === 1 ? 'Now tap the other end' : 'Tap its two ends on the photo'; }
+  if (mode === 'hand'){ $('sz1t').textContent = one && pts === 1 ? 'Now tap the other end of it' : 'Tap the two ends of the longest part';
+    $('sz2t').textContent = !one && pts === 1 ? 'Now tap the opposite edge' : 'Tap both edges at the widest point, at a right angle'; }
+  $('sz1').className = one ? 'on' : 'ok'; $('sz2').className = one ? '' : 'on';
+  const big = (d, t) => `<button type="button" class="btn btn-teal" data-sz="${d}">${t}</button>`, lnk = (d, t) => `<button type="button" class="lnk" data-sz="${d}">${t}</button>`;
+  putHtml($('szActs'), mode === 'start' ? big('scale', 'Measure wound size') : mode !== 'done' ? lnk('stop', 'Cancel')
+    : (hand ? lnk('hand', 'Measure again') + (line ? lnk('outline', 'Use the app\u2019s outline') : '')
+      : line ? lnk('hand', 'Outline wrong? Measure it yourself') : big('hand', 'Measure it yourself')) + lnk('scale', 'Set the scale again'));
+}
+$('szActs').onclick = e => { const b = e.target.closest('[data-sz]'); if (b) SZ_DO[b.dataset.sz](); };
+$('szSteps').addEventListener('input', e => { if (e.target.id !== 'szCm') return;
+  $('scaleCm').value = e.target.value; e.target.removeAttribute('aria-invalid'); if (scaleCm() && !picking) szArm(); renderSize(); });
+$('szSteps').addEventListener('keydown', e => { if (e.target.id === 'szCm' && e.key === 'Enter'){ e.preventDefault(); if (scaleCm()){ e.target.blur(); szShow(); } else scaleAsk(); } });
+$('viewer').addEventListener('click', () => { if (szOpen && !picking && DISEASE !== 'pi') scaleAsk(); });
+
 const scaleCm = () => { const v = parseFloat($('scaleCm').value); return v > 0 ? v : 0; };
+renderSize();
 function scaleAsk(){
-  $('scaleCm').setAttribute('aria-invalid', 'true'); $('scaleCm').focus();
+  const box = DISEASE !== 'pi' && $('szCm') && szOpen ? $('szCm') : $('scaleCm');
+  box.setAttribute('aria-invalid', 'true'); box.focus();
   toast('Type the true length in centimetres first');
 }
 $('scaleCm').addEventListener('input', () => $('scaleCm').removeAttribute('aria-invalid'));
@@ -6960,12 +7051,13 @@ $('viewer').addEventListener('click', e => {
   const ctx = $('scaleCanvas').getContext('2d');
   ctx.clearRect(0, 0, VIEW, VIEW); ctx.strokeStyle = '#F4A623'; ctx.fillStyle = '#F4A623'; ctx.lineWidth = 3;
   pickPts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); });
+  renderSize();
   if (pickPts.length === 2){
     ctx.beginPath(); ctx.moveTo(...pickPts[0]); ctx.lineTo(...pickPts[1]); ctx.stroke();
     const d = Math.hypot(pickPts[0][0] - pickPts[1][0], pickPts[0][1] - pickPts[1][1]);
     const cm = scaleCm();                                // it can be cleared between the button and the second tap
-    if (!cm){ pickPts = []; ctx.clearRect(0, 0, VIEW, VIEW); return scaleAsk(); }
-    if (d < 5) { toast('Those points are too close together'); pickPts = []; return; }
+    if (!cm){ pickPts = []; ctx.clearRect(0, 0, VIEW, VIEW); renderSize(); return scaleAsk(); }
+    if (d < 5) { toast('Those points are too close together'); pickPts = []; if (DISEASE !== 'pi') ctx.clearRect(0, 0, VIEW, VIEW); renderSize(); return; }
     /* The number typed above is the TRUE length of what was just tapped, and nothing checks
        that it is. Tap 10 cm of ruler with 1 typed and every length comes out ten times
        too small, silently: a 4.4 cm rim of redness becomes 0.44 cm and the criterion flips. There is no way to verify the number, but there is a way to notice an
@@ -6980,12 +7072,12 @@ $('viewer').addEventListener('click', e => {
        corrected scale has to correct them too; they used to keep the old, wrong size. */
     const hand = !!(manualMeas && manualMeas.areaCm2 && pxPerCm);
     if (hand){ const f = pxPerCm / (d / cm), m = manualMeas; m.lenCm *= f; m.widCm *= f; m.areaCm2 = m.lenCm * m.widCm; }
-    pxPerCm = d / cm; picking = false; $('viewer').classList.remove('picking');
+    pxPerCm = d / cm; picking = false; szOpen = false; $('viewer').classList.remove('picking');
     $('scaleBtn').textContent = 'Reset scale';
     if (hand) drawMeas();                                // the marks the new size was worked out from
     /* One message, so the warning is not covered at once by the confirmation. */
     showWound(lastSeg); renderMeasUi();
-    toast(odd || (hand ? `Scale set. Your measurement is now ${manualMeas.areaCm2.toFixed(1)} cm\u00b2` : `Scale set: ${pxPerCm.toFixed(0)} px per cm`));
+    toast(odd || (hand ? `Scale set. Your measurement is now ${manualMeas.areaCm2.toFixed(1)} cm\u00b2` : DISEASE === 'pi' ? `Scale set: ${pxPerCm.toFixed(0)} px per cm` : 'Scale set'));
     /* The peri-wound measurement is in centimetres now, so it DEPENDS on this scale: without
        one the criterion reads "Set a scale", and before this line it went on reading that
        after the scale had been set, until the next inference. Re-measure and re-render. */
@@ -7118,8 +7210,8 @@ function renderAssessJourney(){
     { k: '2', s: 'Analysis',
       done: !!lastPred || (aiOff() && darkKept),
       d: !currentImg ? 'Waiting for a photograph.'
-         : aiOff() ? (darkKept ? 'The photo is too dark, so the AI is off. Use your own examination.'
-                               : 'The photo is too dark to read. Take it again with more light, or carry on without the AI.')
+         : aiOff() ? (darkKept ? 'The photo is too dark, so deep learning is off. Use your own examination.'
+                               : 'The photo is too dark to read. Take it again with more light, or carry on without deep learning.')
          : !lastPred ? 'Runs automatically once the image loads.'
          : !detailFull() ? 'The app has outlined the wound and read the tissue in the photograph. All of it ran on this device.'
          : (lastPred.piOnly
@@ -7178,6 +7270,7 @@ function renderAssessJourney(){
          : 'Not recorded yet. Grade this image in <b>step B</b> of the Study team tab \u2014 the case log is written from it, so there is no separate form to fill in.' }
   ];
 
+  if (!pi) return footJourney(steps, settled, rules, recorded);
   const shown = steps.filter(x => !x.studyOnly || studyMode);
   /* An optional step nobody has started is not the next thing to do, so it cannot hold the
      "now" pointer — otherwise every single-visit photograph would be told to go and measure
@@ -7208,6 +7301,37 @@ function renderAssessJourney(){
   }
 
 }
+
+/* The foot side: the same five steps, in the same order, as the tabs and the cards on Grading.
+   Healing needs a second visit, so it is a link and not a step. Recording a case is the study's work,
+   so it is a line for the study team. A same-day sign is said at whatever step it is found. */
+let refOut = '';                                       // the answers as they were when the note was copied or printed
+const refSig = () => JSON.stringify([kase && kase.code, answers.dfu, abxGates]);
+['refCopy', 'refPrint'].forEach(id => $(id).addEventListener('click', () => { refOut = refSig(); }));
+function footJourney(was, settled, rules, recorded){
+  const a = answers.dfu, held = !!(referStale || caseHold()), started = !held && caseN(a) > 0, n = caseN(a), all = caseAsks(a).length, u = started ? referUrgency(a) : null;
+  const inf = ruleInfection(a), ready = started && abxReady(a), blank = abxMissing(a).some(f => a[f.id] === undefined), stuck = started && !ready && !blank && !abxClash(a).length;
+  const needAl = ready && inf.abx !== 'Not indicated' && !abxGates.allergy, graded = started && (settled.length === rules.length || n === all), first = 'Grading has a question first.';
+  const S = [
+    { s: 'Photo', done: !!currentImg, skip: noPhoto && !currentImg, d: 'Take or choose a photo, or tap a demo image.' },
+    { s: 'Analysis', done: was[1].done, skip: noPhoto && !currentImg, d: was[1].d },
+    { s: 'Grading', go: 'tabGrading', done: graded, d: held ? first : !started ? 'Answer the examination questions. They take priority over the photo.' : `${n} of ${all} answered.` },
+    { s: 'Antibiotic', go: 'tabAbx', done: ready && !needAl, skip: stuck, d: held ? first : abxClash(a).length ? 'Two findings conflict. Check them first.' : needAl ? 'Penicillin allergy is still needed.' : 'Worked out from your Grading answers. Some are still needed.' },
+    { s: 'Referral', go: 'tabReferral', done: started && refOut === refSig(), d: held ? first : u ? `${u.label}. Copy or print the note.` : 'The note is written from your Grading answers.' }];
+  const cur = S.findIndex(x => !x.done && !x.skip), now = $('jnow'), at = document.activeElement && document.activeElement.dataset.step;
+  $('jstrip').innerHTML = S.map((x, i) => { const in_ = `<span class="sn">${x.done ? '\u2713' : i + 1}</span><span class="sl">${x.s}</span>`, say = `${i + 1}. ${x.s}${x.done ? ', done' : x.skip ? ', no result' : ''}`;
+    return `<li class="${x.done ? 'done' : x.skip ? 'todo opt' : i === cur ? 'now' : 'todo'}"${i === cur ? ' aria-current="step"' : ''}>${x.go ? `<button type="button" data-step="${i}" aria-label="${say}">${in_}</button>` : in_}</li>`; }).join('');
+  if (at) { const b = $('jstrip').querySelector(`[data-step="${at}"]`); if (b) b.focus(); }
+  const noLine = lastPred && !(lastSeg && lastSeg.found) ? ` <b>Note:</b> no wound outline was found, so the whole photo was read. ${detailFull() ? 'Draw the wound area yourself under Analysis, or take' : 'Take'} the photo again.` : '';
+  const same = u && u.level === 'same' && refOut !== refSig();
+  now.className = 'jnow' + (same ? ' crit' : cur < 0 ? ' ok' : '');
+  now.innerHTML = (same ? `<b>Refer the same day.</b> ${u.why} Do not wait for the other steps.` : cur < 0 ? '\u2713 <b>All steps done.</b> Load another photo when you are ready.' : `<b>Now: ${cur + 1}. ${S[cur].s}.</b> ${S[cur].d}`) + noLine
+    + (studyMode && currentImg ? `<br><b>Study record:</b> ${recorded ? 'saved in the case log.' : 'not saved yet. Grade this photo in step B of the Study team tab.'}` : '');
+  const h = was.find(x => x.opt);
+  $('jheal').textContent = h && h.started ? 'Healing: ' + h.d.charAt(0).toLowerCase() + h.d.slice(1) : 'Follow-up visit?';
+}
+$('jstrip').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) $(['', '', 'tabGrading', 'tabAbx', 'tabReferral'][b.dataset.step]).click(); });
+$('jHealGo').onclick = () => $('tabHealing').click();
 
 /* ═══════════════ generic model vs model trained here ════════════════
    The whole point of collecting HTPN images is the claim that a model trained on them beats one
@@ -8214,7 +8338,7 @@ async function pickHealPhoto(which, file){
   try {
     await fileToImage(file, file.name);
     captureHealSlot(which);
-    if (aiOff()){ toast('Too dark for the AI \u2014 use a brighter photo, or measure it by hand'); return; }
+    if (aiOff()){ toast('Too dark for the deep learning model \u2014 use a brighter photo, or measure it by hand'); return; }
     const s = loadHealSlots()[which];
     toast(s && s.area_cm2 ? `Captured \u2014 ${s.area_cm2.toFixed(1)} cm\u00b2`
                           : 'Captured \u2014 set its scale below to get an area');
@@ -11963,7 +12087,7 @@ function camShoot(){
   camFit(); (bad ? $('camRe') : $('camUse')).focus();
 }
 function camCant(){
-  $('camLow').innerHTML = `<div class="camsay"><h3>What stopped you?</h3><p>${cam.q.dark ? 'You can carry on. The AI stays off for this photo.' : 'You can carry on. The app will warn that this photo is blurred.'}</p>
+  $('camLow').innerHTML = `<div class="camsay"><h3>What stopped you?</h3><p>${cam.q.dark ? 'You can carry on. Deep learning stays off for this photo.' : 'You can carry on. The app will warn that this photo is blurred.'}</p>
     <div class="two">${CAM_WHY.map(w => `<button class="btn btn-ghost" data-why="${w}">${w}</button>`).join('')}<button class="btn btn-teal" id="camRe">Take again</button></div></div>`;
   $('camLow').querySelectorAll('[data-why]').forEach(b => { b.onclick = () => camUse({ what: cam.bad, why: b.dataset.why }); });
   $('camRe').onclick = () => { camGhostShow(!!cam.ghostImg); camStart(); }; camFit();
@@ -12081,7 +12205,7 @@ function fairBack(){
 }
 function fairPauseShow(kind){
   fair.key = ''; $('fairStage').classList.add('hidden'); const p = $('fairPause'); p.classList.remove('hidden');
-  const T = { start: ['Before you start', `<p>You will see one photo at a time. The AI answer, other graders&rsquo; answers and the file name are hidden.</p>
+  const T = { start: ['Before you start', `<p>You will see one photo at a time. The deep learning result, other graders&rsquo; answers and the file name are hidden.</p>
         <p>Some photos appear twice, on purpose. Grade each as you see it.</p><p>Do not discuss the photos with the other grader until both of you have finished.</p>`, 'Start'],
     quick: ['You are going quickly', `<p>The last ${FAIR.quickRun} photos took less than ${FAIR.quick} seconds each. Rest your eyes, then carry on when you are ready.</p>`, 'Carry on'],
     rest: ['Time for a break', `<p>You have done ${fair.n - fair.restN} photos without a break. Take five minutes away from the screen. Your answers are saved.</p>`, 'I have had a break'],

@@ -81,7 +81,7 @@ async function patient(){
   let c = await text(p, '#clinicBody')
   check('the clinic sees the danger signs with their date', /Bad smell or pus/.test(c) && /Fever/.test(c) && /Patient says seen by/.test(c))
   check('and that the entries are not verified', /Not verified\. Examine the foot/.test(c))
-  check('no size is claimed before someone measures', !/cm²/.test(c) && /no AI outline is used/.test(c))
+  check('no size is claimed before someone measures', !/cm²/.test(c) && /no automatic outline is used/.test(c))
   const measure = async (i, pts, cm) => {
     await p.locator('[data-meas]').nth(i).click(); await p.waitForFunction(`document.getElementById('dMeas').open`); await p.fill('#mCm', String(cm))
     for (const [x, y] of pts){ const q = await p.evaluate(`(() => { const c = document.getElementById('mCanvas'), r = c.getBoundingClientRect(); return { x:${x} / c.width * r.width, y:${y} / c.height * r.height } })()`); await p.click('#mCanvas', { position:q }) }

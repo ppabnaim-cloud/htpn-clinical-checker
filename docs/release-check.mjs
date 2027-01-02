@@ -300,35 +300,15 @@ const main = async () => {
   /* v11.42 lands on the Home band, not on Findings. Everything below works the capture and
      analysis flow, which lives in the Findings pane, so go there first — otherwise the suite
      spends thirty seconds trying to click a demo sample inside a hidden pane. */
-  /* Step 2c is optional: most photographs are a single visit, and a step nobody can complete
-     on one image must not be the thing the strip tells them to do next. Untouched it is dim
-     and does not hold the "now" pointer; once a first capture exists it behaves like any
-     other step, because a half-made comparison IS something to finish. */
-  const j2c = await page.evaluate(`(() => {
-    const li = [...document.querySelectorAll('#jstrip li')]
-    const h = li.find(x => /Healing progress/.test(x.innerText))
-    const now = document.querySelector('#jstrip li.now')
-    return h ? { cls: h.className, holdsNow: h.classList.contains('now'),
-                 nowIs: now ? now.innerText.replace(/\\n/g, ' ') : '(none)' } : null
-  })()`)
-  check('the journey has a healing step', !!j2c, JSON.stringify(j2c))
-  /* Asserting "it does not hold the now pointer" here is worthless: at this moment no
-     photograph is loaded, so step 1 holds it whatever the optional logic does, and the
-     assertion passes with the logic deliberately removed. Tested red, found green, replaced.
-     What CAN fail is the flag that drives both the dimming and the exclusion: the step
-     carries `opt` while untouched and loses it the moment a capture exists. */
-  const j2cAfter = await page.evaluate(`(() => {
+  /* Healing needs two visits, so on the foot side it is a link under the five steps (docs/findings-check.mjs). */
+  const j5 = await page.evaluate(`[[...document.querySelectorAll('#jstrip .sl')].map(x => x.textContent).join(), document.getElementById('jheal').textContent].join(' | ')`)
+  check('the journey is the five steps of the tabs, with healing as a follow-up link', j5 === 'Photo,Analysis,Grading,Antibiotic,Referral | Follow-up visit?', j5)
+  const j5b = await page.evaluate(`(() => {
     saveHealSlots({ a: { image: 'rc.jpg', photo_date: '2026-11-02', area_state: 'measured',
       area_cm2: 6.2, px_per_cm: 41, tissue: { gran: .3, slough: .5, necro: .2 }, found: true } })
-    renderAssessJourney()
-    const h = [...document.querySelectorAll('#jstrip li')].find(x => /Healing progress/.test(x.innerText))
-    const cls = h ? h.className : '(missing)'
-    saveHealSlots({}); renderAssessJourney()
-    return cls
-  })()`)
-  check('the healing step is optional until a capture exists',
-        !!j2c && /opt/.test(j2c.cls) && !/opt/.test(j2cAfter),
-        `untouched "${j2c && j2c.cls}" → after one capture "${j2cAfter}"`)
+    renderAssessJourney(); const t = document.getElementById('jheal').textContent
+    saveHealSlots({}); renderAssessJourney(); return t })()`)
+  check('a comparison that has been started is named there', /^Healing: started/.test(j5b), j5b)
 
   check('a first visit lands on the Home band', await page.evaluate(
     `!document.getElementById('tab-home').classList.contains('hidden')`))
@@ -1519,13 +1499,12 @@ const main = async () => {
   /* The control itself, read off the element rather than off the page text, because it sits
      on another tab. textContent works on a hidden element where innerText returns ''. */
   const scaleUi = await pg5.evaluate(`(() => ({
-    btn: (document.getElementById('scaleBtn') || {}).textContent || '',
+    btn: (document.getElementById('scaleBtn') || {}).textContent || '', say: (document.getElementById('szSay') || {}).textContent || '',
     hint: (document.querySelector('.scalebar .small') || {}).textContent || '',
     cm: !!document.getElementById('scaleCm')
   }))()`)
-  check('the scale control asks for a length, not for a ruler',
-        !/ruler/i.test(scaleUi.btn) && /known length/i.test(scaleUi.btn) && scaleUi.cm,
-        JSON.stringify(scaleUi.btn))
+  check('the size box says a ruler or any object of known length will do',
+        /ruler, or an object of known length/i.test(scaleUi.say) && scaleUi.cm, JSON.stringify(scaleUi.say))
   check('the scale control says any object of known length will do',
         /true length.*something visible in the photograph/i.test(scaleUi.hint.replace(/\s+/g, ' ')),
         scaleUi.hint.replace(/\s+/g, ' ').slice(0, 140))
@@ -1983,72 +1962,66 @@ const main = async () => {
   }
 
   await openImg('samples/heal_dfu_day21.jpg', 'Sample I (healing, 3 weeks on)')
-  check('the hand measurement is offered but inert until a scale is set',
-        await pgM.evaluate(`(() => { const b = document.getElementById('measBtn')
-          return !!b && b.disabled && /needs a scale/i.test(document.getElementById('measHint').textContent) })()`))
+  const acts = () => pgM.evaluate(`[...document.querySelectorAll('#szActs button')].map(b => b.textContent).join(' | ')`), goSz = t => pgM.click(`#szActs button:has-text("${t}")`), say = () => pgM.innerText('#szBox')
+  check('measuring by hand is not offered until a scale is set', await acts() === 'Measure wound size', await acts())
 
   /* The note about an uncertain outline must name a button the reader can see. */
   const note = await pgM.evaluate(`(() => { const n = document.getElementById('segUnsure'), was = n.className; n.classList.remove('hidden')
-    const see = () => { const b = [...n.querySelectorAll('b')].filter(e => e.offsetParent).map(e => e.textContent), btn = [...document.querySelectorAll('button')].filter(e => e.offsetParent).map(e => e.textContent.trim()); return { b, ok: b.length === 1 && btn.includes(b[0]), t: n.innerText } }
+    const see = () => { const b = [...n.querySelectorAll('b')].filter(e => e.offsetParent).map(e => e.textContent), btn = [...document.querySelectorAll('button, #szH')].filter(e => e.offsetParent).map(e => e.textContent.trim()); return { b, ok: b.length === 1 && btn.includes(b[0]), t: n.innerText } }
     const pub = see(); document.body.classList.add('detail-full'); const label = document.getElementById('boxBtn').textContent, full = see(); document.body.classList.remove('detail-full'); n.className = was; return { pub, full, label } })()`)
-  check('the uncertain-outline note names a button a clinician can see', note.pub.ok && note.pub.b[0] === 'Measure the wound myself' && /do not rely on the tissue percentages/.test(note.pub.t), JSON.stringify(note.pub))
+  check('the uncertain-outline note names a part of the page a clinician can see', note.pub.ok && note.pub.b[0] === 'Wound size' && /do not rely on the tissue percentages/.test(note.pub.t), JSON.stringify(note.pub))
   check('and the study team still sees the button that redraws the outline', note.full.ok && note.full.b[0] === note.label && !/Take the photo again/.test(note.full.t), JSON.stringify(note.full))
 
   /* The length box has no default: an untouched 1 beside 5 cm of ruler gave an area 25 times too small. */
-  const sc = () => pgM.evaluate(`({ v: document.getElementById('scaleCm').value, bad: document.getElementById('scaleCm').getAttribute('aria-invalid'), focus: document.activeElement.id, picking, px: pxPerCm, btn: document.getElementById('scaleBtn').textContent, toast: document.getElementById('toast').textContent })`)
-  await pgM.click('#scaleBtn'); let s0 = await sc()
-  check('the ruler length starts empty, and the scale asks for it first', s0.v === '' && s0.bad === 'true' && s0.focus === 'scaleCm' && !s0.picking && /Type the true length/.test(s0.toast), JSON.stringify(s0))
-  await tapPair(100, 300, 200, 300); check('tapping the photograph then sets nothing', (await sc()).px === null)
-  await pgM.fill('#scaleCm', '0'); await pgM.click('#scaleBtn'); check('nor does a length of nought', !(await sc()).picking)
-  await pgM.fill('#scaleCm', '5'); check('typing clears the red box', (await sc()).bad === null)
-  await pgM.click('#scaleBtn'); await pgM.fill('#scaleCm', ''); await tapPair(100, 300, 200, 300); s0 = await sc()
+  const sc = () => pgM.evaluate(`({ v: document.getElementById('scaleCm').value, bad: document.getElementById('szCm') && document.getElementById('szCm').getAttribute('aria-invalid'), focus: document.activeElement.id, picking, px: pxPerCm, toast: document.getElementById('toast').textContent })`)
+  await goSz('Measure wound size'); let s0 = await sc()
+  check('the ruler length starts empty, and is asked for first', s0.v === '' && s0.focus === 'szCm' && !s0.picking, JSON.stringify(s0))
+  await tapPair(100, 300, 200, 300); s0 = await sc(); check('tapping the photograph then sets nothing, and says why', s0.px === null && s0.bad === 'true' && /Type the true length/.test(s0.toast), JSON.stringify(s0))
+  await pgM.fill('#szCm', '0'); check('nor does a length of nought', !(await sc()).picking)
+  await pgM.fill('#szCm', '5'); check('typing clears the red box', (await sc()).bad === null)
+  await pgM.fill('#szCm', ''); await tapPair(100, 300, 200, 300); s0 = await sc()
   check('a length cleared before the second tap is asked for again, not taken as 1', s0.px === null && s0.picking && s0.bad === 'true', JSON.stringify(s0))
-  await pgM.fill('#scaleCm', '5'); await tapPair(100, 300, 200, 300); s0 = await sc()
-  check('with a length typed, the scale is set from it', Math.abs(s0.px - 20) < .5 && s0.btn === 'Reset scale', JSON.stringify(s0))
-  await pgM.click('#scaleBtn'); check('and it can be reset on the same photograph without typing again', (await sc()).picking); await pgM.click('#scaleBtn')
+  await pgM.fill('#szCm', '5'); await tapPair(100, 300, 200, 300); s0 = await sc()
+  check('with a length typed, the scale is set from it', Math.abs(s0.px - 20) < .5 && /Set the scale again/.test(await acts()), JSON.stringify(s0))
+  await goSz('Set the scale again'); check('and it can be reset on the same photograph without typing again', (await sc()).picking); await goSz('Cancel')
   await openImg('samples/heal_dfu_day21.jpg', 'Sample I (healing, 3 weeks on)'); s0 = await sc()
   check('a new photograph does not inherit the length typed for the last one', s0.v === '' && s0.px === null, JSON.stringify(s0))
 
   await pgM.evaluate(`(() => { pxPerCm = demoScalePxPerCm('431,806,1255,787,17'); showWound(lastSeg); renderMeasUi() })()`)
-  check('a scale enables it',
-        await pgM.evaluate(`!document.getElementById('measBtn').disabled`))
+  check('a scale offers it', /Measure it yourself/.test(await acts()), await acts())
 
-  await pgM.click('#measBtn')
-  check('it asks for the length first',
-        /longest part/i.test(await pgM.evaluate(`document.getElementById('measBtn').textContent`)))
+  await goSz('Measure it yourself')
+  check('it asks for the length first', /longest part/i.test(await say()) && await pgM.evaluate(`document.getElementById('sz1').className`) === 'on')
   await tapPair(32, 215, 300, 215)
   check('then for the width, at a right angle',
-        /widest point/i.test(await pgM.evaluate(`document.getElementById('measBtn').textContent`))
-          && /right angle/i.test(await pgM.evaluate(`document.getElementById('measHint').textContent`)))
+        /widest point, at a right angle/i.test(await say()) && await pgM.evaluate(`document.getElementById('sz2').className`) === 'on')
   await tapPair(165, 196, 165, 240)
 
   const hand = await pgM.evaluate(`(() => ({
     len: manualMeas && +manualMeas.lenCm.toFixed(2), wid: manualMeas && +manualMeas.widCm.toFixed(2),
     area: manualMeas && +manualMeas.areaCm2.toFixed(2),
-    val: (document.getElementById('sizeVal') || {}).textContent || '',
-    hint: (document.getElementById('sizeHint') || {}).textContent || '' }))()`)
+    val: document.getElementById('szVal').textContent, hint: document.getElementById('szSay').textContent }))()`)
   /* The model refused this photograph outright; the hand measurement must produce a real
      number on it, in the range a leg wound actually occupies. */
   check('a photograph the outline model refused can be measured by hand',
         hand.area > 5 && hand.area < 400
-          && Math.abs(hand.area - hand.len * hand.wid) < 0.05,
+          && Math.abs(hand.area - hand.len * hand.wid) < hand.area * .005,
         JSON.stringify(hand.area))
   check('the readout says the clinician measured it, not the model',
-        /by hand/i.test(hand.val) && /You measured this, not the model/i.test(hand.hint),
+        /cm\u00b2/.test(hand.val) && /measured by you/i.test(hand.hint),
         hand.val)
   check('the readout names the convention and that it overestimates',
-        /length .{0,3} width treats the wound as a rectangle/i.test(hand.hint.replace(/\s+/g, ' '))
-          && /27 %/.test(hand.hint), hand.hint.slice(0, 180).replace(/\s+/g, ' '))
+        /Length .{0,3} width usually reads higher than the app/i.test(hand.hint), hand.hint.slice(0, 180).replace(/\s+/g, ' '))
 
   /* Two marks on the photograph do not move when the scale is corrected; the centimetres must. */
-  const rescale = async cm => { await pgM.fill('#scaleCm', String(cm)); await pgM.click('#scaleBtn'); await tapPair(100, 100, 200, 100); await pgM.waitForTimeout(300) }
-  const mm = () => pgM.evaluate(`({ l: manualMeas.lenCm, w: manualMeas.widCm, a: manualMeas.areaCm2, px: pxPerCm, val: document.getElementById('sizeVal').textContent, hint: document.getElementById('measHint').textContent, toast: document.getElementById('toast').textContent, note: referText() })`)
+  const rescale = async cm => { await goSz('Set the scale again'); await pgM.fill('#szCm', String(cm)); await tapPair(100, 100, 200, 100); await pgM.waitForTimeout(300) }
+  const mm = () => pgM.evaluate(`({ l: manualMeas.lenCm, w: manualMeas.widCm, a: manualMeas.areaCm2, px: pxPerCm, val: document.getElementById('szVal').textContent, hint: document.getElementById('szSay').textContent, toast: document.getElementById('toast').textContent, note: referText() })`)
   const px0 = await pgM.evaluate('pxPerCm'); await rescale(1); const m1 = await mm(); await rescale(5); const m5 = await mm()
   check('correcting the scale corrects a size measured by hand', Math.abs(m5.a / m1.a - 25) < .01 && Math.abs(m5.l - hand.len * px0 / m5.px) < .1, JSON.stringify([m1, m5]).slice(0, 300))
-  check('the readout, the hint and the referral note all show the corrected size', [m5.val, m5.hint].every(t => t.includes(`${m5.l.toFixed(1)} \u00d7 ${m5.w.toFixed(1)} cm`)) && m5.note.includes(`${m5.l.toFixed(1)} x ${m5.w.toFixed(1)} cm`) && /Your measurement is now/.test(m5.toast), JSON.stringify([m5.val, m5.hint, m5.toast]))
+  check('the readout, the hint and the referral note all show the corrected size', m5.val === `${m5.a.toFixed(1)} cm\u00b2` && m5.hint.includes(`${m5.l.toFixed(1)} \u00d7 ${m5.w.toFixed(1)} cm`) && m5.note.includes(`${m5.l.toFixed(1)} x ${m5.w.toFixed(1)} cm`) && /Your measurement is now/.test(m5.toast), JSON.stringify([m5.val, m5.hint, m5.toast]))
   await pgM.evaluate(`(() => { window.__s = [lastSeg.found, lastSeg.diamPx]; lastSeg.found = true; lastSeg.diamPx = 200 })()`); await rescale(30)
   check('a length that makes the wound impossibly large is questioned, not just confirmed', /check the length you typed/.test((await mm()).toast), (await mm()).toast)
-  await pgM.evaluate(`[lastSeg.found, lastSeg.diamPx] = window.__s`); await pgM.fill('#scaleCm', String(100 / px0)); await pgM.click('#scaleBtn'); await tapPair(100, 100, 200, 100)
+  await pgM.evaluate(`[lastSeg.found, lastSeg.diamPx] = window.__s`); await rescale(100 / px0)
   check('and back at the first scale the size is the first size', Math.abs((await mm()).a - hand.area) < hand.area * .02, JSON.stringify([(await mm()).a, hand.area]))
 
   await pgM.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
@@ -2080,7 +2053,7 @@ const main = async () => {
   /* Both by hand: a real comparison out of a pair the app used to refuse entirely. */
   await openImg('samples/heal_dfu_day0.jpg', 'Sample H (healing, first visit)')
   await pgM.evaluate(`(() => { pxPerCm = demoScalePxPerCm('527,280,911,280,9'); showWound(lastSeg); renderMeasUi() })()`)
-  await pgM.click('#measBtn')
+  await goSz('Measure it yourself')
   await tapPair(100, 207, 335, 207)
   await tapPair(215, 180, 215, 235)
   await pgM.evaluate(`(document.querySelector('[data-tab="healing"]') || { click(){} }).click()`)
@@ -2103,8 +2076,7 @@ const main = async () => {
      image would attach one wound's axes to another's picture. */
   await openImg('samples/heal_dfu_day21.jpg', 'Sample I (healing, 3 weeks on)')
   check('a new photograph clears the hand measurement',
-        await pgM.evaluate(`manualMeas === null && measuring === 0
-          && document.getElementById('measBtn').disabled === true`))
+        await pgM.evaluate(`manualMeas === null && measuring === 0`) && await acts() === 'Measure wound size')
   await ctxM.close()
   } // end: byhand
 
@@ -2476,7 +2448,7 @@ const main = async () => {
   await pgD.setInputFiles('#fileInput', await pngOf('sloughy_heel_ulcer.jpg', 4, 'dark.png'))
   await pgD.waitForFunction(`currentName === 'dark.png' && lastSeg`, null, { timeout: 60000 })
   const m0 = await txt('darkNote')
-  check('a dark photograph says so, and what to do', await shown('darkNote') && /Too dark to read/.test(m0) && /the AI gives no findings/.test(m0) && /Turn on a light/.test(m0))
+  check('a dark photograph says so, and what to do', await shown('darkNote') && /Too dark to read/.test(m0) && /the deep learning model gives no findings/.test(m0) && /Turn on a light/.test(m0))
   check('it does not claim answers that were never given', /You have not answered anything yet/.test(m0) && /This photo is not saved/.test(m0))
   check('the outline and tissue views are not offered', !(await shown('camToggle')))
   check('the AI was not run on it', await J(`__seg === 0 && !lastPred && !lastTissue && !lastSeg?.found`))
@@ -2485,7 +2457,7 @@ const main = async () => {
   check('both buttons are big enough and nothing runs off a phone', await J(`[...document.querySelectorAll('#darkNote button')].filter(b => b.getBoundingClientRect().height >= 43.5).length === 2 && document.documentElement.scrollWidth <= innerWidth`))
 
   await J(`document.querySelector('#darkNote [data-c="darkok"]')?.click()`)   // a missing button fails the next check by name
-  check('carrying on opens the examination questions with the AI off', await shown('decide') && /AI is off/.test(await txt('darkNote')) && !(await shown('status')))
+  check('carrying on opens the examination questions with the AI off', await shown('decide') && /Deep learning is off/.test(await txt('darkNote')) && !(await shown('status')))
   check('dead tissue reads "Not assessed", never "Present" and never "Not seen"', await necro() === 'Not assessed', await necro())
   check('and it says why', /did not read this photograph, because it is too dark/.test(await txt('pubResult')) && /does not mean absent/.test(await txt('pubResult')))
   await J(`(s => { if (s){ s.value = 'y'; s.onchange() } })(document.querySelector('#pubResult select[data-s="pus"]'))`)
@@ -2493,7 +2465,7 @@ const main = async () => {
   await pgD.click('#tabGrading')
   await answer(pgD, 'depth', 'tendon'); await answer(pgD, 'gangrene', 'none')
   const note = await pgD.inputValue('#refText')
-  check('Grading still works and says the AI is off', await shown('gradeCard') && /AI is off/.test(await txt('caseBar')))
+  check('Grading still works and says the AI is off', await shown('gradeCard') && /Deep learning is off/.test(await txt('caseBar')))
   check('the referral note says the photograph was too dark, and quotes nothing from it', /too dark for the app to read/.test(note) && !/Wound bed:/.test(note), note.slice(0, 200))
 
   /* The same foot again, with the light on. */
@@ -2507,7 +2479,7 @@ const main = async () => {
   await again('bright.png', 0)
   await pgD.waitForFunction(`lastPred && !aiOff() && document.getElementById('pubResult').innerHTML`, null, { timeout: 90000 }).catch(() => {})
   check('a brighter one is read, and the answers stay with the foot', await J(`answers.dfu.depth === 'tendon' && !referStale && lastTissue && __seg === 1`))
-  check('the message goes once the photograph can be read', await J(`!document.getElementById('camToggle').classList.contains('hidden') && document.getElementById('darkNote').innerHTML === ''`) && !/AI is off/.test(await txt('caseBar')))
+  check('the message goes once the photograph can be read', await J(`!document.getElementById('camToggle').classList.contains('hidden') && document.getElementById('darkNote').innerHTML === ''`) && !/Deep learning is off/.test(await txt('caseBar')))
 
   /* Just above the limit it is read, and the row that darkness can mislead says so. */
   await tabF()

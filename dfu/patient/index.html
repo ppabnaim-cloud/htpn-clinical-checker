@@ -506,7 +506,7 @@ function renderClinic(){
       return `<section data-wound="${w.id}"><h2>${esc(woundName(w, 'en'))}</h2>
         ${pics.length ? `<div class="pair">${(pics.length > 1 ? [pics[0], pics[pics.length - 1]] : pics).map((e, i) => `<figure><img src="${urlOf(e)}" alt="Wound on ${show(e.date, 'en')}"><figcaption class="soft">${i ? 'Latest' : 'First'}: ${show(e.date, 'en')}</figcaption></figure>`).join('')}</div>` : '<p class="soft">No photographs yet.</p>'}
         ${pics.length ? '<h3>Wound size</h3>' : ''}
-        ${tr ? `<div class="verdict"><b>${tr.head}</b>${tr.say}</div>${chart(done)}` : pics.length ? '<p class="soft">Measure two photographs from different days to see the change. You do the measuring; no AI outline is used.</p>' : ''}
+        ${tr ? `<div class="verdict"><b>${tr.head}</b>${tr.say}</div>${chart(done)}` : pics.length ? '<p class="soft">Measure two photographs from different days to see the change. You do the measuring; no automatic outline is used.</p>' : ''}
         ${pics.length ? `<table><thead><tr><th>Date</th><th>Length × width</th><th>Area</th><th class="noprint"></th></tr></thead><tbody>${pics.slice().reverse().map(e => { const s = e.meas && sizeOf(e.meas);
           return `<tr><td>${show(e.date, 'en')}</td><td>${s ? `${s.l.toFixed(1)} × ${s.w.toFixed(1)} cm` : 'Not measured'}</td><td>${s ? s.a.toFixed(1) + ' cm²' : ''}</td><td class="noprint"><button class="btn small" data-meas="${e.id}">${s ? 'Redo' : 'Measure'}</button></td></tr>`; }).join('')}</tbody></table>` : ''}
         <h3>Dressing changes</h3>

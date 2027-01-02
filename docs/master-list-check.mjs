@@ -23,7 +23,7 @@ const say = p => p.innerText('#mstSay')
 const fair = (g, unsure) => ({ g, unsure: false, why: g ? '' : 'probe', ms: 5000, seq: 1, run: 1, at: '2027-01-01T02:00:00Z' })
 try {
   const p = await open('dfu'); await dash(p)
-  ck('with no images it says where to add them, and shows no figures', /No images yet.*step A/s.test(await say(p)) && !(await p.isVisible('#mstBody')))
+  ck('with no images it says where to add them, and shows no figures', /No images yet.*step 1/s.test(await say(p)) && !(await p.isVisible('#mstBody')))
 
   /* Through the real way in: files added in step A. */
   const jpg = await readFile(join(root, 'samples/small_leg_ulcer.jpg'))

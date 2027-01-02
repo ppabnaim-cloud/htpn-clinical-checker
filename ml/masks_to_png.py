@@ -1,7 +1,7 @@
 """
 Turn the masks drawn in the app into a dataset train_tissue.py can read.
 
-The app's "Draw the tissue map" panel exports one NDJSON line per mask, each a run-length
+The app's "Colour the wound" step exports one NDJSON line per mask, each a run-length
 encoded index map at 224x224. This writes them out as the images/ + labels/ layout the trainer
 expects, with a palette file alongside.
 
@@ -28,7 +28,7 @@ the decision is made with the number in front of you.
 """
 import os, json, argparse, collections
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 # Must match MASK_CLASSES in the app: erase 0, then TISSUE in order, then "Not wound" 90.
 APP_VALUES = {0: "unlabelled", 1: "gran", 2: "slough", 3: "necro", 4: "pus",
@@ -61,7 +61,7 @@ def find_image(images_dir, filename):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ndjson", required=True, help="the file the app's Export all masks produced")
+    ap.add_argument("--ndjson", required=True, help="the file the app's Export all colour maps produced")
     ap.add_argument("--images", required=True, help="directory holding the original photographs")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -89,7 +89,9 @@ def main():
         unpainted.append((filename, frac0))
 
         # square centre-crop the photo the same way the app and the trainer do
-        im = Image.open(src).convert("RGB")
+        # A phone stores a portrait photo sideways with a note saying "turn me". The browser obeys
+        # the note, so the mask was painted on the turned photo. Without this line it would not fit.
+        im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
         w, h = im.size
         s = min(w, h)
         im = im.crop(((w - s)//2, (h - s)//2, (w - s)//2 + s, (h - s)//2 + s)).resize((n, n), Image.BILINEAR)

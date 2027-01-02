@@ -19,7 +19,7 @@ const open = async (opt = {}, arm = 'dfu') => {
   await p.goto(URL_ + '?arm=' + arm, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(600)
   if (await p.isVisible('#ack1')) { await p.check('#ack1'); await p.check('#ack2') }
   if (await p.isVisible('#enter')) { await p.waitForSelector('#enter:not([disabled])'); await p.click('#enter') }
-  await p.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click()`); if (arm === 'dfu' && !opt.folded) await p.click('#fairBox > summary'); return p }
+  await p.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click(); stGo(2)`); if (arm === 'dfu' && !opt.folded) await p.click('#fairBox > summary'); return p }
 /* Names carry a case and a grade, as a sorted folder's do; the photograph itself is one of the app's own samples. */
 const jpg = await readFile(join(root, 'samples/sloughy_heel_ulcer.jpg'))
 const names = Array.from({ length: N }, (_, i) => `K${String(i >> 1).padStart(3, '0')}_wagner3_${i}.jpg`)
@@ -40,13 +40,13 @@ const plan = f => Object.fromEntries(names.map((_, i) => [key(i), f(i)]))
 const T = (p, s) => p.innerText(s)
 try {
   for (const [w, h] of [[390, 844], [1280, 900]]) { const f = await open({ folded: true, viewport: { width: w, height: h }, deviceScaleFactor: 2 }), c = await f.$('#fairCard'), bx = await c.boundingBox()
-    ck(`${w}: it is folded to one line, which says what it is for, when, and how far it has got`, !(await f.isVisible('#fairGo')) && !(await f.isVisible('#fairOut')) && bx.height < 100 && /Two graders check each other/.test(await c.innerText()) && /before step B/.test(await c.innerText()) && /Not started/.test(await c.innerText()), [bx.height, await c.innerText()])
+    ck(`${w}: it is folded to one line, which says what it is for, when, and how far it has got`, !(await f.isVisible('#fairGo')) && !(await f.isVisible('#fairOut')) && bx.height < 100 && /Two graders check each other/.test(await c.innerText()) && /before you label/.test(await c.innerText()) && /Not started/.test(await c.innerText()), [bx.height, await c.innerText()])
     if (SHOTS) await c.screenshot({ path: join(SHOTS, `fair-folded-${w}.png`) })
     ck(`${w}: the whole line is easy to tap`, (await (await f.$('#fairBox > summary')).boundingBox()).height >= 44)
     await f.focus('#fairBox > summary'); await f.keyboard.press('Enter'); ck(`${w}: it opens, by keyboard too, and nothing runs off the screen`, await f.isVisible('#fairGo') && await f.isVisible('#fairAdd + *, #fairSend') && await f.evaluate('document.documentElement.scrollWidth <= innerWidth'))
     if (SHOTS) await c.screenshot({ path: join(SHOTS, `fair-open-${w}.png`) }); await f.context().close() }
   const p = await open({ deviceScaleFactor: 2 })
-  ck('it asks for images and a name first', await p.isDisabled('#fairGo') && /step A/.test(await T(p, '#fairHow')))
+  ck('it asks for images and a name first', await p.isDisabled('#fairGo') && /step 1/.test(await T(p, '#fairHow')))
   await add(p); await p.selectOption('#fairWho', A)
   ck('then it is ready', !(await p.isDisabled('#fairGo')) && /40 of 40/.test(await T(p, '#fairHow')), await T(p, '#fairHow'))
   if (SHOTS) await (await p.$('#fairCard')).screenshot({ path: join(SHOTS, 'fair-card.png') })
@@ -81,7 +81,7 @@ try {
   if (SHOTS) await p.screenshot({ path: join(SHOTS, 'fair-quick.png') })
   await p.click('#fairOn'); await p.evaluate(`fair.restN = fair.n - 24; fair.quick = 0`); await p.waitForFunction(`fair.ready`); await p.click('#fairGrades [data-g="2"]'); await p.waitForFunction(`!document.getElementById('fairSave').disabled`); await p.click('#fairSave')
   ck('twenty-five without a rest bring up a break', /Time for a break/.test(await T(p, '#fairPause')))
-  await p.click('#fairOff'); const had = await p.evaluate(`localStorage.getItem('wv_fair_v1')`), cnt = Object.keys(JSON.parse(had).graders[A]).length; await p.reload(); await p.waitForTimeout(500); await p.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click()`); ck('after a reload the folded line says it is in progress', /In progress/.test(await T(p, '#fairState')) && !(await p.isVisible('#fairGo'))); await p.evaluate(`document.querySelector('#fairBox > summary').click()`); await add(p); await p.selectOption('#fairWho', A)
+  await p.click('#fairOff'); const had = await p.evaluate(`localStorage.getItem('wv_fair_v1')`), cnt = Object.keys(JSON.parse(had).graders[A]).length; await p.reload(); await p.waitForTimeout(500); await p.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click(); stGo(2)`); ck('after a reload the folded line says it is in progress', /In progress/.test(await T(p, '#fairState')) && !(await p.isVisible('#fairGo'))); await p.evaluate(`document.querySelector('#fairBox > summary').click()`); await add(p); await p.selectOption('#fairWho', A)
   ck('stopping and reloading loses nothing', cnt >= 5 && await p.evaluate(`localStorage.getItem('wv_fair_v1')`) === had && (await T(p, '#fairHow')).startsWith(`${N - cnt} of 40 still`) && /Carry on/.test(await T(p, '#fairGo')), await T(p, '#fairHow'))
   ck('step B shows none of it', await p.evaluate(`pool.every(x => !x.wagner) && !Object.values(loadLabels()).some(x => x.w)`))
   ck('the AI never ran', await p.evaluate(`!lastPred`))
@@ -128,7 +128,7 @@ try {
   ck('the case log has one row for each', log.length === N - 1 && log.filter(r => /^Settled/.test(r.grader)).length === diff, [log.length, diff])
   const d2 = c.waitForEvent('download'); await c.click('#fairCsv'); const csv = (await readFile(await (await d2).path(), 'utf8')).split('\r\n')
   ck('the CSV has every reading', csv.length === 1 + sa.length + sb.length + diff && /not_sure/.test(csv[0]), [csv.length, sa.length, sb.length, diff])
-  await c.reload(); await c.waitForTimeout(600); await c.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click()`); await c.waitForTimeout(300)
+  await c.reload(); await c.waitForTimeout(600); await c.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click(); stMoreSet(true)`); await c.waitForTimeout(300)
   ck('the reset card counts these grades', new RegExp(`${2 * N} two-grader grades`).test(await T(c, '#resetHave')), await T(c, '#resetHave'))
   await c.evaluate(`trainBackup().then(o => { window.__b = o; return trainClear('dfu') })`); ck('the reset clears them', await c.evaluate(`localStorage.getItem('wv_fair_v1')`) === null)
   await c.evaluate(`trainRestore(window.__b)`); ck('and the backup brings them back', await c.evaluate(`Object.keys(fairLoad().graders).length + ':' + Object.keys(fairLoad().settle).length`) === `2:${diff}`)

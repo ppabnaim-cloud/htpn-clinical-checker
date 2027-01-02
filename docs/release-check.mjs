@@ -144,7 +144,7 @@ if (expectIx < 0 && !EXPECT) {
 /* Phrases a user MUST be able to see somewhere in the app. */
 const REQUIRED = [
   'Image-pattern estimate',
-  'no IWGDF criterion assessed yet',
+  'None of the 5 signs is checked yet',
   /* The banner used to carry this clause and no longer does: the sentence above the criteria
      table says it, and the table then lists all three. Guarding the claim where it now lives
      rather than where it used to. */
@@ -154,8 +154,8 @@ const REQUIRED = [
      full, on the model card under Study team, so that phrase is still guarded — from its new
      home rather than its old one. */
   'slough fraction > 0.10 OR necrosis fraction > 0.15',
-  'LIKELY INFECTION',
-  'AWAITING YOUR EXAMINATION',
+  'Likely infection',
+  'Your examination comes next',
   /* The explainability table (v11.4). Its whole job is to make the app's boundary visible:
      which of the five criteria a photograph can reach, and which are physical findings it
      cannot. A later edit that quietly drops it would leave "2 of 5" meaning nothing again. */
@@ -821,7 +821,7 @@ const main = async () => {
   }
   if (await setTap('pus', 'y')) await capture('pus present · one criterion')
   if (await setTap('abscess', 'y')) await capture('pus + abscess · severe')
-  const infectedSeen = seenText.some(s => s.text.includes('LIKELY INFECTION'))
+  const infectedSeen = seenText.some(s => s.text.includes('Likely infection'))
   check('examiner-confirmed severe sign still escalates', infectedSeen)
   await setTap('pus', ''); await setTap('abscess', '')
 
@@ -850,6 +850,9 @@ const main = async () => {
   if (pin) { await pin.fill('12345678'); await page.keyboard.press('Enter'); await page.waitForTimeout(1200) }
   await page.click('#tabTrain').catch(() => {})
   await page.waitForTimeout(2200)
+  /* Since v12.7 the foot side shows one step at a time. Every step is read, or a phrase could hide in one. */
+  for (const i of [1, 2, 3, 4, 0]) { await page.evaluate(`stGo(${i})`); await page.waitForTimeout(150); await capture(`study team · step ${i}`) }
+  await page.click('#stMore'); await page.waitForTimeout(300)
   await capture('study team · model card')
   check('the model card has loaded its figures',
         !/Loading…/.test(await page.evaluate(`(document.getElementById('modelCard')||{}).innerText||'Loading…'`)))
@@ -2822,7 +2825,9 @@ const main = async () => {
         rSrc.includes('viewResample = drawReducedRect(ctx, img, 0, 0, w, h, ox, oy, dw, dh)')
         && !rSrc.includes('\n  ctx.drawImage(img, 0, 0, w, h, ox, oy, dw, dh);'))
   check('the tissue percentages are still counted off that same canvas',
-        rSrc.includes("$('imgCanvas').getContext('2d').getImageData(0, 0, VIEW, VIEW)"))
+        /* Colour the wound passes its own canvas; Findings passes none, and must still read this one. */
+        rSrc.includes("(at ? at.view : $('imgCanvas')).getContext('2d').getImageData(0, 0, VIEW, VIEW)")
+        && (rSrc.match(/await tissueMap\(lastSeg\)/g) || []).length === 2 && (rSrc.match(/await tissueMap\(/g) || []).length === 3)
 
   const rView = await pgR.evaluate(`(async () => {
     const i = new Image(); i.src = 'samples/heal_dfu_day0.jpg?v=1'; await i.decode()

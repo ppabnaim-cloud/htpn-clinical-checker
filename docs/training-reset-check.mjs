@@ -17,7 +17,7 @@ const b = await chromium.launch(), cx = await b.newContext({ viewport: { width: 
 p.on('pageerror', e => errs.push(String(e).slice(0, 160)))
 const ready = async () => { await p.waitForFunction(`typeof modelsDone !== 'undefined' && modelsDone`, null, { timeout: 90000 }) }
 const enter = async () => { await p.waitForTimeout(500); if (await p.isVisible('#ack1')) { await p.check('#ack1'); await p.check('#ack2') } if (await p.isVisible('#enter')) { await p.waitForSelector('#enter:not([disabled])'); await p.click('#enter') } }
-const team = async () => { await p.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click()`); await p.waitForTimeout(250) }
+const team = async () => { await p.evaluate(`setStudyMode(true); document.getElementById('tabTrain').click(); if (DISEASE === 'dfu') stMoreSet(true)`); await p.waitForTimeout(250) }
 const all = () => p.evaluate(`(async () => { const o = {}; Object.keys(localStorage).sort().forEach(k => o[k] = localStorage.getItem(k))
   const m = {}; for (const k of (await maskKeys()).sort()) m[k] = Array.from(await maskGet(k)).join('')
   return { o, m, models: Object.keys(await tf.io.listModels()).sort() } })()`)

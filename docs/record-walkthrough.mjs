@@ -270,7 +270,7 @@ await show('#pubResult', 8500)
 await cap(10, 'The headline is a criteria count, not a model output',
   'IWGDF/IDSA 2023: infection is &ge;2 of five local criteria · a model may ESCALATE, never ' +
   'DE-ESCALATE · the words "no signs of infection" do not exist in the app')
-await show('#pubResult .verdict, #pubResult', 8000)
+await show('#pubResult .infcard, #pubResult .verdict, #pubResult', 8000)
 await cap(11, 'The estimate sits below the criteria, carrying its own caveat',
   'Order on screen is the order of the evidence: checkable at the bedside first, uncheckable ' +
   'estimate second · shown as an estimate from training data, not a finding, and not calibrated')
@@ -330,6 +330,7 @@ if (await p.locator('#passInput').count()) {
 await cap(14, 'Where the labels come from',
   'Per-image labelling by named grader · sign-level infection labels rather than one binary · ' +
   'an untouched image is EXCLUDED from training, so silence is never read as a negative')
+await p.locator('#stTabs [data-i="1"]').click().catch(() => {})      // the Study team steps, since v12.7
 await show('#poolInput, .uploadrow', 5500)
 await p.setInputFiles('#poolInput', [`${REPO}/dfu/samples/sloughy_heel_ulcer.jpg`,
                                      `${REPO}/dfu/samples/necrotic_forefoot_ulcer.jpg`]).catch(() => {})

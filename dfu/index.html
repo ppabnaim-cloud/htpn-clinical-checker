@@ -574,6 +574,34 @@ ol.guide b{color:var(--navy)}
 .sxh:first-child{margin-top:0}
 .sxnew{margin:0 2px 8px;padding:9px 12px;border-radius:9px;background:#eaf4f8;color:var(--navy);font-size:13px;line-height:1.45}
 body.arm-dfu .tapsel{min-width:158px}
+/* the infection result card, foot side */
+.infcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0 4px;background:#fff}
+.infhead{padding:16px 17px;color:#fff;background:linear-gradient(135deg,#0b1f3a,#0f5f63)}.infcard.one .infhead{background:#96490f}.infcard.yes .infhead{background:#a3172c}
+.infhead small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.07em}.infhead b{display:block;font-size:21px;line-height:1.25;margin:3px 0 5px;font-weight:700}.infhead span{display:block;font-size:14px;line-height:1.45}
+.infsigns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:14px 6px 4px;list-style:none;margin:0}
+.infsigns li{text-align:center;font-size:12.5px;font-weight:600;color:var(--text);line-height:1.3}.infsigns small{display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin-top:1px}
+.infsigns i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin:0 auto 6px;border:2px dashed #8fa1b3;color:var(--navy);background:#fff}
+.infsigns .ok i{border:2px solid #7f93a8;background:#e8eef4}.infsigns .yes i{border:2px solid #a3172c;background:#a3172c;color:#fff}.infcard.one .infsigns .yes i{border-color:#96490f;background:#96490f}
+.infsigns svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.infcard .btn{display:flex;width:calc(100% - 28px);margin:10px 14px 12px;min-height:48px}.infcard .critfold{border-width:1px 0 0;border-radius:0;margin:0;padding:0 16px}.infcard .critfold .est{display:block;margin:0 0 12px}.infcard .foot1{margin:0;padding:10px 16px 13px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
+/* the Study team steps, foot side */
+body.arm-dfu #tab-train>section[data-st],body.arm-dfu #tab-train:not([data-step="0"])>.stmore{display:none}
+body.arm-dfu #tab-train[data-step="0"].more>[data-st="more"],body.arm-dfu #tab-train[data-step="1"]>[data-st="1"],body.arm-dfu #tab-train[data-step="2"]>[data-st="2"],body.arm-dfu #tab-train[data-step="3"]>[data-st="3"],body.arm-dfu #tab-train[data-step="4"]>[data-st="4"]{display:block}
+body.arm-dfu #tab-train.nopics[data-step="2"]>#stEmpty,body.arm-dfu #tab-train.nopics[data-step="3"]>#stEmpty{display:block}body.arm-dfu #tab-train.nopics>#colourCard{display:none}
+.sthome{padding:0;overflow:hidden}.sthero{padding:20px 18px;color:#fff;background:linear-gradient(135deg,#0b1f3a,#0f5f63)}.sthero small{font-size:12px;font-weight:700;letter-spacing:.07em}.sthero h3{font-size:24px;line-height:1.25;margin:4px 0;color:#fff}.sthero p{margin:0;font-size:15px;line-height:1.45}
+.sthero .btn{background:#fff;color:#0b1f3a;margin-top:14px;min-height:48px}.sthero .btn:focus-visible{outline:3px solid #ffb454;outline-offset:2px}
+.sttabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line)}.sttabs button{border:0;background:#fff;min-height:50px;padding:4px 2px;font-size:13.5px;font-weight:600;color:#4b5d70;border-bottom:3px solid transparent}.sttabs button[aria-current]{color:#0b1f3a;border-bottom-color:#0f8f78}.sttabs button:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+#stOver{padding:16px 18px}#stOver h4{font-size:15px;color:var(--navy);margin:0 0 8px}.stbar{display:grid;grid-template-columns:72px 1fr 78px;gap:10px;align-items:center;margin:8px 0;font-size:14px}.stbar i{display:block;height:12px;border-radius:6px;background:#e5ecf2;overflow:hidden}.stbar i b{display:block;height:100%;background:#2a78d6;border-radius:6px}.stbar span:last-child{text-align:right;color:#475569;font-variant-numeric:tabular-nums}
+.stneed{background:#fdf3e4;color:#5b3a06;border-radius:10px;padding:10px 13px;margin:12px 0 0;font-size:14px}.sttiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.sttiles button{border:1px solid var(--line);background:#f4f7fa;border-radius:12px;padding:11px 10px;text-align:left;font-size:13px;line-height:1.35;color:#475569}.sttiles b{display:block;font-size:23px;color:var(--navy)}
+#stWarn .note{margin-top:14px;font-size:13.5px}#stWarn .btn{margin-top:8px;min-height:44px}
+.stmore{width:100%;min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:0;border-radius:var(--r);background:#fff;box-shadow:var(--shadow);padding:10px 18px;margin-bottom:14px;font-size:14.5px;font-weight:600;color:var(--navy)}.stmore b{font-size:21px;color:#0b6b5d}body.arm-pi .stmore{display:none}
+.stset>summary{cursor:pointer;min-height:44px;padding-top:11px;font-size:14px;font-weight:600;color:var(--navy)}body.arm-pi .stset>summary{display:none}
+#targetHost:not(:empty){margin-bottom:12px}#targetHost #targetCard{padding:0;border:0;background:none;box-shadow:none}body.arm-dfu #trainCard.idle #rVerdict,body.arm-dfu #trainCard.idle #targetNote,body.arm-dfu #trainCard.idle .progress,body.arm-dfu #trainCard.idle #trainLog{display:none}
+.colwhy{background:#eaf4f8;border-radius:10px;padding:10px 13px;margin:0 0 12px;font-size:14px;line-height:1.5}.colsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;margin:0 0 12px;padding:0}.colsteps li{border-radius:10px;padding:9px 10px;font-size:13px;font-weight:600;line-height:1.3;background:#eef3f7;color:#4b5d70}.colsteps .on{background:#0b1f3a;color:#fff}.colsteps .dn{background:#dff3ee;color:#0b5b4f}
+#colHost #maskBox{border:0;background:none;padding:0;margin:0}#colHost #maskBox>summary{display:none}#colHost .maskwrap{max-width:620px;margin:0 auto}#colHost #maskClasses{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:7px}#colHost .mchip{min-height:46px;border-radius:11px;font-size:13.5px;text-align:left}#colHost #maskClasses .mchip{padding:6px 7px;gap:6px}#colHost .mchip i{width:18px;height:18px;border-radius:5px;flex:none}#colHost .btn-sm,#colourCard .labnav .btn{min-height:46px;font-size:14px}#colHost .seg button{min-height:44px;padding:7px 15px}#colHost .maskwrap.hide #maskPaint{opacity:0}#colHost .brushlab{font-size:14px}#colHost .brushlab input{width:150px;height:34px}
+#colHost #maskSeed{display:flex;width:100%;max-width:620px;margin:0 auto 10px;min-height:48px}#colHost #maskSeed.go{background:var(--teal);color:#fff}#colHost div:has(>#maskSave){display:flex;flex-wrap:wrap;gap:8px}#colHost #maskSave{order:-1;flex:1 1 100%;min-height:48px}#colAsk{font-size:14px}#colAsk .btn{margin:8px 8px 0 0}
+@media(min-width:720px){body.arm-dfu .labwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.arm-dfu .labimg{position:sticky;top:10px;align-self:start}}
+body.arm-dfu .labform .row2{grid-template-columns:minmax(0,1fr);gap:0}body.arm-dfu .labform .field:has(#labType:disabled){display:none}body.arm-dfu .labform .btn,body.arm-dfu .labform details.labmore>summary{min-height:44px}body.arm-dfu .labform details.labmore>summary{padding-top:10px;font-size:14px}
 .critfold{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}.critfold>summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--navy);list-style:none}
 .critfold>summary::-webkit-details-marker{display:none}.critfold>summary::after{content:'+';margin-left:auto;font-size:20px;font-weight:700;color:#0b6b5d}.critfold[open]>summary::after{content:'\2212'}.critfold>summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .sxsub{margin:0 2px 7px;font-size:12.5px;line-height:1.45;color:var(--muted)}
@@ -1656,10 +1684,8 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <h3>Findings from the photograph</h3>
       <span class="hint">on-device</span></div>
     <div id="pubResult"></div>
-    <p class="small nextstep" id="toGrading"><span class="only-dfu">Wagner and Texas are under <b>Grading</b>, and antibiotic
-      support is under <b>Antibiotic</b>. Both come from your examination.</span><span class="only-pi">Wagner, Texas and the antibiotic are under
+    <p class="small nextstep only-pi" id="toGrading"><span class="only-pi">Wagner, Texas and the antibiotic are under
       <b>Grading</b>, from your examination.</span></p>
-    <div class="only-dfu"><button class="btn btn-teal" id="goGrade" style="margin-top:12px;min-height:48px">Open Grading</button></div>
   </section>
 
 </div>
@@ -1905,18 +1931,29 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 </div>
 
 <!-- ═══════════════════════════ TRAIN TAB ═══════════════════════════ -->
-<div id="tab-train" class="hidden">
+<div id="tab-train" class="hidden" data-step="0">
+
+  <!-- Foot side since v12.7: one thing to do next, then four steps. data-st says which step a card belongs to;
+       the pressure injury side shows every card on one page, as before. Logic: "Study team, foot side" below. -->
+  <section class="card only-dfu sthome" id="stHome">
+    <div class="sthero" id="stHero" aria-live="polite"></div>
+    <div class="sttabs" id="stTabs" role="group" aria-label="Study team steps"></div>
+    <div id="stOver"><div id="stBars"></div><div class="sttiles" id="stTiles"></div><div id="stWarn"></div></div>
+  </section>
+  <section class="card only-dfu" id="stEmpty" data-st="23"><p style="margin:0 0 12px">No photos are open yet. This app does not keep photos, so add them again each time. Labels you gave before come back by themselves.</p>
+    <button class="btn btn-teal" id="stAdd" style="min-height:48px">Choose photos</button></section>
+  <button class="only-dfu stmore" id="stMore" aria-expanded="false"><span>Backup and reset, model details, antibiotic list</span><b aria-hidden="true">+</b></button>
 
   <!-- the journey, with live state: which step you are on and what is left -->
-  <section class="card" id="journeyCard">
-    <div class="step"><span class="n">&#9679;</span><h3>How training works here</h3><span class="hint">four steps, one sitting</span></div>
-    <ol class="journey" id="journey"></ol>
+  <section class="card" id="journeyCard" data-st="more">
+    <div class="step"><span class="n">&#9679;</span><h3><span class="only-pi">How training works here</span><span class="only-dfu">What is kept when you close the app</span></h3><span class="hint only-pi">four steps, one sitting</span></div>
+    <ol class="journey only-pi" id="journey"></ol>
     <div class="keepbox">
-      <b>What survives closing the app</b>
+      <b class="only-pi">What survives closing the app</b>
       <table class="keep">
         <tr><td>Your ticks and labels</td><td class="y">Kept</td><td>Stored in this browser. Choose the same images again and every tick comes back on the right one.</td></tr>
-        <tr><td>Trained models</td><td class="y">Kept</td><td>Saved in this browser under step D.</td></tr>
-        <tr><td>The case log</td><td class="y">Kept</td><td>Written from your grading in <b>step B</b> \u2014 one row per image per grader. There is no separate form.</td></tr>
+        <tr><td>Trained models</td><td class="y">Kept</td><td>Saved in this browser under <span class="only-pi">step D</span><span class="only-dfu">step 4</span>.</td></tr>
+        <tr><td>The case log</td><td class="y">Kept</td><td>Written from your grading in <b><span class="only-pi">step B</span><span class="only-dfu">step 2</span></b><span class="only-pi"> \u2014 </span><span class="only-dfu">: </span>one row per image per grader. There is no separate form.</td></tr>
         <tr class="only-dfu"><td>An unfinished case on Grading</td><td class="n2">12 hours</td><td>The answers only, so that a flat battery does not lose them. No photograph, no name and nothing typed in the referral note. Cleared when you finish the case, or when the app is next open after 12 hours without a change.</td></tr>
         <tr><td>The image files</td><td class="n2">Not kept</td><td>A browser cannot hold on to files you picked. Choose the same folder again each session &mdash; your labels reattach to them automatically.</td></tr>
       </table>
@@ -1925,12 +1962,13 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <div class="note" id="storedLabels" style="margin-top:10px"></div>
   </section>
 
-  <section class="card">
-    <div class="step"><span class="n">A</span><h3>Add your images</h3><span class="hint">stay on this device</span></div>
-    <p class="small" style="margin-bottom:10px">Add as many images as you like in one go, then tick what each one shows in step B. Nothing is uploaded anywhere — the files stay in this browser, which is also why they have to be chosen again each session. If you already keep them in folders named after the class, the second option reads those names and pre-fills the labels for you.</p>
+  <section class="card" data-st="1">
+    <div class="step"><span class="n"><span class="only-pi">A</span><span class="only-dfu">1</span></span><h3>Add your images</h3><span class="hint">stay on this device</span></div>
+    <p class="small only-dfu" style="margin-bottom:10px">Choose as many photos as you like. They stay on this device.</p>
+    <p class="small only-pi" style="margin-bottom:10px">Add as many images as you like in one go, then tick what each one shows in step B. Nothing is uploaded anywhere — the files stay in this browser, which is also why they have to be chosen again each session. If you already keep them in folders named after the class, the second option reads those names and pre-fills the labels for you.</p>
     <div class="src-tabs">
       <button class="on" data-src="images">Add images and tick labels</button>
-      <button data-src="folder">Upload a sorted folder</button>
+      <button data-src="folder"><span class="only-pi">Upload a sorted folder</span><span class="only-dfu">Choose a sorted folder</span></button>
     </div>
     <div id="src-images">
       <label class="capture-btn" style="padding:16px">
@@ -1946,7 +1984,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         Choose a folder whose subfolders are class names
         <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
       </label>
-      <p class="small" style="margin-top:6px">Subfolder names such as <code>wagner_2</code> or <code>npiap_3</code> are recognised and pre-fill the label; anything else is added unlabelled for you to tick. Folder upload needs a desktop or Android browser.</p>
+      <p class="small" style="margin-top:6px">Subfolder names such as <code>wagner_2</code> or <code>npiap_3</code> are recognised and pre-fill the label; anything else is added unlabelled for you to tick. <span class="only-pi">Folder upload</span><span class="only-dfu">This</span> needs a desktop or Android browser.</p>
     </div>
     <div class="note hidden" id="nameBlock" role="alert" style="margin-top:12px"></div>
     <div class="small" id="dataSummary" style="margin-top:12px"></div>
@@ -1955,9 +1993,9 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
   <!-- Fair grading, folded to one line since v11.98: the study needs it, daily use does not. The line keeps
        "before step B" and the progress, so that it is not passed over. Each grader reads every photograph alone: no AI answer, no other grader's answer, no
        file name. Step B cannot do that, because it shows what is already on the record. -->
-  <section class="card only-dfu" id="fairCard">
+  <section class="card only-dfu" id="fairCard" data-st="2">
     <details id="fairBox">
-    <summary class="step"><span class="n">&#9878;</span><h3>Two graders check each other</h3><span class="hint">For the study, before step B &middot; <b id="fairState"></b></span></summary>
+    <summary class="step"><span class="n">&#9878;</span><h3>Two graders check each other</h3><span class="hint">For the study, before you label &middot; <b id="fairState"></b></span></summary>
     <p class="small" style="margin:12px 0 8px">This shows that the Wagner grades can be trusted before the deep learning model is trained on them.</p>
     <ol class="fairsteps">
       <li>Two people each grade the same photos alone. The deep learning result, the file name and the other person&rsquo;s answers are hidden.</li>
@@ -1979,12 +2017,147 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
   <!-- B: tick what each image shows -->
 
-  <!-- Where graders actually disagree is precedence, not definitions: everyone knows what
-       Wagner 4 means and still argues about a superficial ulcer that probes to bone. So this
-       is a precedence table, not a glossary.
-       It sits ABOVE step B rather than inside it, because step B is hidden until images are
-       loaded and a grader being shown the method for the first time has none. -->
-  <section class="card only-dfu" id="gradeGuideCard">
+  <section class="card hidden" id="labelCard" data-st="2">
+    <div class="step"><span class="n"><span class="only-pi">B</span><span class="only-dfu">2</span></span><h3>Tick what each image shows</h3><span class="hint" id="labelProg">0 of 0 labelled</span>
+      <button class="btn btn-ghost btn-sm" id="labExport" style="margin-left:auto">Export labels CSV</button></div>
+    <div class="labwrap">
+      <div class="labimg"><img id="labImg" alt="the image being labelled"><span class="badge" id="labName">—</span><span class="badge case" id="labCase"></span></div>
+      <div class="labform">
+        <!-- Who, then what: a grading with no name on it is not a reference standard, so the
+             grader is the first field and the rest stays disabled until it is set. -->
+        <div class="row2">
+          <div class="field"><label>Grader <em style="font-style:normal;color:var(--faint);font-weight:400">required</em></label>
+            <select id="labGrader"></select></div>
+          <div class="field"><label>Wound type</label>
+            <select id="labType"><option value="dfu">Diabetic foot ulcer</option><option value="pi">Pressure injury</option></select></div>
+        </div>
+        <div id="labNeedsGrader" class="note" style="margin:0 0 10px">Choose your name above before labelling. Every tick is stored against it.</div>
+        <div id="labFields">
+          <div class="row2">
+            <div class="field"><label id="labGradeLab">Meggitt–Wagner grade</label>
+              <select id="labWagner"></select></div>
+            <div class="field"><label>Fitzpatrick skin type</label>
+              <select id="labSkin"></select></div>
+          </div>
+          <span class="lab" style="margin-top:4px">Present in this image <em>tick all that apply</em></span>
+          <div class="chips" id="labFeats"></div>
+        <!-- Why a brush and not a polygon. On a phone, placing polygon vertices with a
+             finger is hopeless: the finger covers the boundary it is placing, and a ragged
+             wound bed needs dozens of points. Painting works, for three reasons together —
+             a round brush forgives imprecision, the grader starts from the model's own
+             prediction and corrects it rather than drawing from nothing, and the boundaries
+             are genuinely fuzzy anyway (the DFUTissue authors say so: "annotating wound
+             tissues is challenging due to less defined boundaries and irregular shapes").
+             Paint and Move are separate modes rather than gestures, because disambiguating a
+             one-finger paint from a one-finger pan by feel is the thing that makes mobile
+             annotation tools frustrating. -->
+        <details class="labmore" id="maskBox">
+          <summary>Draw the tissue map <span class="cnt" id="maskCnt"></span></summary>
+          <p class="small only-pi" style="margin:6px 0 8px">Paint what the camera can see, inside the
+          wound. This is the only way the app will ever localise <b>pus</b>: no public dataset
+          labels it, so every pus mask in the world that is any use to this project has to be
+          drawn here. Start from the model and correct it &mdash; that is far less work than
+          drawing from scratch, and it is the same mask either way.</p>
+
+          <div class="maskwrap" id="maskWrap">
+            <div class="maskzoom" id="maskZoom">
+              <canvas id="maskPhoto" width="448" height="448"></canvas>
+              <canvas id="maskPaint" width="448" height="448"></canvas>
+            </div>
+          </div>
+
+          <div class="chips" id="maskClasses" style="margin-top:8px"></div>
+          <p class="small only-dfu" id="maskMix" style="margin:8px 0 0"></p>
+          <div class="maskbar">
+            <button class="mchip only-dfu" id="maskErase" aria-pressed="false">Erase</button><button class="mchip only-dfu" id="maskHide" aria-pressed="false">Hide colours</button>
+            <div class="seg" id="maskMode"><button data-m="paint" class="on">Paint</button><button data-m="move">Move</button></div>
+            <div class="seg" id="maskZoomPick"><button data-z="1" class="on">1&times;</button><button data-z="2">2&times;</button><button data-z="3">3&times;</button></div>
+            <label class="brushlab">Brush <input type="range" id="maskBrush" min="3" max="40" value="14"></label>
+          </div>
+          <div class="labnav" style="margin-top:8px">
+            <button class="btn btn-ghost btn-sm" id="maskSeed"><span class="only-pi">Start from the model</span><span class="only-dfu">Let the model colour first</span></button>
+            <button class="btn btn-ghost btn-sm" id="maskUndo">Undo</button>
+            <button class="btn btn-ghost btn-sm danger" id="maskClear">Clear</button>
+            <button class="btn btn-teal btn-sm" id="maskSave"><span class="only-pi">Save mask</span><span class="only-dfu">Save and next photo</span></button>
+          </div>
+          <div class="note only-dfu hidden" id="colAsk" role="alert"></div>
+          <div class="labnav" style="margin-top:6px">
+            <button class="btn btn-ghost btn-sm" id="maskExport"><span class="only-pi">Export all masks</span><span class="only-dfu">Export all colour maps</span></button>
+            <span class="small" id="maskStat" style="align-self:center"></span>
+          </div>
+        </details>
+
+        <details class="labmore" id="labExamBox">
+          <summary>What only your examination supplies <span class="cnt" id="labExamCnt"></span></summary>
+          <p class="small" style="margin:6px 0 8px">The same questions as step 2b at the bedside. These are what a photograph cannot show, and they are what the published definitions are made of — answer them and the grade is worked out rather than guessed.</p>
+          <div id="labAsk"></div>
+          <div class="labrule" id="labRule"></div>
+        </details>
+
+        <details class="labmore" id="labRecBox">
+          <summary>Microbiology &mdash; the laboratory result <span class="cnt" id="labRecCnt"></span></summary>
+          <p class="small" style="margin:6px 0 8px">The laboratory result, and nothing else — everything a clinician observes is in <b>What only your examination supplies</b> above, asked once. A case log row is written as soon as this image has a grader and a grade; editing here corrects that row rather than adding another. A culture takes three to five days, so these fields are normally filled in on a later pass.</p>
+          <div id="labRec"></div>
+          <div class="labnav" style="margin-top:8px">
+            <button class="btn btn-ghost btn-sm" id="labCopyPrev">Copy from previous image</button>
+            <button class="btn btn-ghost btn-sm" id="labRecClear">Clear this record</button>
+          </div>
+        </details>
+        </div><!-- /labFields -->
+
+        <p class="labsaved" id="labSaved"></p>
+        <div class="labnav">
+          <button class="btn btn-ghost btn-sm" id="labPrev">&larr; Previous</button>
+          <button class="btn btn-ghost btn-sm" id="labSkip">Skip</button>
+          <button class="btn btn-teal btn-sm" id="labNext">Next unlabelled &rarr;</button>
+        </div>
+        <div class="labnav" style="margin-top:6px">
+          <button class="btn btn-ghost btn-sm" id="labFlag">&#9873; Flag for review</button>
+          <button class="btn btn-ghost btn-sm" id="labClear">Clear all ticks</button>
+          <button class="btn btn-ghost btn-sm danger" id="labRemove">Remove this image</button>
+        </div>
+        <p class="small" id="labHint" style="margin-top:8px"></p>
+        <p class="labdone hidden" id="labDone"></p>
+      </div>
+    </div>
+    <!-- Readiness where the grading happens. The dashboard lower down answers the same
+         question, but a grader working through 300 images should not have to scroll to it
+         to see whether this hour moved anything. -->
+    <!-- Target and readiness live where the grading happens. They were two cards below this
+         one; the target drives the counts, so reading one meant scrolling to the other. -->
+    <div class="trainfor viz-root" id="targetCard">
+      <div class="tfhead">
+        <div class="field" style="flex:1 1 260px;margin:0"><label>Train the model to predict</label>
+          <select id="trainTarget"></select></div>
+        <div class="field" style="flex:0 0 190px;margin:0"><label>Target per class</label>
+          <select id="targetPreset">
+            <option value="100">minimum &middot; 100</option>
+            <option value="250" selected>pilot &middot; 250</option>
+            <option value="400">thesis &middot; 400</option>
+          </select></div>
+      </div>
+      <div class="readynow" id="readyNow"></div>
+      <div class="note" id="targetNote" style="margin-top:10px"></div>
+      <div class="verdict" id="rVerdict"></div>
+      <div class="note" id="rNote"></div>
+      <div class="tiles hidden"><div class="tile"><b id="rTotal">0</b><span>images</span></div>
+        <div class="tile"><b id="rClasses">0</b><span>classes</span></div>
+        <div class="tile"><b id="rSmallest">&mdash;</b><span>smallest class</span></div>
+        <div class="tile"><b id="rBalance">&mdash;</b><span>imbalance ratio</span></div></div>
+      <div id="rBars" class="hidden"></div>
+    </div>
+    <div class="labfilter">
+      <label for="labFilter">Show</label>
+      <select id="labFilter"></select>
+      <span class="small" id="labFilterN"></span>
+    </div>
+    <div class="filmstrip" id="labStrip"></div>
+    <p class="small" style="margin-top:6px;color:var(--muted)">Tap any thumbnail to go back to that image. Tapping a chip that is already on turns it off, so a wrong label is corrected in place &mdash; there is nothing to undo and nothing to re-upload.</p>
+  </section>
+
+
+  <!-- How to grade: after the photo, so that it does not push the photo down the page. -->
+  <section class="card only-dfu" id="gradeGuideCard" data-st="2">
     <div class="step"><span class="n">&#9432;</span><h3>Grading method</h3><span class="hint">read once, before you start</span></div>
     <details class="labmore" id="gradeGuide">
         <summary>How to grade &mdash; Wagner and Texas</summary>
@@ -2062,161 +2235,35 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     </details>
   </section>
 
-  <section class="card hidden" id="labelCard">
-    <div class="step"><span class="n">B</span><h3>Tick what each image shows</h3><span class="hint" id="labelProg">0 of 0 labelled</span>
-      <button class="btn btn-ghost btn-sm" id="labExport" style="margin-left:auto">Export labels CSV</button></div>
-    <div class="labwrap">
-      <div class="labimg"><img id="labImg" alt="the image being labelled"><span class="badge" id="labName">—</span><span class="badge case" id="labCase"></span></div>
-      <div class="labform">
-        <!-- Who, then what: a grading with no name on it is not a reference standard, so the
-             grader is the first field and the rest stays disabled until it is set. -->
-        <div class="row2">
-          <div class="field"><label>Grader <em style="font-style:normal;color:var(--faint);font-weight:400">required</em></label>
-            <select id="labGrader"></select></div>
-          <div class="field"><label>Wound type</label>
-            <select id="labType"><option value="dfu">Diabetic foot ulcer</option><option value="pi">Pressure injury</option></select></div>
-        </div>
-        <div id="labNeedsGrader" class="note" style="margin:0 0 10px">Choose your name above before labelling. Every tick is stored against it.</div>
-        <div id="labFields">
-          <div class="row2">
-            <div class="field"><label id="labGradeLab">Meggitt–Wagner grade</label>
-              <select id="labWagner"></select></div>
-            <div class="field"><label>Fitzpatrick skin type</label>
-              <select id="labSkin"></select></div>
-          </div>
-          <span class="lab" style="margin-top:4px">Present in this image <em>tick all that apply</em></span>
-          <div class="chips" id="labFeats"></div>
-        <!-- Why a brush and not a polygon. On a phone, placing polygon vertices with a
-             finger is hopeless: the finger covers the boundary it is placing, and a ragged
-             wound bed needs dozens of points. Painting works, for three reasons together —
-             a round brush forgives imprecision, the grader starts from the model's own
-             prediction and corrects it rather than drawing from nothing, and the boundaries
-             are genuinely fuzzy anyway (the DFUTissue authors say so: "annotating wound
-             tissues is challenging due to less defined boundaries and irregular shapes").
-             Paint and Move are separate modes rather than gestures, because disambiguating a
-             one-finger paint from a one-finger pan by feel is the thing that makes mobile
-             annotation tools frustrating. -->
-        <details class="labmore" id="maskBox">
-          <summary>Draw the tissue map <span class="cnt" id="maskCnt"></span></summary>
-          <p class="small" style="margin:6px 0 8px">Paint what the camera can see, inside the
-          wound. This is the only way the app will ever localise <b>pus</b>: no public dataset
-          labels it, so every pus mask in the world that is any use to this project has to be
-          drawn here. Start from the model and correct it &mdash; that is far less work than
-          drawing from scratch, and it is the same mask either way.</p>
-
-          <div class="maskwrap" id="maskWrap">
-            <div class="maskzoom" id="maskZoom">
-              <canvas id="maskPhoto" width="448" height="448"></canvas>
-              <canvas id="maskPaint" width="448" height="448"></canvas>
-            </div>
-          </div>
-
-          <div class="chips" id="maskClasses" style="margin-top:8px"></div>
-          <div class="maskbar">
-            <div class="seg" id="maskMode"><button data-m="paint" class="on">Paint</button><button data-m="move">Move</button></div>
-            <div class="seg" id="maskZoomPick"><button data-z="1" class="on">1&times;</button><button data-z="2">2&times;</button><button data-z="3">3&times;</button></div>
-            <label class="brushlab">Brush <input type="range" id="maskBrush" min="3" max="40" value="14"></label>
-          </div>
-          <div class="labnav" style="margin-top:8px">
-            <button class="btn btn-ghost btn-sm" id="maskSeed">Start from the model</button>
-            <button class="btn btn-ghost btn-sm" id="maskUndo">Undo</button>
-            <button class="btn btn-ghost btn-sm danger" id="maskClear">Clear</button>
-            <button class="btn btn-teal btn-sm" id="maskSave">Save mask</button>
-          </div>
-          <div class="labnav" style="margin-top:6px">
-            <button class="btn btn-ghost btn-sm" id="maskExport">Export all masks</button>
-            <span class="small" id="maskStat" style="align-self:center"></span>
-          </div>
-        </details>
-
-        <details class="labmore" id="labExamBox">
-          <summary>What only your examination supplies <span class="cnt" id="labExamCnt"></span></summary>
-          <p class="small" style="margin:6px 0 8px">The same questions as step 2b at the bedside. These are what a photograph cannot show, and they are what the published definitions are made of — answer them and the grade is worked out rather than guessed.</p>
-          <div id="labAsk"></div>
-          <div class="labrule" id="labRule"></div>
-        </details>
-
-        <details class="labmore" id="labRecBox">
-          <summary>Microbiology &mdash; the laboratory result <span class="cnt" id="labRecCnt"></span></summary>
-          <p class="small" style="margin:6px 0 8px">The laboratory result, and nothing else — everything a clinician observes is in <b>What only your examination supplies</b> above, asked once. A case log row is written as soon as this image has a grader and a grade; editing here corrects that row rather than adding another. A culture takes three to five days, so these fields are normally filled in on a later pass.</p>
-          <div id="labRec"></div>
-          <div class="labnav" style="margin-top:8px">
-            <button class="btn btn-ghost btn-sm" id="labCopyPrev">Copy from previous image</button>
-            <button class="btn btn-ghost btn-sm" id="labRecClear">Clear this record</button>
-          </div>
-        </details>
-        </div><!-- /labFields -->
-
-        <p class="labsaved" id="labSaved"></p>
-        <div class="labnav">
-          <button class="btn btn-ghost btn-sm" id="labPrev">&larr; Previous</button>
-          <button class="btn btn-ghost btn-sm" id="labSkip">Skip</button>
-          <button class="btn btn-teal btn-sm" id="labNext">Next unlabelled &rarr;</button>
-        </div>
-        <div class="labnav" style="margin-top:6px">
-          <button class="btn btn-ghost btn-sm" id="labFlag">&#9873; Flag for review</button>
-          <button class="btn btn-ghost btn-sm" id="labClear">Clear all ticks</button>
-          <button class="btn btn-ghost btn-sm danger" id="labRemove">Remove this image</button>
-        </div>
-        <p class="small" id="labHint" style="margin-top:8px"></p>
-        <p class="labdone hidden" id="labDone"></p>
-      </div>
-    </div>
-    <!-- Readiness where the grading happens. The dashboard lower down answers the same
-         question, but a grader working through 300 images should not have to scroll to it
-         to see whether this hour moved anything. -->
-    <!-- Target and readiness live where the grading happens. They were two cards below this
-         one; the target drives the counts, so reading one meant scrolling to the other. -->
-    <div class="trainfor viz-root" id="targetCard">
-      <div class="tfhead">
-        <div class="field" style="flex:1 1 260px;margin:0"><label>Train the model to predict</label>
-          <select id="trainTarget"></select></div>
-        <div class="field" style="flex:0 0 190px;margin:0"><label>Target per class</label>
-          <select id="targetPreset">
-            <option value="100">minimum &middot; 100</option>
-            <option value="250" selected>pilot &middot; 250</option>
-            <option value="400">thesis &middot; 400</option>
-          </select></div>
-      </div>
-      <div class="readynow" id="readyNow"></div>
-      <div class="note" id="targetNote" style="margin-top:10px"></div>
-      <div class="verdict" id="rVerdict"></div>
-      <div class="note" id="rNote"></div>
-      <div class="tiles hidden"><div class="tile"><b id="rTotal">0</b><span>images</span></div>
-        <div class="tile"><b id="rClasses">0</b><span>classes</span></div>
-        <div class="tile"><b id="rSmallest">&mdash;</b><span>smallest class</span></div>
-        <div class="tile"><b id="rBalance">&mdash;</b><span>imbalance ratio</span></div></div>
-      <div id="rBars" class="hidden"></div>
-    </div>
-    <div class="labfilter">
-      <label for="labFilter">Show</label>
-      <select id="labFilter"></select>
-      <span class="small" id="labFilterN"></span>
-    </div>
-    <div class="filmstrip" id="labStrip"></div>
-    <p class="small" style="margin-top:6px;color:var(--muted)">Tap any thumbnail to go back to that image. Tapping a chip that is already on turns it off, so a wrong label is corrected in place &mdash; there is nothing to undo and nothing to re-upload.</p>
+  <section class="card only-dfu" id="colourCard" data-st="3">
+    <div class="step"><span class="n">3</span><h3>Colour the wound</h3><span class="hint" id="colAt"></span></div>
+    <p class="colwhy"><b>Why do this?</b> Your colours teach the model where each tissue is. They are the only way it can learn to find <b>pus</b>. Colour the whole wound, because any part left clear is taught as not wound.</p>
+    <ol class="colsteps" id="colSteps"></ol>
+    <div id="colHost"></div>
+    <div class="labnav"><button class="btn btn-ghost btn-sm" id="colPrev">&larr; Previous photo</button><button class="btn btn-ghost btn-sm" id="colFwd">Next photo &rarr;</button></div>
   </section>
-
 
   <!-- what the model should learn from those ticks -->
 
   <!-- dataset readiness: counts per class against a target -->
 
-  <section class="card">
-    <div class="step"><span class="n">C</span><h3>Transfer learning on this device</h3><span class="hint">frozen backbone · new head</span></div>
-    <p class="small" style="margin-bottom:8px">Every image is passed once through the ImageNet‑pre‑trained MobileNetV2 backbone to obtain a 1,280‑number embedding. A new classification head is then trained on those embeddings, here in the browser. A stratified 20 % of images is held out to estimate performance. Fine‑tuning the backbone itself needs a GPU: use the Colab notebook.</p>
+  <section class="card" id="trainCard" data-st="4">
+    <div class="step"><span class="n"><span class="only-pi">C</span><span class="only-dfu">4</span></span><h3><span class="only-pi">Transfer learning on this device</span><span class="only-dfu">Train the model</span></h3><span class="hint"><span class="only-pi">frozen backbone · new head</span><span class="only-dfu">transfer learning, on this device</span></span></div>
+    <p class="small only-dfu" style="margin-bottom:8px">A small model learns from your labelled photos, here in this browser. It takes a minute or two.</p>
+    <div id="targetHost"></div>
+    <p class="small only-pi" style="margin-bottom:8px">Every image is passed once through the ImageNet‑pre‑trained MobileNetV2 backbone to obtain a 1,280‑number embedding. A new classification head is then trained on those embeddings, here in the browser. A stratified 20 % of images is held out to estimate performance. Fine‑tuning the backbone itself needs a GPU: use the Colab notebook.</p>
     <!-- Findings heads are the one training target whose result changes a screen the clinician
          reads, so the rules for when to believe one are stricter than for a Wagner head and
          are written where the run is started rather than in a document nobody opens. -->
     <details class="labmore" id="featGuide">
       <summary>Training a findings head &mdash; pus, abscess, wet gangrene</summary>
       <p class="small" style="margin:6px 0 10px">These three have no detector <b>yet</b>, so the
-      Assess tab asks for them. That is a shortage of labels, not of pixels &mdash; see the note
+      <span class="only-pi">Assess</span><span class="only-dfu">Findings</span> tab asks for them. That is a shortage of labels, not of pixels &mdash; see the note
       at the foot of this panel. Train a head on one and that row stops asking and starts
       flagging, for you to confirm or correct.</p>
 
       <ol class="guide">
-        <li><b>Grade enough images in step B.</b> Tick <i>Pus</i>, <i>Abscess</i> or <i>Wet
+        <li><b>Grade enough images in <span class="only-pi">step B</span><span class="only-dfu">step 2</span>.</b> Tick <i>Pus</i>, <i>Abscess</i> or <i>Wet
           gangrene</i> under <b>Signs of infection</b>. An image counts as <i>absent</i> only if
           you ticked or graded something on it &mdash; an untouched image is left out entirely,
           because silence is not a negative. So grade the negatives too, or the head learns
@@ -2228,7 +2275,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
           right starting point. The 20 % held-out split is taken <b>by case</b>, so serial
           photographs of one ulcer cannot sit on both sides of it.</li>
         <li><b>Read the result before keeping it.</b> See the thresholds below.</li>
-        <li><b>Press "Use this model in Assess".</b> Without this the model is lost on reload.</li>
+        <li><b>Press "Use this model in <span class="only-pi">Assess</span><span class="only-dfu">Findings</span>".</b> Without this the model is lost on reload.</li>
         <li><b>The row then flags, and waits for you.</b> It is highlighted while the model has
           flagged something you have not yet answered, and its line ends <i>&middot; confirm</i>:
           <span class="mono2">Pus &nbsp;[Findings head &middot; pus &middot; p 0.78 &middot; 54
@@ -2263,22 +2310,23 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       rule: the ImageNet embedding carries texture, gloss, margin and context, and purulent
       discharge and moist swollen gangrene differ from fibrinous slough and dry eschar on
       exactly those. Transfer learning is why this may take tens of labelled positives rather
-      than thousands &mdash; but it never takes zero, which is what step B is for.</div>
+      than thousands &mdash; but it never takes zero, which is what <span class="only-pi">step B is</span><span class="only-dfu">steps 2 and 3 are</span> for.</div>
 
       <div class="note" style="margin-top:10px"><b>Abscess is different in kind, not impossible.</b>
       The collection is under the surface, so a head cannot see it; it predicts it from what
       travels with it &mdash; swelling, erythema, induration, a pointing head. That is a
       legitimate prompt to palpate and a legitimate thing to model, but it is a likelihood, not
-      a sighting, so the Assess row says <i>likely</i> where the other two say <i>present</i>.
+      a sighting, so the <span class="only-pi">Assess</span><span class="only-dfu">Findings</span> row says <i>likely</i> where the other two say <i>present</i>.
       Hold it to more cases than the other two, and check the confusion matrix against the ward
       and camera the images came from before believing it generalises.</div>
     </details>
 
+    <details id="trainSet" class="stset" open><summary class="only-dfu">Training settings</summary>
     <div class="row3">
       <div class="field"><label>Epochs</label><input id="tEpochs" type="number" value="40" min="5" max="300"></div>
       <div class="field"><label>Hidden units</label><input id="tHidden" type="number" value="128" min="16" max="512"></div>
       <div class="field"><label>Flip augmentation</label><select id="tAug"><option value="1">On (×3)</option><option value="0">Off</option></select></div>
-    </div>
+    </div></details>
     <button class="btn btn-primary" id="trainBtn" disabled>Train model</button>
     <button class="btn btn-ghost btn-sm hidden" id="trainStop" style="width:100%;margin-top:6px">Stop training</button>
     <p class="small" id="trainBlock" style="margin-top:8px"></p>
@@ -2294,20 +2342,20 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <div class="tablewrap"><table class="cm" id="cmTable"></table></div>
       <div class="tablewrap"><table class="cm" id="prTable"></table></div>
       <div class="row2" style="margin-top:10px">
-        <button class="btn btn-teal" id="activateBtn">Use this model in Assess</button>
+        <button class="btn btn-teal" id="activateBtn">Use this model in <span class="only-pi">Assess</span><span class="only-dfu">Findings</span></button>
         <button class="btn btn-ghost" id="downloadBtn">Download model files</button>
       </div>
       <div class="note" style="margin-top:10px">Held‑out metrics from a few dozen images have wide confidence intervals. Treat them as a smoke test, not as validation. The DrPH protocol's 70/15/15 stratified split on ≥ 2,000 images with two‑clinician adjudication is the real evaluation.</div>
     </div>
   </section>
 
-  <section class="card">
-    <div class="step"><span class="n">D</span><h3>Models on this device</h3></div>
+  <section class="card" id="modelsCard" data-st="4">
+    <div class="step"><span class="n"><span class="only-pi">D</span><span class="only-dfu">&#9733;</span></span><h3>Models on this device</h3></div>
     <div id="modelList"></div>
   </section>
   <!-- Everything a grader has made in this browser, cleared in one go. The backup comes first because
        nothing else holds it: there is no server copy, and the Sheet has the rows but not the masks. -->
-  <section class="card only-dfu" id="resetCard">
+  <section class="card only-dfu" id="resetCard" data-st="more">
     <div class="step"><span class="n">&#8635;</span><h3>Start the training data again</h3>
       <span class="hint">on this device only</span></div>
     <div class="note teal hidden" id="resetSince" style="margin-bottom:10px"></div>
@@ -2334,7 +2382,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin-left:6px">Restore a backup<input type="file" accept=".json,application/json" id="resetBack" hidden></label></p>
   </section>
   <!-- MODEL CARD -->
-  <section class="card" id="modelCardSection">
+  <section class="card" id="modelCardSection" data-st="more">
     <div class="step"><span class="n">i</span><h3>Model card (abridged)</h3></div>
     <dl class="modelcard" id="modelCard">
       <dt>Approach</dt><dd>Two models run in sequence, both transfer‑learned from ImageNet and both executed in the browser, so no image leaves the device. <b>Segmentation</b>: a MobileNetV2‑UNet trained on the FUSeg expert wound masks outlines the ulcer and measures it. <b>Classification</b>: a MobileNetV2 with two softmax heads, trained on wound crops taken from those masks, then fine‑tuned over its top 30 layers.</dd>
@@ -2371,7 +2419,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     </dl>
   </section>
 
-  <section class="card" id="formularyCard">
+  <section class="card" id="formularyCard" data-st="more">
     <div class="step"><span class="n">&#9679;</span><h3>Antibiotic formulary</h3><span class="hint">entered by you, not by the app</span></div>
     <p class="small" style="margin-bottom:10px">What the app shows beside an infection grade. It is deliberately empty until you fill it in: empirical choice depends on local resistance, so these have to come from the guideline your hospital follows, not from the software. Every line is shown to the clinician with the source and your name against it.</p>
     <div class="row3">
@@ -2637,7 +2685,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
          measured for anchoring rather than agreement. So every row read "model ?" and always
          would. The comparison happens afterwards and outside the app. -->
     <ul class="rmxnote" style="margin:2px 0 9px">
-      <li>Written from your grading in <b>step B</b> — one row per image per grader.</li>
+      <li>Written from your grading in <b><span class="only-pi">step B</span><span class="only-dfu">step 2</span></b> — one row per image per grader.</li>
       <li><b>Tap a case</b> to add what was not known when you graded it: the culture result and
         the outcome at follow-up.</li>
       <li><b>The app's own predictions are not recorded here.</b> The models are not run while
@@ -4693,7 +4741,27 @@ function autoFindings(){
    erythema was present on a bed three-quarters necrotic. A model may escalate here. It may not
    clear.                                                                                     */
 
-let critOpen = false;
+let critOpen = false, estOpen = false;
+/* The foot side's result: what the five signs say so far, in one look. The rule is the one above, unchanged, and
+   data-state keeps its two names (docs/batch-predict.mjs writes them to a file that is compared over time);
+   only the wording and the pictures differ. It never says "no signs", because three of the five need hands. */
+const INF_SIGN = [['Redness', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'], ['Pus', '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'],
+  ['Warmth', '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>'], ['Swelling', '<path d="M3 17h4c1-6 9-6 10 0h4"/><path d="M12 9V4M9.5 6.5L12 4l2.5 2.5"/>'], ['Pain', '<path d="M13 3L6 13h5l-1 8 8-11h-6z"/>']];
+function infCard(x){
+  const red = { present: ['yes', 'Present'], absent: ['ok', 'Not seen'], 'needs-scale': ['', 'Needs scale'] }[x.eryState] || ['', 'Not assessed'];
+  const st = [red, x.pus === true ? ['yes', 'Present'] : x.pus === false ? ['ok', 'Not seen'] : ['', 'You check'], ['', 'You check'], ['', 'You check'], ['', 'You check']];
+  const n = st.filter(a => a[0]).length, two = l => { const t = l.join(' and '); return t[0].toUpperCase() + t.slice(1); }, names = x.crit.map(c => c.replace('peri-wound erythema', 'redness').replace('purulent discharge', 'pus'));
+  const [cls, t, p] = x.severe.length ? ['yes', 'Likely infection', `${two(x.severe)}: severe infection on its own. Clinical review today.`]
+    : x.infected ? ['yes', 'Likely infection', `${x.crit.length} of 5 signs are present: ${names.join(' and ')}. Clinical review today.`]
+    : x.crit.length ? ['one', 'One sign found. Two are needed', `${two(names)} is present. Check the other signs before you decide.`]
+    : ['', 'Your examination comes next', n ? `${n} of 5 signs ${n > 1 ? 'are' : 'is'} checked and not seen. You check the other ${5 - n}.`
+        : 'None of the 5 signs is checked yet.' + (x.eryState === 'needs-scale' ? ' To check redness, measure the wound size first.' : '')];
+  return `<div class="infcard ${cls}" data-state="${x.head}" data-met="${x.crit.length || ''}"><div class="infhead"><small>INFECTION CHECK</small><b>${t}</b><span>${p}${x.flag !== null && !x.infected ? ` The deep learning estimate is high (${Math.round(x.flag * 100)} %), so examine with care.` : ''}</span></div>
+    <ul class="infsigns">${INF_SIGN.map(([l, d], i) => `<li class="${st[i][0]}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></i>${l}<small>${st[i][1]}</small></li>`).join('')}</ul>
+    <button class="btn btn-teal" id="goGrade">Continue to Grading</button>
+    <details class="critfold"${estOpen ? ' open' : ''}><summary><span>About the deep learning estimate</span></summary>${x.pctLine}</details>
+    <p class="foot1"><b>Decision support.</b> The patient still needs to be seen. You decide the diagnosis, the grade and the antibiotic.</p></div>`;
+}
 const PUB_TAP = [['pus','Pus'], ['abscess','Abscess'], ['wet_gangrene','Wet gangrene']];
 /* Cleared per image with the rest of the per-image state. */
 
@@ -5208,14 +5276,14 @@ ${signNote}    <div class="sx">${seen.join('')}${taps}</div>
     ${critTable}
     <p class="sxsub">Abscess and wet gangrene are not among the five, but either is severe
       infection on its own.</p>${foldOut}
-    <div class="verdict ${tone}">
+    ${foot ? infCard({ head, eryState, pus: pusAns, crit: critPos, severe, infected, flag: modelFlag ? mp : null, pctLine }) : `<div class="verdict ${tone}">
       <b>${head}</b>
       <span>${parts.join(' &middot; ')}${infected ? ' &middot; clinical review today' : ''}</span>
     </div>
     ${pctLine}
     <p class="support"><b>Decision support.</b> The patient still needs to be seen. The
-    diagnosis, the grading and the antibiotic are yours, under ${DISEASE === 'dfu' ? '<b>Grading</b> and <b>Antibiotic</b>' : '<b>Grading</b>'}.</p>${viab}`;
-  const fold = el.querySelector('.critfold'); if (fold) fold.ontoggle = () => { critOpen = fold.open; };      // an answer redraws the panel; what was opened stays open
+    diagnosis, the grading and the antibiotic are yours, under <b>Grading</b>.</p>${viab}`}`;
+  const fold = el.querySelector(':scope > .critfold'), inf = el.querySelector('.infcard .critfold'); if (inf){ inf.ontoggle = () => { estOpen = inf.open; }; $('goGrade').onclick = () => $('tabGrading').click(); } if (fold) fold.ontoggle = () => { critOpen = fold.open; };      // an answer redraws the panel; what was opened stays open
   el.querySelectorAll('select.tapsel').forEach(sel => sel.onchange = () => {
     const k = sel.dataset.s;
     if (sel.value === 'y') pubSigns[k] = true;
@@ -5797,7 +5865,6 @@ $('refHeal').onchange = renderRefer;
 $('goAbx').onclick = () => $('tabAbx').click();
 $('tabAbx').addEventListener('click', () => { abxFresh(); renderAbx(); });
 $('goRefer').onclick = () => $('tabReferral').click();
-$('goGrade').onclick = () => $('tabGrading').click();
 $('tabReferral').addEventListener('click', () => { refAsked = new Set(); renderRefer(); });       // answered ones are gone next time
 document.querySelectorAll('.refBack').forEach(b => { b.onclick = () => $('tabGrading').click(); });
 $('refText').oninput = () => { referEdited = true; };
@@ -6185,6 +6252,7 @@ const DIS_NAME = d => d === 'pi' ? 'pressure injury' : 'diabetic foot ulcer';
    The grade settles it and the field does not: an NPIAP stage is only ever assigned to a pressure
    injury and a Wagner grade only ever to a diabetic foot ulcer. So the grade is read first and the
    stored type is only a fallback for an image carrying neither. */
+function stp(k){ return DISEASE === 'pi' ? (k === 'U' ? 'Assess' : 'step ' + k) : { A: 'step 1', B: 'step 2', C: 'step 4', D: 'step 4', U: 'Findings' }[k]; }      // the Study team steps have numbers on the foot side
 const labelArm = v => (v && v.n) ? 'pi' : (v && v.w) ? 'dfu' : ((v && v.t) || 'dfu');
 const rowArm   = r => r.npiap_stage ? 'pi'
                     : (r.gt_wagner || r.gt_grade || r.gt_stage) ? 'dfu'
@@ -6231,7 +6299,7 @@ function setDisease(d){
   document.body.classList.toggle('arm-pi', d === 'pi');
   document.body.classList.toggle('arm-dfu', d !== 'pi');
   $('diseaseToggle').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === d));
-  const pi = d === 'pi';
+  const pi = d === 'pi'; stArm(pi);
   $('schemeRow').classList.toggle('hidden', pi);
   /* Each tile declares the wound type it belongs to; a foot ulcer must not be offered to someone
      assessing a sacral sore, and vice versa. */
@@ -6362,7 +6430,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v12.6';
+const BUILD = '2027-01-02 \u00b7 v12.7';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -6438,12 +6506,13 @@ function dilate(mask, N, r){
 
 /* Measures only. Drawing moved to paintTissueLayer(), so that the same measurement can be
    shown as any one of several layers without being recomputed. */
-async function tissueMap(seg){
-  $('tissueCanvas').getContext('2d').clearRect(0, 0, VIEW, VIEW);
+/* `at` reads another picture than the one on Findings: { view, crop }. Used by Colour the wound. */
+async function tissueMap(seg, at){
+  if (!at) $('tissueCanvas').getContext('2d').clearRect(0, 0, VIEW, VIEW);
   if (!seg || !seg.found) return null;
 
   const N = SEG, k = VIEW / N, m = seg.mask;
-  const src = $('imgCanvas').getContext('2d').getImageData(0, 0, VIEW, VIEW).data;
+  const src = (at ? at.view : $('imgCanvas')).getContext('2d').getImageData(0, 0, VIEW, VIEW).data;
 
   /* One class per pixel from the trained segmenter, if there is one. The peri-wound ring is
      NOT taken from it: the model has no peri-wound class, and the redness measure is a
@@ -6501,7 +6570,7 @@ async function tissueMap(seg){
   if (tissueModel){
     try {
       const box = roiBox(seg);
-      const t = tf.tidy(() => tissueModel.predict(preprocess(cropCanvas(box), '[-1,1]')).argMax(-1).squeeze());
+      const t = tf.tidy(() => tissueModel.predict(preprocess(at ? at.crop(box) : cropCanvas(box), '[-1,1]')).argMax(-1).squeeze());
       const roi = await t.data(); t.dispose();
       // ROI coordinates -> this grid. Cells outside the crop stay 0, the background class;
       // only cells inside the wound mask are ever read, and those are inside the crop.
@@ -6536,7 +6605,7 @@ async function tissueMap(seg){
      margin. Without a scale the distance cannot be put in centimetres and the criterion is
      reported as needing one, rather than answered from a proportional stand-in. */
   const CELL_VIEW = VIEW / N;                       // view pixels per mask cell
-  const cmToCells = cm => pxPerCm ? Math.round(cm * pxPerCm / CELL_VIEW) : null;
+  const cmToCells = cm => pxPerCm && !at ? Math.round(cm * pxPerCm / CELL_VIEW) : null;
   const r1 = Math.max(3, Math.round(0.18 * Math.sqrt(seg.sizePx / Math.PI)));
   /* The band reaches 2.5 cm, not 1.2. IWGDF severity turns on erythema of 2 cm or less against
      more than 2 cm, so a band that stops at 1.2 cm censors the measurement exactly where the
@@ -7267,7 +7336,7 @@ function renderAssessJourney(){
       d: !currentImg ? 'Waiting for a photograph.'
          : thisSession ? 'Saved to the case log. Add the culture and the outcome from the log when they arrive.'
          : recorded ? `Already in the log as ${mine.length === 1 ? 'a case' : mine.length + ' cases'} under this filename and wound type, from ${new Date(mine[0].when).toLocaleDateString()}. Saving again adds another row rather than replacing that one — to change a grading, correct it in the log instead.`
-         : 'Not recorded yet. Grade this image in <b>step B</b> of the Study team tab \u2014 the case log is written from it, so there is no separate form to fill in.' }
+         : 'Not recorded yet. Grade this image in <b>' + stp('B') + '</b> of the Study team tab \u2014 the case log is written from it, so there is no separate form to fill in.' }
   ];
 
   if (!pi) return footJourney(steps, settled, rules, recorded);
@@ -7326,7 +7395,7 @@ function footJourney(was, settled, rules, recorded){
   const same = u && u.level === 'same' && refOut !== refSig();
   now.className = 'jnow' + (same ? ' crit' : cur < 0 ? ' ok' : '');
   now.innerHTML = (same ? `<b>Refer the same day.</b> ${u.why} Do not wait for the other steps.` : cur < 0 ? '\u2713 <b>All steps done.</b> Load another photo when you are ready.' : `<b>Now: ${cur + 1}. ${S[cur].s}.</b> ${S[cur].d}`) + noLine
-    + (studyMode && currentImg ? `<br><b>Study record:</b> ${recorded ? 'saved in the case log.' : 'not saved yet. Grade this photo in step B of the Study team tab.'}` : '');
+    + (studyMode && currentImg ? `<br><b>Study record:</b> ${recorded ? 'saved in the case log.' : `not saved yet. Grade this photo in ${stp('B')} of the Study team tab.`}` : '');
   const h = was.find(x => x.opt);
   $('jheal').textContent = h && h.started ? 'Healing: ' + h.d.charAt(0).toLowerCase() + h.d.slice(1) : 'Follow-up visit?';
 }
@@ -7421,20 +7490,20 @@ async function runComparison(){
     if (runs.length)
       why = `A model <b>was</b> trained here on ${new Date(runs[0].when).toLocaleDateString()}
              (${runs[0].n_train_images} images), but it was never kept, so it did not survive the
-             reload. Train again in <b>step C</b> and then press
-             <b>\u201cUse this model in Assess\u201d</b> in step D \u2014 that button is what puts a model in
+             reload. Train again in <b>${stp('C')}</b> and then press
+             <b>\u201cUse this model in ${stp('U')}\u201d</b> in ${stp('D')} \u2014 that button is what puts a model in
              this box. Training alone does not.`;
     else if (lab && !files)
       why = `${lab} labels are stored, but the image <b>files</b> are not loaded. A browser cannot
              keep the files you picked, and training reads the pixels, not the labels. Re-select the
-             same images in <b>step A</b> \u2014 your ticks reattach automatically \u2014 then train in
-             <b>step C</b> and keep the model in step D.`;
+             same images in <b>${stp('A')}</b> \u2014 your ticks reattach automatically \u2014 then train in
+             <b>${stp('C')}</b> and keep the model in ${stp('D')}.`;
     else if (!lab)
-      why = `Nothing has been graded yet. Grade images in <b>step B</b> of the Study team tab until
-             two classes each have a usable number, then train in <b>step C</b>.`;
+      why = `Nothing has been graded yet. Grade images in <b>${stp('B')}</b> of the Study team tab until
+             two classes each have a usable number, then train in <b>${stp('C')}</b>.`;
     else
-      why = `${lab} labels are stored and the images are loaded. Train in <b>step C</b>, then press
-             <b>\u201cUse this model in Assess\u201d</b> in step D to put the result in this box.`;
+      why = `${lab} labels are stored and the images are loaded. Train in <b>${stp('C')}</b>, then press
+             <b>\u201cUse this model in ${stp('U')}\u201d</b> in ${stp('D')} to put the result in this box.`;
     right = `<div class="cmpcard none"><h5>Trained on our patients</h5>
       <div class="who">Not built yet</div>
       <div class="sub">${why}</div></div>`;
@@ -7830,7 +7899,7 @@ function renderUse(){
     tile(n('upload'), 'Photographs uploaded', 'camera or file, not the demo images'),
     tile(n('demo'), 'Demo images used', 'the built-in examples'),
     tile(n('analysis'), 'Analyses completed', 'an outline and a result were returned'),
-    tile(n('grade'), 'Gradings recorded', 'case-log rows written in step B'),
+    tile(n('grade'), 'Gradings recorded', 'case-log rows written in ' + stp('B')),
     tile(n('heal.capture'), 'Healing captures', 'photographs put into a slot'),
     tile(n('heal.compare'), 'Healing comparisons', 'a percentage was produced')
   ].join('');
@@ -9513,7 +9582,7 @@ function renderDashboard(){
        card, which holds the rest of the usage figures. They were the only two tiles here that
        said nothing about the DATA, and a copy in both places is one more number free to
        disagree with itself. */
-    [files ? 'v' : 'w', files, 'Image files loaded now', files ? 'ready to train' : 'none \u2014 re-select in step A'],
+    [files ? 'v' : 'w', files, 'Image files loaded now', files ? 'ready to train' : 'none \u2014 re-select in ' + stp('A')],
     [labelled_n ? 'v' : 'w', labelled_n, 'Images labelled', pi ? 'pressure injuries' : 'foot ulcers'],
     [last ? 'v' : 'w', last ? last.n_train_images : 0, 'Images in last training', last ? `+ ${last.n_val} held out` : 'never trained on this arm'],
     ['v', log.length, 'Case-log rows', `${logImages} image${logImages === 1 ? '' : 's'} \u00b7 one row per grader`],
@@ -9563,7 +9632,7 @@ function renderDashboard(){
      The gaps themselves stay, because not one of them is visible in the table above \u2014 skin
      type in particular appears on no other screen. */
   if (!log.length) v.innerHTML = `<b>No ${pi ? 'pressure injuries' : 'foot ulcers'} recorded yet.</b>`;
-  else if (!files && !runs.length) v.innerHTML = `<b>No image files are loaded, so training cannot run.</b> Re-select them in <b>step A</b>.`;
+  else if (!files && !runs.length) v.innerHTML = `<b>No image files are loaded, so training cannot run.</b> Re-select them in <b>${stp('A')}</b>.`;
   else if (noGrader === log.length) v.innerHTML = `<b>None of these ${log.length} cases has a grader recorded.</b>`;
   else if (!doubled) v.innerHTML = `<b>Nothing is double-graded on this arm.</b>`;
   else if (noSkin) v.innerHTML = `<b>${noSkin === 1 ? '1 case carries' : noSkin + ' cases carry'} no skin type.</b>`;
@@ -9573,7 +9642,7 @@ function renderDashboard(){
   const feats = {};
   (typeof pool !== 'undefined' ? pool : []).filter(it => (poolArm(it) === 'pi') === pi)
     .forEach(it => (it.feats || []).forEach(f => { const k = flab[f] || f; feats[k] = (feats[k] || 0) + 1; }));
-  const featHtml = barRows(feats, { thinUnder: 10, empty: 'No findings ticked yet. These come from the images loaded in step B this session.' });
+  const featHtml = barRows(feats, { thinUnder: 10, empty: `No findings ticked yet. These come from the images loaded in ${stp('B')} this session.` });
 
   if (pi){
     $('dashNpiap').innerHTML  = barRows(tally(log, r => r.npiap_stage ? 'Stage ' + r.npiap_stage : ''), { thinUnder: 10, empty: 'No NPIAP stages recorded.' });
@@ -9602,7 +9671,7 @@ function renderDashboard(){
   const rh = $('dashRuns');
   if (rh){
     rh.innerHTML = !runs.length
-      ? `<div class="bars"><div class="empty">No training run has completed on the ${ARM_LABEL[pi ? 'pi' : 'dfu'].toLowerCase()} arm yet. Step C in the Study team tab.</div></div>`
+      ? `<div class="bars"><div class="empty">No training run has completed on the ${ARM_LABEL[pi ? 'pi' : 'dfu'].toLowerCase()} arm yet. ${pi ? 'Step C' : 'See step 4'} in the Study team tab.</div></div>`
       : '<table class="keep"><tr><th>when</th><th>label</th><th>trained on</th><th>held out</th><th>accuracy</th><th>macro F1</th></tr>'
         + runs.slice(0, 10).map(r => `<tr><td>${new Date(r.when).toLocaleString()}</td>
             <td>${r.target || '?'}</td>
@@ -9708,7 +9777,7 @@ $('sheetPush').onclick = () => {
     $('sheetStatus').innerHTML = '<b>Nothing to send — the case log is empty.</b> This button sends the '
       + '<b>case log</b>, which is filled in from <b>Assess a wound → step 3, Record this case</b>. '
       + 'Ticking labels on training images does not add rows here. The labels are a separate record and '
-      + 'leave by <b>Export labels CSV</b> in step B.';
+      + 'leave by <b>Export labels CSV</b> in ' + stp('B') + '.';
     return;
   }
   pushToSheet(log, 'Sent');
@@ -9961,8 +10030,9 @@ function trainBlocker(){
 function dataReady(){ return trainBlocker() === null; }
 function refreshData(){
   const rows = [...data.classes.entries()].filter(([, v]) => v.length);
-  $('dataSummary').innerHTML = rows.length ? `<b>${rows.reduce((n, [, v]) => n + v.length, 0)} images in ${rows.length} classes:</b> ` + rows.map(([k, v]) => `${k} (${v.length})`).join(' · ') + (rows.some(([, v]) => v.length < 4) ? ' — each class needs at least 4 images.' : '') : '';
-  const blocked = trainBlocker();
+  $('dataSummary').innerHTML = rows.length ? `<b>${rows.reduce((n, [, v]) => n + v.length, 0)} images in ${rows.length} classes:</b> ` + rows.map(([k, v]) => `${DISEASE === 'pi' ? k : clsName(k)} (${v.length})`).join(' · ') + (rows.some(([, v]) => v.length < 4) ? ' — each class needs at least 4 images.' : '') : '';
+  const blocked = DISEASE === 'pi' ? trainBlocker() : stBlocker();
+  $('trainCard').classList.toggle('idle', DISEASE !== 'pi' && !!blocked && !trainedNow());
   $('trainBtn').disabled = !!blocked;
   if ($('trainBlock')) $('trainBlock').innerHTML = blocked
     ? `<b>Why this button is off.</b> ${blocked}`
@@ -10044,6 +10114,7 @@ function renderJourney(){
 function renderReadyNow(){
   const el = $('readyNow'); if (!el) return;
   if (!pool.length){ el.innerHTML = ''; return; }
+  const nm = k => DISEASE === 'pi' ? k : clsName(k);
   const t = ($('trainTarget') && $('trainTarget').value) || 'wagner';
   const rows = [...data.classes.entries()].filter(([, v]) => v.length)
                  .sort((a, b) => b[1].length - a[1].length);
@@ -10052,7 +10123,7 @@ function renderReadyNow(){
   el.innerHTML = `<b class="h">Readiness · ${t.startsWith('feat:') ? t.slice(5).replace(/_/g, ' ') : (t === 'wagner' ? 'Wagner grade' : 'NPIAP stage')}</b>`
     + (rows.length ? rows.map(([k, v]) => {
         const pc = Math.min(100, Math.round(v.length / target * 100));
-        return `<div class="rnrow"><span class="nm" title="${k}">${k}</span>`
+        return `<div class="rnrow"><span class="nm" title="${nm(k)}">${nm(k)}</span>`
              + `<span class="rnbar"><i class="${v.length < MIN_PER_CLASS ? 'thin' : ''}" style="width:${pc}%"></i></span>`
              + `<span class="ct">${v.length} / ${target}</span></div>`;
       }).join('')
@@ -10075,7 +10146,7 @@ function readinessNote(){
 }
 
 function renderReadiness(){
-  readinessNote(); renderReadyNow(); renderJourney();
+  readinessNote(); renderReadyNow(); renderJourney(); stRender();
   const target = +$('targetPreset').value || 250;
   const rows = [...data.classes.entries()].filter(([, v]) => v.length).sort((a, b) => b[1].length - a[1].length);
   const counts = rows.map(([, v]) => v.length);
@@ -10194,7 +10265,7 @@ $('dirInput').onchange = e => {
   toast(msg);
   if (unmatched.length) $('dataSummary').insertAdjacentHTML('afterbegin',
     `<div class="note" style="margin-bottom:8px"><b>${unmatched.length} folder name${unmatched.length === 1 ? ' was' : 's were'} not recognised:</b> `
-    + `${unmatched.join(', ')}. Those images came in unlabelled \u2014 tick them in step B, or rename the `
+    + `${unmatched.join(', ')}. Those images came in unlabelled \u2014 tick them in ${stp('B')}, or rename the `
     + `folder to something the app knows (a Wagner grade, an NPIAP stage, or a tissue name) and load it again.</div>`);
 };
 /* ── picking several things from a dropdown ────────────────────────────────────────────────
@@ -10819,6 +10890,11 @@ function renderLabeller(){
     + 'Choose what to train just below, then <b>C · train the model</b>. Training needs at least two classes with four '
     + 'images each, so ' + (pool.length < 8 ? 'this pool is still far too small — keep adding images.' : 'check the counts there.');
 
+  if (!pi && DISEASE !== 'pi'){
+    if (labelled(it)){ $('labHint').textContent = ''; sv.innerHTML = sv.innerHTML.replace(/<br>.*$/, '<br>Saved as you tick.'); }
+    if (!left){ dn.innerHTML = `All <b>${pool.length}</b> photo${pool.length === 1 ? ' is' : 's are'} labelled. <button class="btn btn-teal btn-sm" id="labOn" style="display:flex;margin-top:8px">See what to do next</button>`; $('labOn').onclick = () => stGo(0); }
+  }
+  $('labNext').disabled = DISEASE !== 'pi' && !left;
   /* Flag / clear / remove, and the filter that makes them reachable in a pool of hundreds. */
   $('labFlag').classList.toggle('on', !!it.flag);
   $('labFlag').innerHTML = it.flag ? '⚑ Flagged — tap to unflag' : '⚑ Flag for review';
@@ -10867,6 +10943,8 @@ const MASKN = 224;
 const MASK_DB = 'wv_masks', MASK_STORE = 'masks';
 let maskArr = null, maskKey = null, maskClass = 0, maskMode = 'paint', maskZoom = 1,
     maskPan = { x: 0, y: 0 }, maskUndoStack = [], maskDirty = false;
+/* Foot side: what the model coloured, to tell a checked map from an untouched one, and colours not saved yet, by photo. */
+let colSeed = null, colBusy = false; const colDrafts = new Map();
 
 /* Painting background is a real statement — "I looked, this is not wound tissue" — so it is a
    class, and Erase (0) is separate and means "I have not said". */
@@ -10875,6 +10953,8 @@ const MASK_CLASSES = [
   ...TISSUE.filter(t => t.id !== 'other').map((t, i) => ({ id: t.id, name: t.name, v: i + 1, rgb: t.rgb })),
   { id: 'bg', name: 'Not wound', v: 90, rgb: [40, 60, 90] }
 ];
+/* Pus and slough are almost the same yellow. On the foot side pus is blue, which nothing else here is. Only the picture changes: a saved map holds class numbers. */
+const maskRGB = m => m.id === 'pus' && DISEASE !== 'pi' ? [0, 140, 214] : m.rgb;
 
 function idb(){
   return new Promise((res, rej) => {
@@ -10915,10 +10995,10 @@ function maskPaintRender(){
   if (maskArr){
     for (let y = 0; y < MASKN; y++) for (let x = 0; x < MASKN; x++){
       const v = maskArr[y * MASKN + x]; if (!v) continue;
-      const cl = MASK_CLASSES.find(m => m.v === v); if (!cl) continue;
+      const cl = MASK_CLASSES.find(m => m.v === v); if (!cl) continue; const rgb = maskRGB(cl);
       for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++){
         const o = (((y * k + dy) | 0) * VIEW + ((x * k + dx) | 0)) * 4;
-        img.data[o] = cl.rgb[0]; img.data[o+1] = cl.rgb[1]; img.data[o+2] = cl.rgb[2]; img.data[o+3] = 255;
+        img.data[o] = rgb[0]; img.data[o+1] = rgb[1]; img.data[o+2] = rgb[2]; img.data[o+3] = 255;
       }
     }
   }
@@ -10926,12 +11006,15 @@ function maskPaintRender(){
   const n = maskArr ? maskArr.reduce((a, v) => a + (v ? 1 : 0), 0) : 0;
   const st = $('maskStat');
   if (st) st.textContent = maskArr ? `${Math.round(100 * n / (MASKN * MASKN))} % of the frame painted${maskDirty ? ' · unsaved' : ''}` : '';
+  if (DISEASE !== 'pi') colState();
 }
 
 function maskRenderClasses(){
   const el = $('maskClasses'); if (!el) return;
-  el.innerHTML = MASK_CLASSES.map((m, i) =>
-    `<button class="mchip${i === maskClass ? ' on' : ''}" data-i="${i}"><i style="background:rgb(${m.rgb.join(',')})"></i>${m.name}</button>`).join('');
+  const foot = DISEASE !== 'pi';                       // there Erase has its own button, and nothing is chosen until the user chooses
+  el.innerHTML = MASK_CLASSES.map((m, i) => foot && !i ? '' :
+    `<button class="mchip${i === maskClass ? ' on' : ''}" data-i="${i}"${foot ? ` aria-pressed="${i === maskClass}"` : ''}><i style="background:rgb(${maskRGB(m).join(',')})"></i>${foot && m.id === 'pale' ? 'Epithelial' : m.name}</button>`).join('');
+  $('maskErase').classList.toggle('on', maskClass === 0); $('maskErase').setAttribute('aria-pressed', maskClass === 0);
   el.querySelectorAll('.mchip').forEach(b => b.onclick = () => { maskClass = +b.dataset.i; maskRenderClasses(); });
 }
 
@@ -10961,8 +11044,14 @@ function maskStroke(cx, cy){
 }
 
 function maskLoadImage(it){
-  maskKey = it ? labKey(it) : null;
-  maskArr = null; maskUndoStack = []; maskDirty = false;
+  /* Foot side: a tick elsewhere redraws this editor, and that must not wipe colours that are not saved yet.
+     They stay with their own photo while the app is open. */
+  const foot = DISEASE !== 'pi', key = it ? labKey(it) : null, keep = foot && key && key === maskKey;
+  if (foot && !keep){ if (maskKey && maskDirty) colDrafts.set(maskKey, { a: maskArr, s: colSeed }); colSeed = null; }
+  maskKey = key;
+  if (!keep){ maskArr = null; maskUndoStack = []; maskDirty = false; }
+  const draft = foot && !keep && colDrafts.get(key);
+  if (draft){ maskArr = draft.a; colSeed = draft.s; maskDirty = true; colDrafts.delete(key); }
   const pc = $('maskPhoto'); if (!pc) return;
   const ctx = pc.getContext('2d'); ctx.clearRect(0, 0, VIEW, VIEW);
   const img = $('labImg');
@@ -10972,8 +11061,10 @@ function maskLoadImage(it){
     ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, VIEW, VIEW);
   }
   maskPaintRender();
+  if (keep) return;
   if (maskKey) maskGet(maskKey).then(a => {
-    if (a && maskKey){ maskArr = new Uint8Array(a); maskDirty = false; maskPaintRender(); maskCount(); }
+    // the photo may have changed while this was being read
+    if (a && (foot ? maskKey === key && !maskDirty : maskKey)){ maskArr = new Uint8Array(a); maskDirty = false; maskPaintRender(); maskCount(); }
   });
 }
 
@@ -11005,6 +11096,7 @@ function wireMask(){
   let drawing = false, panning = false, last = null;
   wrap.addEventListener('pointerdown', e => {
     if (maskMode === 'move'){ panning = true; last = { x: e.clientX, y: e.clientY }; }
+    else if (maskClass < 0){ toast('Choose a tissue first, then colour it'); return; }
     else { drawing = true; maskSnapshot(); const p = toMask(e); maskStroke(p.x, p.y); maskPaintRender(); }
     wrap.setPointerCapture(e.pointerId);
   });
@@ -11026,13 +11118,17 @@ function wireMask(){
     maskApplyZoom();
   });
   $('maskUndo').onclick = () => { if (maskUndoStack.length){ maskArr = maskUndoStack.pop(); maskDirty = true; maskPaintRender(); } };
+  $('maskErase').onclick = () => { maskClass = 0; maskRenderClasses(); };
+  $('maskHide').onclick = () => { const h = wrap.classList.toggle('hide'); $('maskHide').textContent = h ? 'Show colours' : 'Hide colours'; $('maskHide').setAttribute('aria-pressed', h); };
   $('maskClear').onclick = () => { maskSnapshot(); maskArr = new Uint8Array(MASKN * MASKN); maskDirty = true; maskPaintRender(); };
   $('maskSave').onclick = async () => {
+    if (DISEASE !== 'pi') return colSave();
     if (!maskKey || !maskArr) return toast('Open an image in step B first');
     await maskPut(maskKey, maskArr); maskDirty = false; maskPaintRender(); maskCount();
     toast('Mask saved on this device');
   };
   $('maskSeed').onclick = () => {
+    if (DISEASE !== 'pi') return colStart();
     /* The model's prediction for THIS image, at mask resolution, as a starting point. It is
        the current tissue map: whatever produced it, model or colour rule, is what the grader
        is correcting, and correcting a wrong seed is still faster than an empty canvas. */
@@ -11372,7 +11468,7 @@ function labChanged(){
 
 $('poolInput') && ($('poolInput').onchange = e => {
   const files = [...e.target.files]; if (!files.length) return;
-  const n = addToPool(files.map(f => ({ file: f, name: f.name }))); e.target.value = '';
+  const n = addToPool(files.map(f => ({ file: f, name: f.name }))); e.target.value = ''; stGo(n === files.length ? 2 : 1);
   if (n) toast(`${n} image${n === 1 ? '' : 's'} added — tick what each one shows`);
   if (n < files.length) return $('nameBlock').scrollIntoView({ behavior:'smooth', block:'center' });
   $('labelCard').scrollIntoView({ behavior:'smooth', block:'start' });
@@ -11488,11 +11584,11 @@ function describeTarget(){
   const t = $('trainTarget').value;
   const rows = [...data.classes.entries()].filter(([, v]) => v.length);
   const n = rows.reduce((a, [, v]) => a + v.length, 0);
-  const detail = rows.length ? rows.map(([k, v]) => `${k} (${v.length})`).join(' · ') : 'nothing yet';
+  const detail = rows.length ? rows.map(([k, v]) => `${DISEASE === 'pi' ? k : clsName(k)} (${v.length})`).join(' · ') : 'nothing yet';
   let note = t.startsWith('feat:')
     ? `Training <b>${t.slice(5).replace(/_/g, ' ')}</b> as present against absent. Only images you have ticked something on count as absent; an untouched image is left out entirely, because silence is not a negative. `
       + (['pus','abscess','wet_gangrene'].includes(t.slice(5))
-         ? `Keep a model from this run and the <b>${t.slice(5).replace(/_/g, ' ')}</b> row in Assess stops asking and starts answering \u2014 it is one of the three the camera cannot settle on its own. The examiner can still overrule it. `
+         ? `Keep a model from this run and the <b>${t.slice(5).replace(/_/g, ' ')}</b> row in ${stp('U')} stops asking and starts answering \u2014 it is one of the three the camera cannot settle on its own. The examiner can still overrule it. `
          : '')
     : `Training the <b>${t === 'wagner' ? 'Wagner grade' : 'NPIAP stage'}</b> as one class per grade. `;
   note += `<br><b>${n} image${n === 1 ? '' : 's'}</b> usable for this label: ${detail}.`;
@@ -11814,7 +11910,7 @@ $('trainBtn').onclick = async () => {
   log(`Done in ${((performance.now() - t0)/1000).toFixed(0)} s. Held-out accuracy ${(acc*100).toFixed(0)} %, macro F1 ${f1.toFixed(2)}.`);
   /* The model exists only in memory at this point. Saying so here is the difference between a
      model that survives the next reload and an afternoon repeated. */
-  log('\nThis model is in memory ONLY. Press "Use this model in Assess" in step D to keep it \u2014 '
+  log('\nThis model is in memory ONLY. Press "Use this model in ' + stp('U') + '" in ' + stp('D') + ' to keep it \u2014 '
     + 'without that it is lost when you reload, and the comparison box stays empty.');
   } catch (e) {
     /* Whatever goes wrong, the button comes back and the reason is on screen rather than in the
@@ -11871,7 +11967,7 @@ $('activateBtn').onclick = async () => {
      silence. Anything that can lose that much work states its failure. */
   if (!trained) return toast('Train a model first');
   try {
-  const name = `My model ${new Date().toLocaleDateString()} (${trained.classes.length} classes)`; const when = new Date().toISOString();
+  const name = `My model ${new Date().toLocaleDateString(DISEASE === 'pi' ? undefined : 'en-GB')} (${trained.classes.length} classes)`; const when = new Date().toISOString();
   const entry = headEntry(trained.head, trained.classes, name, trained.metrics, when); registry[name] = entry; setActive(entry);
   try { const key = 'dfu-head-' + Date.now(); await trained.head.save('indexeddb://' + key); const meta = loadHeadsMeta(); meta.unshift({ key, name, classes: trained.classes, metrics: trained.metrics, when }); localStorage.setItem(HEADS_KEY, JSON.stringify(meta.slice(0, 10))); toast('Model active and saved on this device'); }
   catch(e){ toast('Model active (could not persist: ' + e.message + ')'); }
@@ -11897,12 +11993,14 @@ async function loadSavedHeads(){
   renderModelList();
 }
 function renderModelList(){
-  const rows = Object.values(registry);
+  /* A pressure injury model cannot answer on the foot side, so it is not offered there. */
+  const all = Object.values(registry), rows = DISEASE === 'pi' ? all : all.filter(e => e.kind === 'demo' || headDisease(e.classes) !== 'pi');
   /* The wound type a model covers is a property a grader has to know before trusting its output,
      so it is on the row rather than inferred from the class names. */
   const covers = e => { const d = e.kind === 'demo' ? 'dfu' : headDisease(e.classes);
     return d ? DIS_NAME(d) : 'any wound type'; };
   $('modelList').innerHTML = rows.map(e => `<div class="model-row"><div class="who"><b>${e.name}</b><small>${e.kind === 'demo' ? 'MobileNetV2 · 2 heads · FUSeg weak labels' : `${e.classes.length} classes: ${e.classes.join(', ')}` + (e.metrics && e.metrics.accuracy !== undefined ? ` · held-out acc ${(e.metrics.accuracy*100).toFixed(0)} %` : '') + (e.when ? ` · ${new Date(e.when).toLocaleDateString()}` : '')}<br>covers: <b>${covers(e)}</b></small></div>${active === e ? '<span class="agree">active</span>' : `<button class="btn btn-ghost btn-sm" data-name="${e.name}">Use</button>`}</div>`).join('') || '<p class="small">No models yet.</p>';
+  if (rows.length < all.length) $('modelList').insertAdjacentHTML('beforeend', `<p class="small" style="margin:10px 0 0">${count(all.length - rows.length, 'pressure injury model')} not shown here.</p>`);
   $('modelList').querySelectorAll('button[data-name]').forEach(b => b.onclick = () => { setActive(registry[b.dataset.name]); toast(`Active: ${b.dataset.name}`); });
 }
 
@@ -12264,7 +12362,7 @@ function renderFair(){
   const o = fairLoad(), who = sel.value, n = fairPool().length, mine = o.graders[who] || {}, ord = who ? fairOrder(who) : [], left = ord.filter(k => !mine[k]).length;
   const more = left + (who ? fairAgain(who, ord).filter(k => mine[k] && !mine[k].again).length : 0);
   $('fairGo').disabled = !who || !n || !more; $('fairGo').textContent = who && n && left < ord.length ? 'Carry on grading' : 'Start grading';
-  $('fairHow').textContent = !n ? 'Add your images in step A first.' : !who ? `${count(n, 'photo')} ready.` : left ? `${left} of ${ord.length} still to grade.` : more ? 'Nearly done.' : `All ${ord.length} graded.`;
+  $('fairHow').textContent = !n ? 'Add your photos in step 1 first.' : !who ? `${count(n, 'photo')} ready.` : left ? `${left} of ${ord.length} still to grade.` : more ? 'Nearly done.' : `All ${ord.length} graded.`;
   $('fairSend').disabled = !Object.keys(mine).length;
   const s = fairSum(), R = $('fairRes');
   $('fairState').textContent = !s.A ? 'Not started' : !s.done ? 'In progress' : s.open.length ? `${s.open.length} to settle` : 'Done';
@@ -12282,9 +12380,9 @@ function renderFair(){
     + row('Both said it cannot be graded', s.none.length) + row('Different, for a third person', `${s.diff.length}${s.diff.length ? `, ${s.diff.length - s.open.length} settled` : ''}`) + '</table>'
     + (s.open.length ? `<div class="fairrow"><select id="fairThird" aria-label="Who settles the differences?" style="min-height:44px;max-width:260px"><option value="">Third person\u2026</option>${who3.map(g => `<option>${g}</option>`).join('')}</select><button class="btn btn-teal btn-sm" id="fairSettle" style="min-height:44px">Settle ${count(s.open.length, 'photo')}</button></div><p class="small" style="margin:6px 0 0">They grade the same way, without seeing either answer. Their grade is final.</p>` : '')
     + `<div class="fairrow"><button class="btn btn-teal btn-sm" id="fairUse" style="min-height:44px"${fin ? '' : ' disabled'}>Use ${count(fin, 'final grade')} for training</button><button class="btn btn-ghost btn-sm" id="fairCsv" style="min-height:44px">Export all grades CSV</button></div>`
-    + `<p class="small" style="margin:6px 0 0">Goes into step B and the case log. A photo already graded in step B, or by its folder name, is left as it is.</p>`;
+    + `<p class="small" style="margin:6px 0 0">Goes into step 2 and the case log. A photo already graded in step 2, or by its folder name, is left as it is.</p>`;
   if (s.open.length) $('fairSettle').onclick = () => { const w = $('fairThird').value; if (!w) return toast('Choose the third person first');
-    const here = new Set(fairPool().map(labKey)); if (s.open.some(x => !here.has(x))) return toast('Add the same images in step A first'); fairOpen(w, s.diff); };
+    const here = new Set(fairPool().map(labKey)); if (s.open.some(x => !here.has(x))) return toast('Add the same photos in step 1 first'); fairOpen(w, s.diff); };
   $('fairUse').onclick = fairUse; $('fairCsv').onclick = fairCsv;
 }
 function fairUse(){
@@ -12298,7 +12396,7 @@ function fairUse(){
   });
   try { localStorage.setItem(LABELS_KEY, JSON.stringify(m)); } catch(e){ return toast('Not saved: this browser is out of space'); }
   syncLabelsToLog(); projectClasses(); renderLabeller(); readinessNote(); renderReadyNow(); renderJourney();
-  toast(`${count(put, 'grade')} added` + (kept ? `, ${kept} already graded in step B and left alone` : ''));
+  toast(`${count(put, 'grade')} added` + (kept ? `, ${kept} already graded in step 2 and left alone` : ''));
 }
 const fairDown = (name, type, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 function fairCsv(){
@@ -12359,7 +12457,7 @@ function renderMaster(again){
   if (!again) maskKeys().then(l => { if (l.length !== mstPainted.size || l.some(k => !mstPainted.has(k))){ mstPainted = new Set(l); renderMaster(true); } }).catch(() => {});
   const R = masterRows(), s = mstSum(R), esc = mstEsc;
   $('mstBody').classList.toggle('hidden', !R.length);
-  $('mstSay').innerHTML = !R.length ? 'No images yet. Add them in <b style="font-size:inherit">Study team, step A</b>. Each one appears here at once, graded or not.'
+  $('mstSay').innerHTML = !R.length ? 'No images yet. Add them in <b style="font-size:inherit">Study team, step 1</b>. Each one appears here at once, graded or not.'
     : s.left ? `<b>${s.left} of ${s.can}</b> ${s.can === 1 ? 'image' : 'images'} still ${s.left === 1 ? 'needs' : 'need'} a ground truth` : `<b>All ${s.can}</b> have a ground truth`;
   if (!R.length) return;
   $('mstBar').firstElementChild.style.width = (s.can ? 100 * s.n.ready / s.can : 0) + '%';
@@ -12625,6 +12723,150 @@ $('resetBack').onchange = async () => {
 $('tabTrain').addEventListener('click', () => setTimeout(renderReset));
 $('resetBox').addEventListener('toggle', renderReset);
 renderReset().catch(e => console.warn('reset card', e));
+
+/* ═══════════════════════════ Study team, foot side ═══════════════════════════
+   One thing to do next, then four steps: Add, Label, Colour, Train. The cards are the same ones the pressure
+   injury side shows on a single page; here each belongs to a step (data-st), and two blocks move to where they
+   are used: the tissue map to its own step, and the training target beside the training button. */
+var stReady = false;                                    // var: the first drawing runs before this line is reached
+let stAt = 0, stInk = { all: 0, pus: 0, keys: new Set() };
+const stList = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+function trainedNow(){ try { return !!trained; } catch(e){ return false; } }
+function clsName(k){ return String(k).replace(/^wagner_/, 'Wagner ').replace(/^(.*)_(present|absent)$/, (m, a, b) => `${a.replace(/_/g, ' ')}: ${b}`).replace(/^./, c => c.toUpperCase()); }
+function stArm(pi){
+  const put = (id, home, before) => { const e = $(id); if (pi) before.parentNode.insertBefore(e, before); else $(home).appendChild(e); };
+  put('maskBox', 'colHost', $('labExamBox')); put('targetCard', 'targetHost', document.querySelector('#labelCard .labfilter'));
+  if (pi) $('maskUndo').before($('maskSeed')); else $('maskWrap').before($('maskSeed'));      // step 1 comes before the photo, not after it
+  $('maskBox').open = !pi; $('trainSet').open = pi;
+  if (!stReady) return;
+  maskClass = pi ? 0 : -1; maskRenderClasses(); renderModelList(); renderLabeller(); refreshData(); stRender();
+}
+function stGo(n){
+  if (DISEASE === 'pi') return;
+  stAt = n; $('tab-train').dataset.step = n;
+  if (n === 3) colShow();
+  stRender(); if (!n) stCount();
+  const t = $('stHome').getBoundingClientRect().top; if (t < 0) scrollBy(0, t - 8);
+}
+/* What the training button still needs, in the words of this side. Null when a run is possible. */
+function stBlocker(){
+  if (trainBlocker() === null) return null;
+  if (!pool.length) return 'Add your photos in step 1 first. Your labels are kept between visits, but the photos are not.';
+  const rows = [...data.classes.entries()].filter(([, v]) => v.length);
+  return `Training needs <b>two groups with at least ${MIN_TO_RUN} photos each</b>. `
+    + (rows.length ? `Now: ${rows.map(([k, v]) => `${clsName(k)} has ${v.length}`).join(', ')}.` : 'No photo here has this label yet.');
+}
+const colIdx = () => pool.map((it, i) => poolArm(it) !== 'pi' ? i : -1).filter(i => i >= 0);
+const colTodo = () => colIdx().filter(i => { const k = labKey(pool[i]); return !stInk.keys.has(k); });
+function stTask(){
+  const P = fairPool(), left = P.filter(it => !labelled(it)).length, kept = Object.values(loadLabels()).filter(e => labelArm(e) !== 'pi' && (e.w || (e.f || []).length)).length;
+  const add = () => { stGo(1); $('poolInput').click(); };
+  if (!P.length) return { k: kept ? 'WELCOME BACK' : 'START HERE', t: 'Add your photos', p: kept ? `${count(kept, 'labelled photo')} ${kept === 1 ? 'is' : 'are'} remembered here. Choose the same photos and the labels come back.` : 'Choose as many as you like. They stay on this device.', b: 'Choose photos', go: add };
+  if (left) return { k: 'NEXT TASK', t: `Label ${left}${left < P.length ? ' more' : ''} photo${left === 1 ? '' : 's'}`, p: `${P.length - left} of ${count(P.length, 'photo')} done.`, b: left < P.length ? 'Continue labelling' : 'Start labelling',
+    go: () => { if (!pool[cur] || labelled(pool[cur]) || poolArm(pool[cur]) === 'pi') cur = pool.findIndex(it => poolArm(it) !== 'pi' && !labelled(it)); renderLabeller(); stGo(2); } };
+  const pus = colTodo().filter(i => pool[i].feats.has('pus'));
+  if (pus.length) return { k: 'NEXT TASK', t: `Colour ${count(pus.length, 'photo')} with pus`, p: 'Your colours teach the model where the pus is.', b: 'Start colouring', go: () => { cur = pus[0]; renderLabeller(); stGo(3); } };
+  if (trainBlocker() === null && !trainedNow()) return { k: 'NEXT TASK', t: 'Try a training run', p: [...data.classes.values()].some(v => v.length && v.length < MIN_PER_CLASS) ? 'There are enough photos for a test run, but not yet for a result you can report.' : 'There are enough photos to train.', b: 'Open training', go: () => stGo(4) };
+  return { k: 'ALL LABELLED', t: 'Add more photos', p: `${P.length === 1 ? 'The photo' : `All ${P.length} photos`} here ${P.length === 1 ? 'is' : 'are'} labelled.`, b: 'Choose photos', go: add };
+}
+const ST_TAB = ['Overview', '1. Add', '2. Label', '3. Colour', '4. Train'];
+function stRender(){
+  if (!stReady || DISEASE === 'pi') return;
+  $('tab-train').classList.toggle('nopics', !fairPool().length);
+  $('stTabs').innerHTML = ST_TAB.map((t, i) => `<button data-i="${i}"${i === stAt ? ' aria-current="step"' : ''}>${t}</button>`).join('');
+  $('stHero').classList.toggle('hidden', stAt > 0); $('stOver').classList.toggle('hidden', stAt > 0);
+  if (stAt) return;
+  const n = stTask(); $('stHero').innerHTML = `<small>${n.k}</small><h3>${n.t}</h3><p>${n.p}</p><button class="btn" id="stDo">${n.b}</button>`; $('stDo').onclick = n.go;
+  const g = Array(6).fill(0), goal = +$('targetPreset').value || 250; Object.values(loadLabels()).forEach(e => { if (labelArm(e) !== 'pi' && g[e.w] !== undefined) g[e.w]++; });
+  const all = g.reduce((a, b) => a + b, 0), none = g.map((c, i) => c ? '' : String(i)).filter(Boolean), low = g.map((c, i) => [c, i]).filter(x => x[0] < goal).sort((a, b) => a[0] - b[0]).slice(0, 2).map(x => x[1]).sort();
+  $('stBars').innerHTML = `<h4>Photos for each Wagner grade</h4>` + g.map((c, i) => `<div class="stbar"><span>Grade ${i}</span><i><b style="width:${Math.min(100, 100 * c / goal)}%"></b></i><span>${c} / ${goal}</span></div>`).join('')
+    + `<p class="stneed">${!all ? 'No photo is graded on this device yet.' : none.length ? `<b>No photos yet:</b> Wagner ${stList(none)}.` : low.length ? `<b>Fewest photos:</b> Wagner ${stList(low)}.` : 'Every grade has reached its goal.'}</p>`;
+  const two = masterRows().filter(r => !['none', 'one'].includes(r.st)).length;
+  $('stTiles').innerHTML = [[stInk.all, 'photos coloured', 3], [stInk.pus, 'of them show pus', 3], [two, 'graded by two people', 2]].map(([v, l, i], j) => `<button data-i="${i}"${j === 2 ? ' data-two="1"' : ''}><b>${v}</b>${l}</button>`).join('');
+  const f = loadFormulary(), filled = Object.values(f.rows || {}).some(x => x && Object.values(x).some(Boolean));
+  $('stWarn').innerHTML = filled && !f.by ? `<div class="note rose">The antibiotic list has no name against it. Choose who entered it.<br><button class="btn btn-ghost btn-sm" id="stNag">Open the antibiotic list</button></div>` : '';
+  if ($('stNag')) $('stNag').onclick = () => { stMoreSet(true); $('formularyCard').scrollIntoView({ block: 'start' }); $('nagBy').focus(); };
+}
+function stMoreSet(on){ $('tab-train').classList.toggle('more', on); $('stMore').setAttribute('aria-expanded', on); $('stMore').querySelector('b').textContent = on ? '\u2212' : '+'; }
+/* How many photos are coloured, and how many of those show pus. Reads every saved map, so only when asked. */
+async function stCount(){
+  const L = loadLabels(), seen = loadSeen(), pus = MASK_CLASSES.find(m => m.id === 'pus').v, k = { all: 0, pus: 0, keys: new Set() };
+  for (const key of await maskKeys()){
+    if (L[key] ? labelArm(L[key]) === 'pi' : (seen[key] || {}).t === 'pi') continue;
+    const a = new Uint8Array((await maskGet(key)) || []); if (!a.some(Boolean)) continue;
+    k.all++; k.keys.add(key); if (a.includes(pus)) k.pus++;
+  }
+  stInk = k; stRender(); if (stAt === 3) colState();
+}
+
+/* ── colour the wound ── */
+function colShow(){
+  const ix = colIdx(); if (!ix.length) return;
+  if (!ix.includes(cur)) cur = ix[0];
+  renderLabeller(); colState();
+}
+function colMove(d){ const ix = colIdx(); cur = ix[(ix.indexOf(cur) + d + ix.length) % ix.length]; colAsk(''); renderLabeller(); }
+function colAsk(h){ $('colAsk').innerHTML = h; $('colAsk').classList.toggle('hidden', !h); }
+function colState(){
+  if (!stReady || !pool[cur]) return;
+  const ix = colIdx(), at = ix.indexOf(cur), n = {}; let all = 0, any = false;
+  if (maskArr) for (const v of maskArr){ if (!v) continue; any = true; if (v !== 90){ n[v] = (n[v] || 0) + 1; all++; } }
+  const saved = stInk.keys.has(maskKey) && !maskDirty, step = saved ? 3 : any ? 1 : 0;
+  $('colAt').textContent = `Photo ${at + 1} of ${ix.length}` + (maskDirty ? ' \u00b7 not saved' : saved ? ' \u00b7 saved' : '');
+  $('colSteps').innerHTML = ['1. Model colours first', '2. You correct it', '3. Save'].map((t, i) => `<li class="${i < step ? 'dn' : i === step ? 'on' : ''}">${i < step ? '\u2713 ' : ''}${t}</li>`).join('');
+  $('maskMix').textContent = all ? 'In the coloured wound: ' + MASK_CLASSES.filter(m => n[m.v]).map(m => `${m.id === 'pale' ? 'Epithelial' : m.name} ${Math.round(100 * n[m.v] / all)} %`).join(' \u00b7 ') : any ? '' : 'Nothing is coloured yet. Let the model start, or choose a tissue and draw on the photo.';
+  $('maskSeed').classList.toggle('go', !any); if (!colBusy) $('maskSeed').querySelector('.only-dfu').textContent = any ? 'Start again from the model' : 'Let the model colour first'; $('maskStat').textContent = ''; $('maskSave').disabled = !maskDirty; $('maskUndo').disabled = !maskUndoStack.length; $('maskClear').disabled = !any;
+  $('colPrev').disabled = $('colFwd').disabled = ix.length < 2;
+}
+/* The model's colours for THIS photo, on the same centre square the editor shows and the training reads.
+   They used to be copied from whatever was last open on Findings: another photo's map, and on any photo that is
+   not square a map drawn to a different frame. Findings itself is not touched. */
+async function colModel(it){
+  if (!segModel) return { why: 'The model is still loading. Try again in a moment.' };
+  let bmp; try { bmp = await createImageBitmap(it.file, { imageOrientation: 'from-image' }); } catch(e){ return { why: 'This photo could not be read. You can still colour it yourself.' }; }
+  const w = bmp.width, h = bmp.height, side = Math.min(w, h), x0 = Math.round((w - side) / 2), y0 = Math.round((h - side) / 2), cv = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  const view = cv(VIEW), small = cv(SEG); drawReduced(view.getContext('2d'), bmp, x0, y0, side, VIEW); drawReduced(small.getContext('2d'), bmp, x0, y0, side, SEG);
+  if (lightOf(view, { ox: 0, oy: 0, dw: VIEW, dh: VIEW }) < LIGHT_MIN) return { why: 'This photo is too dark for the model. You can still colour it yourself.' };
+  const x = tf.tidy(() => tf.browser.fromPixels(small).toFloat().div(127.5).sub(1).expandDims(0)), p = segModel.predict(x), prob = await p.data(); x.dispose(); p.dispose();
+  const seg = largestBlob(prob); if (!seg.found) return { why: 'The model found no wound in this photo. You can still colour it yourself.' };
+  const k = side / VIEW, crop = b => { const c = cv(IMG); drawReducedRect(c.getContext('2d'), bmp, x0 + b.l * k, y0 + b.t * k, b.s * k, b.s * k, 0, 0, IMG, IMG); return c; };
+  const t = await tissueMap(seg, { view, crop }), a = new Uint8Array(MASKN * MASKN);
+  t.grid.forEach((g, i) => { const c = g >= 0 && MASK_CLASSES.find(m => m.id === TISSUE[g].id); if (c) a[i] = c.v; });
+  return { a };
+}
+async function colStart(){
+  const it = pool[cur], key = maskKey; if (!it || colBusy) return;
+  colBusy = true; $('maskSeed').disabled = true; $('maskSeed').querySelector('.only-dfu').textContent = 'Colouring\u2026'; colAsk('');
+  await sleep(30); let r; try { r = await colModel(it); } catch(e){ console.warn('colour', e); r = { why: 'The model could not read this photo. You can still colour it yourself.' }; }
+  colBusy = false; $('maskSeed').disabled = false; colState();
+  if (maskKey !== key) return;                          // another photo was opened meanwhile
+  if (r.why) return colAsk(r.why);
+  maskSnapshot(); maskArr = r.a; colSeed = r.a.slice(); maskDirty = true; maskPaintRender();
+  toast('Now correct what is wrong');
+}
+async function colSave(sure){
+  if (!maskKey || !maskArr) return;
+  if (colSeed && !sure && maskArr.every((v, i) => v === colSeed[i])){       // or the model would be taught its own guesses
+    colAsk('You have not changed the model\u2019s colours. Have you checked every part of the wound?<br><button class="btn btn-teal btn-sm" id="colYes">Yes, save them</button><button class="btn btn-ghost btn-sm" id="colNo">Keep checking</button>');
+    $('colYes').onclick = () => colSave(true); $('colNo').onclick = () => colAsk(''); return;
+  }
+  const key = maskKey, a = maskArr, empty = !a.some(Boolean);
+  try { if (empty) await maskDrop([key]); else await maskPut(key, a); } catch(e){ return colAsk('Not saved. This browser may be out of space.'); }
+  if (maskKey === key){ maskDirty = false; colSeed = null; } else if ((colDrafts.get(key) || {}).a === a) colDrafts.delete(key);
+  colAsk(''); maskCount(); await stCount(); if (maskKey !== key) return;
+  if (empty) return toast('Colours removed from this photo');
+  const todo = colTodo(), next = todo.find(i => i > cur) ?? todo[0];
+  toast(next === undefined ? 'Saved. Every photo here is coloured' : 'Saved'); if (next === undefined) return colState();
+  cur = next; renderLabeller();
+}
+$('stTabs').onclick = e => { const b = e.target.closest('button'); if (b) stGo(+b.dataset.i); };
+$('stTiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; stGo(+b.dataset.i); if (b.dataset.two){ $('fairBox').open = true; $('fairCard').scrollIntoView({ block: 'start' }); } };
+$('stMore').onclick = () => stMoreSet(!$('tab-train').classList.contains('more'));
+$('stAdd').onclick = () => { stGo(1); $('poolInput').click(); };
+$('colPrev').onclick = () => colMove(-1); $('colFwd').onclick = () => colMove(1);
+$('nagBy').addEventListener('change', () => setTimeout(stRender));
+$('tabTrain').addEventListener('click', () => stCount().catch(e => console.warn('coloured photos', e)));
+stReady = true; stArm(DISEASE === 'pi');
 
 /* ── last thing of all ────────────────────────────────────────────────────────
    Opening a remembered tab runs that tab's renderer, and the Dashboard's reaches loadUse(),

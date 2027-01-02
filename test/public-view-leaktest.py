@@ -22,7 +22,7 @@ BANNED = ['Dice', 'of frame', 'of the frame', 'Share of the frame', 'onfidence',
 MUST_FINDINGS = [
         ('the signs-of-infection list', ['Peri-wound erythema']),
         ('the tissue composition',      ['Granulation']),
-        ('an infection verdict',        ['LIKELY INFECTION', 'NO SIGNS OF INFECTION', 'AWAITING YOUR EXAMINATION']),
+        ('an infection verdict',        ['LIKELY INFECTION', 'NO SIGNS OF INFECTION', 'AWAITING YOUR EXAMINATION', 'Likely infection', 'Your examination comes next', 'One sign found']),
         # Every tissue row names its source, whichever produced it: the Lab colour estimate or
         # a trained segmenter. Printing either without provenance gave the estimate more
         # authority than the rows the examiner fills in, and it is the weaker of the two.

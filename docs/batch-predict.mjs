@@ -151,6 +151,7 @@ const main = async () => {
 
       const rec = await page.evaluate(`(() => {
         const t = lastTissue || {}, p = lastPred || {}
+        const c = document.querySelector('#pubResult .infcard')          // foot side since v12.7; the banner is the pressure injury side's
         const v = document.querySelector('#pubResult .verdict')
         const basis = v ? (v.querySelector('span') || {}).innerText || '' : ''
         const m = basis.match(/(\\d+) of the 5 IWGDF criteria/)
@@ -179,8 +180,8 @@ const main = async () => {
                   ? null : +t.extentCm.toFixed(3),
           ery_censored: t.extentCensored === undefined ? null : !!t.extentCensored,
           px_per_cm: typeof pxPerCm === 'number' ? Math.round(pxPerCm) : null,
-          criteria_count: m ? +m[1] : null,
-          verdict: v ? ((v.querySelector('b') || {}).innerText || '') : '',
+          criteria_count: c ? (c.dataset.met ? +c.dataset.met : null) : m ? +m[1] : null,
+          verdict: c ? c.dataset.state : v ? ((v.querySelector('b') || {}).innerText || '') : '',
           inference_ms: p.ms === undefined ? null : Math.round(p.ms)
         }
       })()`)

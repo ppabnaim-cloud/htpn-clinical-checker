@@ -249,6 +249,10 @@ body.arm-dfu .only-pi,body.arm-pi .only-dfu{display:none}
 .mstscroll{overflow:auto;max-height:440px;border:1px solid #d5dfea;border-radius:10px}.msttab{border-collapse:collapse;font-size:13px;min-width:100%}
 .msttab th,.msttab td{padding:8px 10px;text-align:left;border-bottom:1px solid #d5dfea;white-space:nowrap}.msttab th{position:sticky;top:0;background:var(--cloud);font-size:12px;color:var(--muted)}
 .msttab td:nth-child(2){max-width:min(210px,34vw);overflow:hidden;text-overflow:ellipsis}.msttab .st{font-weight:600}.msttab .st::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;border:2px solid #8296ab}
+.mstlab{margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--navy)}.msttiles button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}.msttiles button[aria-pressed="true"] small{color:#dbe6f1}
+.msttab td.ed{padding:0 4px}.msttab td.ed button{font:inherit;min-height:44px;min-width:64px;padding:0 8px;border:0;background:none;color:#0B6E5F;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}.msttab td.ed button.w{color:#8a3d00;font-weight:600}
+.cultdlg{margin:auto;border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 24px);color:var(--ink,#1b2a3a);box-shadow:0 18px 60px rgba(10,31,61,.35)}.cultdlg::backdrop{background:rgba(10,31,61,.5)}.cultdlg form{padding:18px}.cultdlg h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+.cultdlg .lab{display:block;margin:12px 0 5px;font-size:12.5px;font-weight:600;color:var(--navy)}.cultdlg #cuPics .tickrow{margin:0}.cultdlg input:not([type=checkbox]),.cultdlg select{font-size:16px;min-height:44px;box-sizing:border-box}.cultdlg .tagsel{max-width:none}.cultdlg .row2{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.cultdlg .field,.cultdlg .row2>*{min-width:0}.cultdlg .tag2{max-width:100%}.cultdlg .tag2 button{width:30px;height:30px}.cultdlg .tickrow{min-height:44px;overflow-wrap:anywhere}.cultdlg .acts{display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding:12px 0 2px;margin-top:10px}.cultdlg .acts .btn{min-height:48px;flex:1}.cultdlg .err{color:#a3123a;font-weight:600;margin:10px 0 0}.cultdlg .err:empty{display:none}
 .msttab .st.ready::before{background:var(--teal-dim);border-color:var(--teal-dim)}.msttab .st.settle::before{background:#b4530a;border-color:#b4530a}.msttab .st.one::before,.msttab .st.wait::before{background:linear-gradient(90deg,var(--teal-dim) 50%,#fff 50%);border-color:var(--teal-dim)}
 .protocol{background:var(--cloud);border-radius:12px;padding:14px 16px;margin:14px 0}
 .protocol h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-dim);margin-bottom:8px}
@@ -2280,6 +2284,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <span class="hint">on this device only</span></div>
     <div class="note teal hidden" id="resetSince" style="margin-bottom:10px"></div>
     <p class="small" id="resetHave" style="margin:0 0 8px"></p>
+    <div class="note rose hidden" id="resetMrn" style="margin-bottom:8px"></div>
     <details id="resetBox"><summary>Clear it and start from zero</summary>
       <p style="margin:12px 0 4px"><b>1. What to clear</b></p>
       <label class="tickrow"><input type="radio" name="resetArm" value="dfu" checked> Diabetic foot only</label>
@@ -2381,19 +2386,26 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
 
   <!-- One row for each image, graded or not: the only list in the app that can say what is still missing. The case
        log cannot, because it gains a row only when a grade is given. -->
+  <dialog id="cultDlg" class="cultdlg only-dfu" aria-labelledby="cultTitle"></dialog>
   <section class="card tight only-dfu" id="masterCard">
     <div class="step"><span class="n">&#9776;</span><h3>Image master list</h3><span class="hint">one row per image &middot; this device</span></div>
     <p id="mstSay" aria-live="polite"></p>
     <div id="mstBody">
       <div class="mstbar" id="mstBar" aria-hidden="true"><i></i></div>
       <div class="msttiles" id="mstTiles"></div>
+      <p class="mstlab" id="mstCultLab">Tissue culture</p>
+      <div class="msttiles" id="mstCult"></div>
       <p class="small" id="mstAlso" style="margin:9px 0 0"></p>
       <div class="labnav" style="margin-top:10px"><button class="btn btn-teal btn-sm" id="mstXlsx">Download Excel</button><button class="btn btn-ghost btn-sm" id="mstCopy">Copy for Sheets</button></div>
       <details id="mstBox"><summary>Show the list</summary>
-        <input type="search" id="mstFind" placeholder="Find an image or patient code" aria-label="Find an image or patient code" autocomplete="off">
+        <input type="search" id="mstFind" placeholder="Find an image, patient code or MRN" aria-label="Find an image, patient code or MRN" autocomplete="off">
+        <div class="labnav" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="mrnShow" aria-pressed="false">Show MRNs</button></div>
+        <p class="small" style="margin:6px 0 0">Tap <b>MRN</b> or <b>Culture</b> in a row to fill it in.</p>
         <p class="small" id="mstCount" style="margin:8px 0 4px"></p>
         <div class="mstscroll" tabindex="0" role="region" aria-label="Image master list"><table class="msttab"><thead></thead><tbody></tbody></table></div>
-        <button class="btn btn-ghost btn-sm hidden" id="mstMore" style="margin-top:8px">Show 100 more</button></details>
+        <button class="btn btn-ghost btn-sm hidden" id="mstMore" style="margin-top:8px">Show 100 more</button>
+        <div class="note" style="margin-top:12px"><b>MRNs stay in this browser.</b> They are not in the Excel file, the Google Sheet or the training backup. Clearing this browser deletes them, so keep an MRN list on a hospital computer.
+          <div class="labnav" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="mrnSave">Download MRN list</button><label class="btn btn-ghost btn-sm" style="cursor:pointer">Bring back an MRN list<input type="file" accept=".csv,text/csv" id="mrnLoad" hidden></label></div></div></details>
       <p class="small" style="margin:10px 0 0"><b>Ground truth</b> here means two graders chose the same Wagner grade, or a third person settled it. One grader alone is not enough.</p>
     </div>
   </section>
@@ -6311,7 +6323,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v12.3';
+const BUILD = '2027-01-01 \u00b7 v12.4';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7088,7 +7100,7 @@ function renderAssessJourney(){
                    : [['Meggitt–Wagner', ruleWagner(a)], ['University of Texas', ruleTexas(a)]];
   const settled = rules.filter(([, r]) => r.label && (pi || !r.need.length));       // on the foot side a grade with a finding still open is not settled
   const log = loadLog();
-  const waiting = awaitingCulture(log).length;
+  const waiting = () => pi ? awaitingCulture(log).length : mstReady ? cultWaiting().length : 0;
   /* Read "has this been recorded" from the log rather than a session flag. Switching between a
      foot ulcer and a pressure injury asks a different clinical question about the same
      photograph, so a flag would leave step 3 ticked for a record made about the other one. The
@@ -7181,7 +7193,7 @@ function renderAssessJourney(){
 
     nowEl.innerHTML = studyMode
       ? `✓ <b>This case is complete.</b> ${log.length} case${log.length === 1 ? '' : 's'} in the log`
-        + (waiting ? `, ${waiting} waiting for a culture result.` : '.')
+        + (waiting() ? `, ${waiting()} waiting for a culture result.` : '.')
         + ' Load the next photograph when you are ready.'
       : '✓ <b>Done.</b> Load another photograph, or try one of the demo images.';
   } else {
@@ -7864,6 +7876,7 @@ function wireFollowup(li, r){
     const g = k => { const el = box.querySelector(`[data-role="${k}"]`); return el ? el.value : ''; };
     rec.specimen_date = g('date') || rec.specimen_date || '';
     rec.sensitivity_notes = g('notes') || '';
+    if (rowArm(rec) !== 'pi' && (rec.outcome || '') !== g('outcome')) logFix(rec, 'outcome', rec.outcome || '', g('outcome'));
     rec.outcome = g('outcome') || '';
     rec.rater2 = g('r2') || '';
     rec.rater2_wagner = g('r2wagner') || '';
@@ -7886,12 +7899,12 @@ function wireFollowup(li, r){
     if (changes.length){
       const by = g('c_by') || rec.grader || '';
       const what = changes.map(c => `${c.label} ${c.was || 'blank'} → ${c.now || 'blank'}`).join('; ');
-      changes.forEach(c => rec[c.key] = c.now);
+      changes.forEach(c => { rec[c.key] = c.now; if (rowArm(rec) !== 'pi') logFix(rec, c.key, c.was, c.now); });
       rec.revisions = (rec.revisions || []).concat([{ when: new Date().toISOString(), by, what }]);
       rec.revised = rec.revisions.length;
       rec.revision_log = rec.revisions.map(v => `${v.when.slice(0,10)} ${v.by || '?'}: ${v.what}`).join(' | ');
     }
-    saveLog(log); openCase = null; renderLog();
+    saveLog(log); if (rowArm(rec) !== 'pi') cultFromLog(rec); openCase = null; renderLog();
     toast(changes.length ? `Saved — ${changes.length} grading change${changes.length === 1 ? '' : 's'} recorded` : 'Follow-up saved');
     if ($('sheetAuto') && $('sheetAuto').checked && sheetUrl()) pushToSheet([rec], 'Auto-sent');
   };
@@ -7908,7 +7921,15 @@ const awaitingCulture = log => {
   return log.filter(r => (rowArm(r) === 'pi') === isPi && !(r.organisms || []).length);
 };
 
+var mstReady = false;
 function renderPending(){
+  if (DISEASE !== 'pi'){                                 // the same list as the image master list, so the two cannot disagree
+    if (!mstReady) return;                                // the first draw comes before the list exists; it is drawn again below it
+    const W = cultWaiting(), el = $('pending'); if (!W.length){ el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="pending"><b>${count(W.length, 'image')} waiting for a culture result</b><ul>${W.slice(0, 6).map(r => `<li data-k="${mstEsc(r.k)}"><span class="d">${r.days === '' ? '?' : r.days === 0 ? 'today' : r.days + 'd'}</span><span>${mstEsc(r.name)}</span></li>`).join('')}</ul>${W.length > 6 ? `<p class="small" style="margin-top:6px;color:var(--navy);opacity:.75">and ${W.length - 6} more, in the image master list.</p>` : ''}</div>`;
+    el.querySelectorAll('li').forEach(li => li.onclick = () => cultOpen(li.dataset.k));
+    return;
+  }
   const log = loadLog();
   const waiting = awaitingCulture(log)
     .map(r => ({ r, days: Math.floor((Date.now() - new Date(r.when).getTime()) / 86400000) }))
@@ -9378,8 +9399,8 @@ function renderDashboard(){
   if (!pi) {
     const at = tiles.findIndex(t => t[2] === 'No grader recorded');
     tiles.splice(at < 0 ? tiles.length : at + 1, 0,
-      [awaitingCulture(log).length ? 'w' : 'v',
-       awaitingCulture(log).length, 'Awaiting culture', 'deep tissue specimen']);
+      [cultWaiting().length ? 'w' : 'v',
+       cultWaiting().length, 'Awaiting culture', 'images, specimen sent']);
   }
 
   $('dashTiles').innerHTML = tiles.map(([k, v, lab, sub]) =>
@@ -10226,6 +10247,57 @@ function noteRun(run){
 const LABELS_KEY = 'wv_labels_v1';
 const labKey = it => it.name + '|' + (it.file ? it.file.size : 0);
 function loadLabels(){ try { return JSON.parse(localStorage.getItem(LABELS_KEY) || '{}'); } catch(e){ return {}; } }
+const mstEsc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), has = v => Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && v !== '';
+
+/* ── tissue culture, followed up from the list ──
+   The answer lives on the image's label, the same fields step B fills in, and is copied to its case log rows.
+   One specimen can belong to several photos: they share spec_id, so a change to one is a change to all. */
+const CULT_F = ['cs_sent', 'spec_date', 'res_date', 'organisms', 'sens_to', 'res_to', 'spec_id'], CULT_ST = ['Not sent', 'Sent', 'Result pending', 'Result received'], NOT_SENT = 'Specimen not sent';
+const dayISO = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);              // the day here, not in Greenwich
+function cultSt(r){
+  const o = r.organisms || []; if (o.includes(NOT_SENT)) return 'Not sent'; if (o.length) return 'Result received';
+  return r.cs_sent === 'Result received' ? 'Result pending' : r.cs_sent || (r.spec_date ? 'Sent' : '');                // "received" with nothing entered is still to be followed up
+}
+const cultIsWait = st => st === 'Sent' || st === 'Result pending';
+const cultDays = (st, d) => cultIsWait(st) && /^\d{4}-\d\d-\d\d$/.test(d) ? Math.max(0, Math.round((Date.parse(dayISO()) - Date.parse(d)) / 864e5)) : '';
+const cultSort = (a, b) => (b.days === '' ? -1 : b.days) - (a.days === '' ? -1 : a.days);                              // longest wait first, no date last
+const cultWaiting = () => masterRows().filter(r => cultIsWait(r.cst)).sort(cultSort);
+const cultOwn = r => Object.fromEntries(CULT_F.filter(f => has((r || {})[f])).map(f => [f, r[f]]));
+function cultOf(e, lg){                                 // the label first; a row from another device has only the log
+  const c = cultOwn(e.r); if (Object.keys(c).length) return c;
+  const x = lg.find(r => has(r.organisms)) || lg.find(r => r.specimen_date || r.cs_sent) || {};
+  return cultOwn({ cs_sent: x.cs_sent, spec_date: x.specimen_date, res_date: x.result_date, organisms: x.organisms, spec_id: x.spec_id });
+}
+const logKey = r => { const id = String(r.id), i = id.lastIndexOf('|'); return id.startsWith('B|') && i > 1 ? id.slice(2, i) : ''; };
+const logFix = (rec, key, was, now) => { const f = rec.fixed = Object.assign({}, rec.fixed); f[key] = { base: f[key] ? f[key].base : String(was || ''), now: String(now || '') }; };
+function cultPut(keys, c){                              // c holds every field that is to stay; a field left out is cleared
+  const L = loadLabels(), K = new Set(keys), seen = loadSeen(), own = cultOwn(c), log = loadLog(), only = o => { const x = Object.assign({}, o); CULT_F.forEach(f => delete x[f]); return Object.assign(x, own); };
+  K.forEach(k => { const e = L[k] || { w: null, n: null, f: [], s: null, q: false, t: (seen[k] || {}).t || 'dfu', ts: false, e: {}, byGrader: {} }; if (labelArm(e) === 'pi') return; e.r = only(e.r); L[k] = e; });
+  pool.forEach(it => { if (K.has(labKey(it)) && poolArm(it) !== 'pi'){ CULT_F.forEach(f => delete it.rec[f]); Object.assign(it.rec, own); } });
+  log.forEach(r => { if (rowArm(r) === 'pi' || !K.has(logKey(r))) return;
+    Object.assign(r, { cs_sent: c.cs_sent || '', specimen_date: c.spec_date || '', result_date: c.res_date || '', spec_id: c.spec_id || '', organisms: c.organisms || [], culture_positive: culturePositive(c.organisms || []),
+      sensitive_to: (c.sens_to || []).map(x => ABX_LABEL[x] || x).join('; '), resistant_to: (c.res_to || []).map(x => ABX_LABEL[x] || x).join('; ') }); });
+  try { localStorage.setItem(LABELS_KEY, JSON.stringify(L)); localStorage.setItem(LOG_KEY, JSON.stringify(log)); return true; } catch(e){ toast('Not saved: this browser is out of space'); return false; }
+}
+const cultGroup = id => id ? Object.entries(loadLabels()).filter(([, e]) => (e.r || {}).spec_id === id).map(([k]) => k) : [];
+function cultSpread(it){ if (poolArm(it) !== 'pi') cultPut([labKey(it), ...cultGroup(it.rec.spec_id)], it.rec); }       // step B changed it
+function cultFromLog(rec){                              // the case log's own form changed it
+  const k = logKey(rec), L = loadLabels(); if (!k || !L[k]) return;
+  const c = cultOwn(L[k].r), o = rec.organisms || []; if (JSON.stringify(c.organisms || []) === JSON.stringify(o) && (c.spec_date || '') === (rec.specimen_date || '')) return;
+  c.organisms = o; c.spec_date = rec.specimen_date; if (o.length) c.cs_sent = o.includes(NOT_SENT) ? 'Not sent' : 'Result received'; cultPut([k, ...cultGroup(c.spec_id)], c);
+}
+
+/* ── the MRN ──
+   It names a patient, so it has a store of its own that nothing else reads: not the Excel file, not the copy for
+   Sheets, not the case log, not the Google Sheet and not the training backup. The MRN list is the one way out. */
+const MRN_KEY = 'wv_mrn_v1', mrnLoad = () => { try { return JSON.parse(localStorage.getItem(MRN_KEY) || '{}'); } catch(e){ return {}; } };
+const mrnTidy = v => String(v || '').normalize('NFKC').toUpperCase().replace(/\s+/g, '');
+const mrnBad = v => !v ? '' : riskyName(v) === 'ic' || /^\d{12}$/.test(v) ? 'That looks like an I.C. number. Enter the hospital MRN.' : !/^[A-Z0-9][A-Z0-9/-]{2,19}$/.test(v) || !/\d/.test(v) ? 'An MRN has numbers, and may have letters, / or -. Do not enter a name.' : '';
+function mrnPut(keys, v){ const m = mrnLoad(); keys.forEach(k => { if (v) m[k] = v; else delete m[k]; });
+  try { if (Object.keys(m).length) localStorage.setItem(MRN_KEY, JSON.stringify(m)); else localStorage.removeItem(MRN_KEY); return true; } catch(e){ toast('Not saved: this browser is out of space'); return false; } }
+let mrnOn = false, mrnT = 0;
+function mrnSee(on){ clearTimeout(mrnT); if (mrnOn !== on){ mrnOn = on; $('mrnShow').textContent = on ? 'Hide MRNs' : 'Show MRNs'; $('mrnShow').setAttribute('aria-pressed', on); renderMaster(true); } if (on) mrnT = setTimeout(() => mrnSee(false), 300000); }
+
 /* Section B and the old "Record a case" form asked for the same things twice: grader, wound
    type, grade, skin type, site, probe-to-bone, culture, outcome. Entering them twice is not a
    safeguard, it is two chances to disagree with yourself. Section B is now the single place a
@@ -10269,6 +10341,7 @@ function labelToCase(it, key){
     probe_to_bone: ex.ptb || '', body_site: ex.site || '', side: ex.side || '', outcome: ex.outcome || '',
     blanching: ex.blanch || '', deepest_structure: ex.deepest || '',
     cs_sent: r.cs_sent || '', specimen_date: r.spec_date || '',
+    ...(pi ? {} : { result_date: r.res_date || '', spec_id: r.spec_id || '' }),
     organisms: r.organisms || [],
     sensitive_to: (r.sens_to || []).map(x => ABX_LABEL[x] || x).join('; '),
     resistant_to: (r.res_to || []).map(x => ABX_LABEL[x] || x).join('; '),
@@ -10281,6 +10354,20 @@ function labelToCase(it, key){
     findings_n: (it.feats || []).length };
 }
 
+/* A row is rebuilt from its label each time the page opens. What the case log's own form added later is not
+   in the label, so the rebuild used to wipe it: the culture, the second grader, the outcome, a corrected grade.
+   Foot side only. A culture found only in the log is moved into the label, where the image list edits it. */
+function keepLater(row, old, label){
+  let moved = false; const r = label.r || {};
+  if (!CULT_F.some(f => has(r[f])) && (has(old.organisms) || old.specimen_date)){
+    label.r = Object.assign({}, r, has(old.organisms) ? { organisms: old.organisms } : {}, old.specimen_date ? { spec_date: old.specimen_date } : {});
+    row.organisms = old.organisms || []; row.culture_positive = culturePositive(row.organisms); row.specimen_date = old.specimen_date || ''; moved = true;
+  }
+  ['sensitivity_notes', 'outcome', 'rater2', 'rater2_wagner', 'post_app_call', 'revised', 'revision_log', 'sheet_sent', 'fixed'].forEach(k => { if (!has(row[k]) && has(old[k])) row[k] = old[k]; });
+  Object.entries(old.fixed || {}).forEach(([k, f]) => { if (String(row[k] || '') === f.base) row[k] = f.now; });       // a correction stands until the label itself is changed
+  return moved;
+}
+
 /* Reads the STORED labels, not the in-memory image list. That distinction is the whole bug this
    replaces: a browser cannot hold on to the files you picked, so after a reload the image list is
    empty while every label is still in storage. Syncing from the list meant a grader could label
@@ -10289,7 +10376,7 @@ function labelToCase(it, key){
    at all. */
 function syncLabelsToLog(){
   const store = loadLabels(), log = loadLog();
-  let changed = false, written = 0, added = [];
+  let changed = false, written = 0, added = [], relabel = false;
   Object.keys(store).forEach(k => {
     const v = store[k], r = v.r || {};
     /* Requiring a grader here is what silently discarded 465 labels. The name is stamped onto the
@@ -10306,8 +10393,10 @@ function syncLabelsToLog(){
     if (i < 0){ log.unshift(row); added.push(it); changed = true; bumpUse('grade'); return; }
     row.when = log[i].when;                              // keep the first time it was recorded
     row.revisions = log[i].revisions;
+    if (rowArm(row) !== 'pi' && keepLater(row, log[i], v)) relabel = true;
     if (JSON.stringify(log[i]) !== JSON.stringify(row)){ log[i] = row; changed = true; }
   });
+  if (relabel) try { localStorage.setItem(LABELS_KEY, JSON.stringify(store)); } catch(e){}
   if (added.length === 1) try { cntStudy(added[0]); } catch(e){}           // more than one at once is a log being rebuilt, not work being done
   if (changed){
     saveLog(log);
@@ -10371,6 +10460,7 @@ function addToPool(all){
     if (prev && !labelled(rec)){ rec.wagner = prev.w || null; rec.npiap = prev.n || null;
                                  rec.feats = new Set(prev.f || []); rec.skin = prev.s || null;
                                  rec.flag = !!prev.q; rec.ex = prev.e || {}; rec.rec = prev.r || {}; }
+    else if (prev && prev.r && rec.wtype !== 'pi') CULT_F.forEach(f => { if (has(prev.r[f])) rec.rec[f] = prev.r[f]; });     // graded by its folder name: the culture still belongs to it
     if (prev && prev.t){ rec.wtype = prev.t; rec.typeSet = !!prev.ts; }   // the wound type is remembered even when nothing was ticked
     pool.push(rec);
   });
@@ -10925,7 +11015,7 @@ function renderLabRec(it){
     <input data-k="${key}" value="${String(r[key] || '').replace(/"/g, '&quot;')}" placeholder="${ph || ''}"></div>`;
 
   host.innerHTML = `<div class="row2">
-      ${recField(it, 'cs_sent', 'Tissue culture &amp; sensitivity', ['Sent','Not sent','Result pending'])}
+      ${recField(it, 'cs_sent', 'Tissue culture &amp; sensitivity', ['Sent','Not sent','Result pending'].concat(poolArm(it) === 'pi' ? [] : ['Result received']))}
       <div class="field"><label>Date of specimen</label>
         <input type="date" data-k="spec_date" value="${r.spec_date || ''}"></div>
     </div>
@@ -10943,13 +11033,13 @@ function renderLabRec(it){
   host.querySelectorAll('[data-k]').forEach(el => {
     const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput';
     el[ev] = () => { const v = el.value; if (v) r[el.dataset.k] = v; else delete r[el.dataset.k];
-                     saveLabels(); recCount(it); };
+                     saveLabels(); cultSpread(it); recCount(it); };
   });
 
   const orgHost = host.querySelector('[data-role="labOrgs"]');
   if (orgHost) orgPicker(orgHost, r.organisms || [], list => {
     if (list.length) r.organisms = list; else delete r.organisms;
-    saveLabels(); recCount(it);
+    saveLabels(); cultSpread(it); recCount(it);
   });
 
   /* Sensitive and resistant are two lists, not one note. A regimen is chosen by what an organism
@@ -10960,7 +11050,7 @@ function renderLabRec(it){
     if (!h) return;
     tagPicker(h, ABX_PANEL, r[key] || [], list => {
       if (list.length) r[key] = list; else delete r[key];
-      saveLabels(); recCount(it);
+      saveLabels(); cultSpread(it); recCount(it);
     }, 'Add an antibiotic\u2026');
   });
 
@@ -11191,7 +11281,7 @@ $('labRemove') && ($('labRemove').onclick = () => {
   const it = pool[cur]; if (!it) return;
   if (!confirm(`Remove ${it.name} from this session, and delete any ticks stored for it?\n\nThe file itself is not touched — only this app's record of it.`)) return;
   try { const m = loadLabels(); delete m[labKey(it)]; localStorage.setItem(LABELS_KEY, JSON.stringify(m));
-        const sn = loadSeen(); delete sn[labKey(it)]; localStorage.setItem(SEEN_KEY, JSON.stringify(sn)); } catch(e){}     // or it would wait for a grade for ever
+        const sn = loadSeen(); delete sn[labKey(it)]; localStorage.setItem(SEEN_KEY, JSON.stringify(sn)); mrnPut([labKey(it)], ''); } catch(e){}     // or it would wait for a grade for ever
   if (it.url) URL.revokeObjectURL(it.url);
   pool.splice(cur, 1);
   if (cur >= pool.length) cur = Math.max(0, pool.length - 1);
@@ -12075,10 +12165,11 @@ function fairCsv(){
    While two graders are still working apart nothing here gives a grade away: an image in that round says
    who has read it and no more, and one they differ on stays hidden until the third person has settled it. */
 const MST = [['ready', 'Ground truth ready'], ['one', 'Second grader needed'], ['wait', 'Both graded, not compared yet'], ['settle', 'Graders differ'], ['none', 'Not graded'], ['cant', 'Cannot be graded']];
-const MST_COLS = ['No.', 'Image', 'Status', 'Wagner', 'Graded by', 'How', 'Patient code', 'Added', 'Tissue findings', 'Tissue painted', 'Culture', 'Skin type'];
-let mstPick = '', mstShow = 100, mstPainted = new Set();
+const MST_COLS = ['No.', 'Image', 'Status', 'Wagner', 'Graded by', 'How', 'Patient code', 'Added', 'Tissue findings', 'Tissue painted', 'Organisms', 'Skin type', 'Culture status', 'Specimen date', 'Result date', 'Days waiting', 'Sensitive to', 'Resistant to', 'Specimen ID'];
+const MST_VIEW = () => [0, 1, ...(cuPick ? ['cult', 'mrn', 2] : [2, 'mrn', 'cult']), 3, 4, 5, 6, 7, 13, 14, 10, 16, 17, 8, 9, 11];        // the order on screen; the MRN is never one of MST_COLS, which is what leaves the page
+let mstPick = '', cuPick = '', mstShow = 100, mstPainted = new Set();
 function masterRows(){
-  const L = loadLabels(), seen = loadSeen(), f = fairSum(), o = f.o, me = deviceId(), flab = Object.fromEntries(FEAT_OPTS), logs = {};
+  const L = loadLabels(), seen = loadSeen(), f = fairSum(), o = f.o, me = deviceId(), flab = Object.fromEntries(FEAT_OPTS), logs = {}, M = mrnLoad();
   const busy = Object.keys(o.graders).length > 0 && !f.done;      // someone is still grading apart: no grade is shown for any image
   const fairKeys = new Set(Object.values(o.graders).flatMap(m => Object.keys(m))), final = fairFinal(), none = new Set(f.none || []);
   loadLog().forEach(r => { const id = String(r.id); if (rowArm(r) !== 'pi' && id.startsWith('B|') && id.split('|').length > 3) (logs[id.slice(2, id.lastIndexOf('|'))] = logs[id.slice(2, id.lastIndexOf('|'))] || []).push(r); });
@@ -12089,7 +12180,8 @@ function masterRows(){
     const e = L[k] || {}, lg = logs[k] || [], got = {}; let st, w = '', who = [], how = '';
     Object.entries(graderViews(e)).forEach(([g, v]) => { if (v.w) got[g] = v.w; });
     if (e.w && !Object.values(got).includes(e.w)) got[((e.r || {}).grader || '').trim() || 'No name recorded'] = e.w;
-    lg.forEach(r => { if (r.device && r.device !== me && r.gt_wagner) got[r.grader || 'No name recorded'] = String(r.gt_wagner);
+    lg.forEach(r => { const fx = (r.fixed || {}).gt_wagner; if (fx && got[r.grader] === fx.base && fx.now) got[r.grader] = fx.now;       // corrected in the case log
+      if (r.device && r.device !== me && r.gt_wagner) got[r.grader || 'No name recorded'] = String(r.gt_wagner);
       if (r.gt_wagner && r.rater2_wagner) got[r.rater2 || 'Second grader'] = String(r.rater2_wagner); });
     const done = Object.keys(got).find(g => /^(Agreed|Settled): /.test(g));
     if (final[k] || done){ [w, how] = final[k] || [got[done], done]; st = 'ready'; who = [how.replace(/^(Agreed|Settled): /, '')]; how = /^Agreed/.test(how) ? 'Two graders, each on their own' : 'Settled by a third person'; }
@@ -12102,19 +12194,21 @@ function masterRows(){
       st = !who.length ? 'none' : who.length < 2 ? 'one' : g.length > 1 ? 'settle' : 'ready';
       how = !who.length ? '' : who.length < 2 ? 'One grader' : 'Two graders, not hidden from each other';
     }
-    const cult = [...new Set([].concat((e.r || {}).organisms || [], ...lg.map(r => r.organisms || [])).filter(Boolean))].join(', ');
+    const c = cultOf(e, lg), cst = cultSt(c), list = l => (l || []).map(x => ABX_LABEL[x] || x).join(', ');
     return { k, name: k.split('|')[0], st, w, who: who.join(' + '), how, code: ((e.r || {}).case_id || '').trim().toUpperCase() || caseIdOf(k.split('|')[0]), at: (seen[k] || {}).first || (lg[0] || {}).when || '',
-      feats: (e.f || []).map(x => flab[x] || x).join(', '), paint: mstPainted.has(k), cult, skin: e.s || '' };
+      feats: (e.f || []).map(x => flab[x] || x).join(', '), paint: mstPainted.has(k), cult: (c.organisms || []).filter(x => x !== NOT_SENT).join(', '), skin: e.s || '',
+      c, cst, spec: c.spec_date || '', res: c.res_date || '', days: cultDays(cst, c.spec_date || ''), sens: list(c.sens_to), rest: list(c.res_to), mrn: M[k] || '' };
   }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 const mstName = st => MST.find(x => x[0] === st)[1], mstDate = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-const mstLine = (r, i) => [i + 1, r.name, mstName(r.st), r.w, r.who, r.how, r.code, mstDate(r.at), r.feats, r.paint ? 'Yes' : 'No', r.cult, r.skin];
+const mstLine = (r, i) => [i + 1, r.name, mstName(r.st), r.w, r.who, r.how, r.code, mstDate(r.at), r.feats, r.paint ? 'Yes' : 'No', r.cult, r.skin, r.cst, mstDate(r.spec), mstDate(r.res), r.days, r.sens, r.rest, r.c.spec_id || ''];
 function mstSum(R){ const n = Object.fromEntries(MST.map(([s]) => [s, R.filter(r => r.st === s).length])), can = R.length - n.cant;
-  return { n, can, left: can - n.ready, also: [['tissue findings', R.filter(r => r.feats).length], ['tissue painted', R.filter(r => r.paint).length], ['culture result', R.filter(r => r.cult).length], ['skin type', R.filter(r => r.skin).length]] }; }
+  return { n, can, left: can - n.ready, also: [['tissue findings', R.filter(r => r.feats).length], ['tissue painted', R.filter(r => r.paint).length], ['skin type', R.filter(r => r.skin).length]] }; }
+const CU = [['wait', 'Awaited', r => cultIsWait(r.cst)], ['got', 'Received', r => r.cst === 'Result received'], ['no', 'Not sent', r => r.cst === 'Not sent'], ['', 'Not recorded', r => !r.cst]].map(([k, t, f]) => [k || 'blank', t, f]);
 function renderMaster(again){
   if (!$('masterCard') || DISEASE === 'pi') return;
   if (!again) maskKeys().then(l => { if (l.length !== mstPainted.size || l.some(k => !mstPainted.has(k))){ mstPainted = new Set(l); renderMaster(true); } }).catch(() => {});
-  const R = masterRows(), s = mstSum(R), esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const R = masterRows(), s = mstSum(R), esc = mstEsc;
   $('mstBody').classList.toggle('hidden', !R.length);
   $('mstSay').innerHTML = !R.length ? 'No images yet. Add them in <b style="font-size:inherit">Study team, step A</b>. Each one appears here at once, graded or not.'
     : s.left ? `<b>${s.left} of ${s.can}</b> ${s.can === 1 ? 'image' : 'images'} still ${s.left === 1 ? 'needs' : 'need'} a ground truth` : `<b>All ${s.can}</b> have a ground truth`;
@@ -12123,14 +12217,93 @@ function renderMaster(again){
   if (mstPick && !s.n[mstPick]) mstPick = '';
   $('mstTiles').innerHTML = [['', 'All images', R.length], ...MST.map(([k, t]) => [k, t, s.n[k]])].filter(([k, , n]) => n || !['wait', 'settle', 'cant'].includes(k))
     .map(([k, t, n]) => `<button data-st="${k}" aria-pressed="${k === mstPick}"><b>${n}</b>${t}</button>`).join('');
+  const cu = Object.fromEntries(CU.map(([k, , f]) => [k, R.filter(f)])), far = cu.wait.slice().sort(cultSort)[0];
+  if (cuPick && !cu[cuPick].length) cuPick = '';
+  $('mstCult').innerHTML = CU.filter(([k]) => k !== 'no' || cu.no.length).map(([k, t]) => `<button data-cu="${k}" aria-pressed="${k === cuPick}"><b>${cu[k].length}</b>${t}${k === 'wait' && far && far.days !== '' ? `<small>longest ${count(far.days, 'day')}</small>` : ''}</button>`).join('');
   $('mstAlso').textContent = `Also recorded, of ${count(R.length, 'image')}: ` + s.also.map(([t, n]) => `${t} ${n}`).join(', ') + '.';
-  const q = $('mstFind').value.trim().toLowerCase(), F = R.map((r, i) => [r, i]).filter(([r]) => (!mstPick || r.st === mstPick) && (!q || (r.name + ' ' + r.code).toLowerCase().includes(q)));
-  $('mstCount').textContent = `${mstPick ? mstName(mstPick) : 'All images'}: ${F.length > mstShow ? `first ${mstShow} of ${F.length}` : F.length}`;
-  const T = $('mstBox').querySelector('table'); T.tHead.innerHTML = '<tr>' + MST_COLS.map(c => `<th scope="col">${c}</th>`).join('') + '</tr>';
-  T.tBodies[0].innerHTML = F.slice(0, mstShow).map(([r, i]) => '<tr>' + mstLine(r, i).map((v, j) => j === 2 ? `<td class="st ${r.st}">${v}</td>` : `<td${j === 1 ? ` title="${esc(v)}"` : ''}>${esc(v) || '\u2014'}</td>`).join('') + '</tr>').join('');
+  const q = $('mstFind').value.trim().toLowerCase(), cf = (CU.find(x => x[0] === cuPick) || [])[2], F = R.map((r, i) => [r, i]).filter(([r]) => (!mstPick || r.st === mstPick) && (!cf || cf(r)) && (!q || (r.name + ' ' + r.code).toLowerCase().includes(q) || (r.mrn && r.mrn.includes(mrnTidy(q)))));
+  if (cuPick === 'wait') F.sort((a, b) => cultSort(a[0], b[0]));
+  $('mstCount').textContent = `${cf ? 'Culture: ' + CU.find(x => x[0] === cuPick)[1].toLowerCase() + (cuPick === 'wait' ? ', longest wait first' : '') : mstPick ? mstName(mstPick) : 'All images'}: ${F.length > mstShow ? `first ${mstShow} of ${F.length}` : F.length}`;
+  const T = $('mstBox').querySelector('table'); T.tHead.innerHTML = '<tr>' + MST_VIEW().map(c => `<th scope="col">${c === 'mrn' ? 'MRN' : c === 'cult' ? 'Culture' : MST_COLS[c]}</th>`).join('') + '</tr>';
+  const ed = (r, what, t, w) => `<td class="ed"><button type="button" data-ed="${what}" data-k="${esc(r.k)}"${w ? ' class="w"' : ''} aria-label="${what === 'mrn' ? 'MRN' : 'Culture'} for ${esc(r.name)}: ${esc(t)}">${esc(t)}</button></td>`;
+  T.tBodies[0].innerHTML = F.slice(0, mstShow).map(([r, i]) => { const l = mstLine(r, i); return '<tr>' + MST_VIEW().map(j => j === 'mrn' ? ed(r, 'mrn', !r.mrn ? 'Add' : mrnOn ? r.mrn : '\u2022\u2022\u2022\u2022\u2022\u2022') : j === 'cult' ? ed(r, 'cult', !r.cst ? 'Add' : r.cst.replace('Result ', '').replace(/^./, c => c.toUpperCase()) + (cultIsWait(r.cst) ? ', ' + (r.days === '' ? 'no date' : count(r.days, 'day')) : ''), cultIsWait(r.cst))
+    : j === 2 ? `<td class="st ${r.st}">${l[j]}</td>` : `<td${j === 1 ? ` title="${esc(l[j])}"` : ''}>${esc(l[j]) || '\u2014'}</td>`).join('') + '</tr>'; }).join('');
   $('mstMore').classList.toggle('hidden', F.length <= mstShow);
 }
-$('mstTiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; mstPick = b.dataset.st; mstShow = 100; $('mstBox').open = true; renderMaster(true); const on = $('mstTiles').querySelector(`[data-st="${mstPick}"]`); if (on) on.focus(); };
+$('mstTiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; mstPick = b.dataset.st; cuPick = ''; mstShow = 100; $('mstBox').open = true; renderMaster(true); const on = $('mstTiles').querySelector(`[data-st="${mstPick}"]`); if (on) on.focus(); };
+$('mstCult').onclick = e => { const b = e.target.closest('button'); if (!b) return; cuPick = cuPick === b.dataset.cu ? '' : b.dataset.cu; const k = b.dataset.cu; mstPick = ''; mstShow = 100; $('mstBox').open = true; renderMaster(true); const on = $('mstCult').querySelector(`[data-cu="${k}"]`); if (on) on.focus(); };
+$('mstBox').querySelector('tbody').onclick = e => { const b = e.target.closest('[data-ed]'); if (b) cultOpen(b.dataset.k, b.dataset.ed); };
+$('mrnShow').onclick = () => mrnSee(!mrnOn);
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => mrnSee(false)));       // seen only while it is being looked at
+document.addEventListener('visibilitychange', () => { if (document.hidden) mrnSee(false); });
+
+mstReady = true; renderPending();
+
+/* One image's MRN and culture. Nothing is kept until Save. */
+function cultOpen(k, at){
+  const R = masterRows(), r = R.find(x => x.k === k); if (!r) return;
+  const D = $('cultDlg'), E = mstEsc, today = dayISO(), mine = R.filter(x => x.k !== k && x.code === r.code), tie = r.c.spec_id ? R.filter(x => x.k !== k && x.c.spec_id === r.c.spec_id).map(x => x.k) : [];
+  const v = { st: r.cst, org: (r.c.organisms || []).filter(x => x !== NOT_SENT), S: (r.c.sens_to || []).slice(), R: (r.c.res_to || []).slice() };
+  D.innerHTML = `<form method="dialog" novalidate><h3 id="cultTitle">${E(r.name)}</h3><p class="small" style="margin:2px 0 0">Patient code ${E(r.code)}</p>
+    <div class="field"><label for="cuMrn">MRN</label><input id="cuMrn" value="${E(r.mrn)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"><p class="small" style="margin:4px 0 0">Stays in this browser. Never in an export, except your MRN list.</p></div>
+    ${mine.length ? `<label class="tickrow"><input type="checkbox" id="cuAll" checked> Same MRN for the ${count(mine.length, 'other photo')} with code ${E(r.code)}</label>` : ''}
+    <div class="field"><label for="cuSt">Tissue culture</label><select id="cuSt"><option value="">Not recorded</option>${CULT_ST.map(o => `<option${o === v.st ? ' selected' : ''}>${o}</option>`).join('')}</select></div>
+    <div class="row2" id="cuDates"><div class="field"><label for="cuSpec">Date specimen taken</label><input type="date" id="cuSpec" max="${today}" value="${r.spec}"></div><div class="field" id="cuResBox"><label for="cuRes">Date result received</label><input type="date" id="cuRes" max="${today}" value="${r.res}"></div></div>
+    <div id="cuGot"><span class="lab">What grew</span><div id="cuOrg"></div><span class="lab">Sensitive to</span><div id="cuS"></div><span class="lab">Resistant to</span><div id="cuR"></div></div>
+    <fieldset id="cuSame" style="border:0;padding:0;margin:12px 0 0;min-width:0"><legend class="lab" style="margin:0 0 2px;padding:0">Which other photos are from this same specimen?</legend><div id="cuPics"></div></fieldset>
+    <p class="err" id="cuErr" role="alert"></p>
+    <div class="acts"><button type="button" class="btn btn-ghost" id="cuNo">Cancel</button><button type="submit" class="btn btn-teal" id="cuYes">Save</button></div></form>`;
+  const pics = () => { const m = mrnTidy($('cuMrn').value), on = new Set([...D.querySelectorAll('#cuPics input:checked')].map(x => x.value).concat(D.querySelector('#cuPics input') ? [] : tie));
+    const l = R.filter(x => x.k !== k && (x.code === r.code || tie.includes(x.k) || (m && x.mrn === m)));
+    $('cuPics').innerHTML = l.map(x => { const own = x.cst && !tie.includes(x.k); return `<label class="tickrow"><input type="checkbox" value="${E(x.k)}"${on.has(x.k) ? ' checked' : ''}${own ? ' disabled' : ''}> ${E(x.name)}${own ? ` <span class="small">has its own culture${x.spec ? ', ' + mstDate(x.spec) : ''}</span>` : ''}</label>`; }).join(''); return l.length; };
+  const draw = () => { const st = v.st, sent = st && st !== 'Not sent', got = st === 'Result received' || v.org.length; $('cuDates').classList.toggle('hidden', !sent); $('cuResBox').classList.toggle('hidden', st !== 'Result received'); $('cuGot').classList.toggle('hidden', !got); $('cuSame').classList.toggle('hidden', !sent || !pics()); };
+  orgPicker('cuOrg', v.org, l => { if (l.includes(NOT_SENT)){ v.org = []; v.st = $('cuSt').value = 'Not sent'; } else { v.org = l; if (l.length) v.st = $('cuSt').value = 'Result received'; } draw(); });
+  tagPicker('cuS', ABX_PANEL, v.S, l => { v.S = l; }, 'Add an antibiotic\u2026'); tagPicker('cuR', ABX_PANEL, v.R, l => { v.R = l; }, 'Add an antibiotic\u2026');
+  $('cuOrg').querySelector('select').setAttribute('aria-label', 'What grew'); $('cuS').querySelector('select').setAttribute('aria-label', 'Sensitive to'); $('cuR').querySelector('select').setAttribute('aria-label', 'Resistant to');
+  $('cuSt').onchange = e => { v.st = e.target.value; draw(); }; $('cuMrn').oninput = draw; $('cuNo').onclick = () => D.close();
+  D.querySelector('form').oninput = () => { $('cuErr').textContent = ''; };
+  const bad = (t, id) => { $('cuErr').textContent = t; $(id).focus(); $('cuErr').scrollIntoView({ block: 'nearest' }); };
+  D.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const m = mrnTidy($('cuMrn').value), spec = $('cuSpec').value, res = $('cuRes').value, st = v.st, sent = st && st !== 'Not sent', got = st === 'Result received';
+    if (mrnBad(m)) return bad(mrnBad(m), 'cuMrn');
+    if (v.org.length && !got) return bad('A result is entered. Choose "Result received", or remove the result first.', 'cuSt');
+    if (got && !v.org.length) return bad('Choose what grew, or "No growth". If you do not have it yet, choose "Result pending".', 'cuSt');
+    if (sent && ($('cuSpec').validity.badInput || spec > today || (spec && spec < '2000-01-01'))) return bad('Check the specimen date. It cannot be in the future.', 'cuSpec');
+    if (got && ($('cuRes').validity.badInput || res > today || (res && spec && res < spec))) return bad('Check the result date. It cannot be before the specimen or in the future.', 'cuRes');
+    const twice = v.S.find(x => v.R.includes(x)); if (got && twice) return bad(`${ABX_LABEL[twice] || twice} is in both lists. Keep one.`, 'cuSt');
+    const sib = $('cuAll') && $('cuAll').checked ? mine : [], other = sib.filter(x => x.mrn && x.mrn !== r.mrn && x.mrn !== m);
+    if (m !== r.mrn && other.length && !confirm(`${count(other.length, 'other photo')} with code ${r.code} ${other.length === 1 ? 'has' : 'have'} a different MRN. Replace ${other.length === 1 ? 'it' : 'them'}?`)) return;
+    const far = m && R.find(x => x.mrn === m && x.code !== r.code && x.k !== k);
+    if (m !== r.mrn && far && !confirm(`This MRN is already on patient code ${far.code} (${far.name}). One patient under two codes can end up in both training and testing. Save it here as well?`)) return;
+    const pick = sent ? [...D.querySelectorAll('#cuPics input:checked')].map(x => x.value) : [], drop = tie.filter(x => !pick.includes(x));
+    const c = !st ? {} : st === 'Not sent' ? { cs_sent: st, organisms: [NOT_SENT] } : { cs_sent: st, spec_date: spec, spec_id: r.c.spec_id || 'S-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''), ...(got ? { res_date: res, organisms: v.org, sens_to: v.S, res_to: v.R } : {}) };
+    if (m !== r.mrn && !mrnPut([k, ...sib.map(x => x.k)], m)) return;
+    if ((drop.length && !cultPut(drop, {})) || ((JSON.stringify(cultOwn(c)) !== JSON.stringify(r.c) || pick.length) && !cultPut([k, ...pick], c))) return;
+    D.close(); renderLog(); renderDashboard(); if (pool[cur] && typeof renderLabRec === 'function') try { renderLabRec(pool[cur]); } catch(x){}
+    toast('Saved' + (pick.length ? ` for ${count(pick.length + 1, 'photo')}` : ''));
+  };
+  D.onclose = () => { D.innerHTML = ''; const b = [...document.querySelectorAll('#mstBox [data-ed]')].find(x => x.dataset.k === k && x.dataset.ed === (at || 'cult')); if (b) b.focus({ preventScroll: true }); };
+  draw(); D.showModal(); D.scrollTop = 0; $(at === 'mrn' ? 'cuMrn' : 'cuSt').focus({ preventScroll: true });
+}
+
+/* The tracing list: the only file that holds an MRN. The ="…" keeps leading zeros when Excel opens it. */
+$('mrnSave').onclick = () => {
+  const R = masterRows().filter(r => r.mrn); if (!R.length) return toast('No MRN has been entered yet');
+  if (!confirm('This file holds patients\u2019 MRNs. Keep it on a hospital computer. Do not e-mail it or put it in Google Drive. Download it?')) return;
+  const q = v => `"${String(v).replace(/^(?=[=+\-@])/, "'").replace(/"/g, '""')}"`;
+  const T = [['MRN', 'Image', 'Patient code', 'Culture status', 'Specimen date', 'Days waiting', 'Result date', 'Organisms', 'Specimen ID', 'Image key'].map(q), ...R.sort(cultSort).map(r => ['"=""' + r.mrn + '""' + '"', ...[r.name, r.code, r.cst, r.spec, r.days, r.res, r.cult, r.c.spec_id || '', r.k].map(q)])];
+  fairDown(`CONFIDENTIAL-MRN-list-${dayISO()}.csv`, 'text/csv', '\ufeff' + T.map(l => l.join(',')).join('\r\n'));
+};
+$('mrnLoad').onchange = async () => {
+  const f = $('mrnLoad').files[0]; $('mrnLoad').value = ''; if (!f) return;
+  try {
+    const T = parseCsv((await f.text()).replace(/^\ufeff/, '')), h = T[0] || [], a = h.indexOf('MRN'), b = h.indexOf('Image key'); if (a < 0 || b < 0) return toast('That is not an MRN list from this app. Nothing was changed');
+    const M = mrnLoad(); let n = 0, clash = 0, bad = 0;
+    T.slice(1).forEach(l => { const v = mrnTidy(String(l[a] || '').replace(/^="(.*)"$/, '$1')), k = String(l[b] || '').replace(/^'(?=[=+\-@])/, ''); if (!v || mrnBad(v) || !/\|\d+$/.test(k)) bad++; else if (!M[k]){ M[k] = v; n++; } else if (M[k] !== v) clash++; });
+    localStorage.setItem(MRN_KEY, JSON.stringify(M)); renderMaster(true);
+    toast(`${count(n, 'MRN')} brought back` + (clash ? `. ${clash} here already with a different MRN, left alone` : '') + (bad ? `. ${count(bad, 'row')} could not be read` : ''));
+  } catch(e){ toast('That file could not be read. Nothing was changed'); }
+};
 $('mstFind').oninput = () => { mstShow = 100; renderMaster(true); };
 $('mstMore').onclick = () => { mstShow += 100; renderMaster(true); };
 $('mstCopy').onclick = async () => {
@@ -12143,10 +12316,10 @@ $('mstXlsx').onclick = async () => {
     if (!window.xlsxBook) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'xlsx.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
     const R = masterRows(), s = mstSum(R), h = t => ({ h: t }), pc = (a, b) => b ? { p: a / b } : '', day = new Date().toISOString().slice(0, 10);
     const b = xlsxBook([['Summary', [[h('Wound Vision: image master list, diabetic foot')], ['Made on', { d: day }], ['Device', deviceId()], [], [h('Still need a ground truth'), h('Images'), h('Share')], ['Pending', s.left, pc(s.left, s.can)], ['Ready', s.n.ready, pc(s.n.ready, s.can)], ['Images that can be graded', s.can], [],
-        [h('Status'), h('Images')], ...MST.map(([k, t]) => [t, s.n[k]]), ['All images', R.length], [], [h('Also recorded'), h('Images')], ...s.also.map(([t, n]) => [t[0].toUpperCase() + t.slice(1), n]), [],
+        [h('Status'), h('Images')], ...MST.map(([k, t]) => [t, s.n[k]]), ['All images', R.length], [], [h('Also recorded'), h('Images')], ...s.also.map(([t, n]) => [t[0].toUpperCase() + t.slice(1), n]), [], [h('Tissue culture'), h('Images')], ...CU.map(([, t, g]) => [t, R.filter(g).length]), ['Specimens (one can belong to several photos)', new Set(R.map(r => r.c.spec_id).filter(Boolean)).size], [],
         ['Ground truth: two graders chose the same Wagner grade, or a third person settled it.'], ['"Hidden": blind grading is not finished, or a third person has not settled it yet.'], ['"Not hidden from each other": the second grader could see the first grade. Do not use these to work out agreement.'],
         ['The list holds the images added on this device only.'], ['The Wagner grade here is read from a photo. It does not confirm depth, bone involvement or infection.']]],
-      ['Images', [MST_COLS.map(h), ...R.map((r, i) => { const l = mstLine(r, i); if (r.at) l[7] = { d: r.at.slice(0, 10) }; return l; })], { table: true, w: [6, 38, 30, 10, 30, 36, 16, 14, 40, 14, 24, 10] }]]);
+      ['Images', [MST_COLS.map(h), ...R.map((r, i) => { const l = mstLine(r, i); if (r.at) l[7] = { d: r.at.slice(0, 10) }; if (r.spec) l[13] = { d: r.spec }; if (r.res) l[14] = { d: r.res }; return l; })], { table: true, w: [6, 38, 30, 10, 30, 36, 16, 14, 40, 14, 30, 10, 18, 14, 14, 13, 36, 36, 13] }]]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `image-master-list-${day}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   } catch(e){ console.warn('master list', e); toast('The Excel file could not be made. Check the internet connection'); }
 };
@@ -12216,6 +12389,8 @@ async function renderReset(){
   $('resetHave').innerHTML = `In this browser now: ${trainSay(all)}.`;
   $('resetWill').textContent = trainSay(h) + '.';
   $('resetGo').disabled = !resetReady();
+  const mr = Object.keys(mrnLoad()).length; $('resetMrn').classList.toggle('hidden', !mr);
+  $('resetMrn').innerHTML = `<b>${count(mr, 'photo')} ${mr === 1 ? 'has' : 'have'} an MRN. A reset deletes ${mr === 1 ? 'it' : 'them'}, and the backup does not hold ${mr === 1 ? 'it' : 'them'}.</b> First use <b>Download MRN list</b>, on the Dashboard under Image master list, Show the list.`;
   let m = null; try { m = JSON.parse(localStorage.getItem(RESET_KEY) || 'null'); } catch(e){}
   $('resetSince').classList.toggle('hidden', !m);
   if (m) $('resetSince').innerHTML = `<b>Started again on ${new Date(m.when).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}.</b>`
@@ -12244,7 +12419,7 @@ async function trainClear(arm){
   const put = (k, v, n) => n ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k);
   put(LABELS_KEY, pick(h.L, h.labels.stay), h.labels.stay.length); put(LOG_KEY, h.log.stay, h.log.stay.length);
   put(SEEN_KEY, pick(seen, h.seen.stay), h.seen.stay.length); put(RUNS_KEY, h.runs.stay, h.runs.stay.length); put(HEADS_KEY, h.heads.stay, h.heads.stay.length);
-  localStorage.removeItem(FAIR_KEY);
+  localStorage.removeItem(FAIR_KEY); localStorage.removeItem(MRN_KEY);
   if (!h.log.stay.length) [LOG_KEY + '_exported', LOG_KEY + '_sheettrack'].forEach(k => localStorage.removeItem(k));
   localStorage.setItem(SHEET_AUTO, '0');                // old and new grades of one image share a row id in the Sheet
   localStorage.setItem(RESET_KEY, JSON.stringify({ when: new Date().toISOString(), arm }));

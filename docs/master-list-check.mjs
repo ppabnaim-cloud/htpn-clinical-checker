@@ -68,13 +68,13 @@ try {
   /* Other labels, and what comes from elsewhere. */
   await p.evaluate(`(async () => { await maskPut('${K['P001_a.jpg']}', new Uint8Array(MASKN * MASKN)); const l = loadLog(); l.find(r => r.image === 'P001_a.jpg').organisms = ['Proteus']
     l.push({ id: 'B|P020_a.jpg|999|Grader B', image: 'P020_a.jpg', device: 'DOTHER', disease: 'diabetic foot ulcer', gt_wagner: '1', grader: 'Grader B', when: '2026-12-30T01:00:00Z' }, { id: 'B|S1_a.jpg|5|Grader B', image: 'S1_a.jpg', device: 'DOTHER', disease: 'pressure injury', npiap_stage: '2', grader: 'Grader B' }); saveLog(l) })()`); await dash(p); await p.waitForTimeout(200)
-  ck('tissue, painting and culture are counted', /tissue findings 1, tissue painted 1, culture result 1/.test(await p.innerText('#mstAlso')), await p.innerText('#mstAlso'))
+  ck('tissue, painting and culture are counted', /tissue findings 1, tissue painted 1/.test(await p.innerText('#mstAlso')) && await p.innerText('#mstCult [data-cu="got"] b') === '1', await p.innerText('#mstAlso'))
   ck('a case log brought in from another device adds its images, foot only', await row(p, 'P020_a.jpg') === 'Second grader needed|1|Grader B|One grader' && await row(p, 'S1_a.jpg') === 'no row')
 
   /* Filter, find, and the two ways out. */
   await p.click('#mstTiles [data-st="settle"]'); ck('a tile filters the list', (await names()).join() === 'P001_b.jpg' && await p.getAttribute('#mstTiles [data-st="settle"]', 'aria-pressed') === 'true', await names())
   await p.click('#mstTiles [data-st=""]'); await p.fill('#mstFind', 'p001'); ck('finding by patient code', (await names()).length === 2); await p.fill('#mstFind', '')
-  await p.click('#mstCopy'); const t = (await p.evaluate('navigator.clipboard.readText()')).split('\n').map(l => l.split('\t')); ck('the copy has one line an image and the same columns', t.length === 7 && t.every(l => l.length === 12) && t[0][2] === 'Status', t)
+  await p.click('#mstCopy'); const t = (await p.evaluate('navigator.clipboard.readText()')).split('\n').map(l => l.split('\t')); ck('the copy has one line an image and the same columns', t.length === 7 && t.every(l => l.length === 19) && t[0][2] === 'Status', t)
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#mstXlsx')]), f = await d.path()
   const x = JSON.parse(execFileSync('python3', ['-I', '-c', `
 import zipfile,re,json,sys
@@ -83,7 +83,7 @@ import xml.dom.minidom as m
 for n in z.namelist(): m.parseString(z.read(n))
 s=z.read('xl/worksheets/sheet2.xml').decode(); a=z.read('xl/worksheets/sheet1.xml').decode()
 print(json.dumps({'rows':s.count('<row>'),'filter':re.findall(r'autoFilter ref="([^"]+)',s),'pane':'state="frozen"' in s,'sum':re.findall(r'<t>([^<]*)</t></is></c><c><v>(\\d+)</v>',a)}))`, f]).toString())
-  ck('the Excel file is sound, with a summary and filters', /^image-master-list-.*\.xlsx$/.test(d.suggestedFilename()) && x.rows === 7 && x.filter[0] === 'A1:L7' && x.pane, x)
+  ck('the Excel file is sound, with a summary and filters', /^image-master-list-.*\.xlsx$/.test(d.suggestedFilename()) && x.rows === 7 && x.filter[0] === 'A1:S7' && x.pane, x)
   const left = (await say(p)).match(/^(\d+) of (\d+)/); ck('and its summary says what the page says', x.sum.some(r => r[0] === 'Pending' && r[1] === left[1]) && x.sum.some(r => r[0] === 'Images that can be graded' && r[1] === left[2]), [x.sum, left])
 
   /* Kept over a reload, removed when removed, cleared by a reset. */

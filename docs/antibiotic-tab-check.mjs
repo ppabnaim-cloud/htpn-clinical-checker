@@ -40,7 +40,7 @@ ck('and still no antibiotic is offered from a photograph', await noResult(), awa
 
 /* Wagner answered under Grading. */
 await gOpen(); await show(p); ck('Grading has Wagner and Texas only', /^Wagner.*University of Texas/.test(await out()) && !(await p.evaluate(`!!document.querySelector('#gradeBody #abxBox')`)))
-ck('with the antibiotic waiting there in one line', /8 answers still needed/.test(await txt('#abxGoSay')), await txt('#abxGoSay'))
+ck('with the antibiotic waiting there in one line, and the abscess from Findings not asked twice', /7 answers still needed/.test(await txt('#abxGoSay')) && !/abscess/i.test(await txt('#abxGoSay')), await txt('#abxGoSay'))
 for (const [k, v] of [['depth', 'superficial'], ['ptb', 'neg'], ['abscess', 'no'], ['gangrene', 'none']]) await g(k, v)
 ck('the Wagner grade is given', /Wagner 1/.test(await out())); ck('the line names what is left', /4 answers still needed Clinical infection, perfusion, extent of erythema, systemic signs\./.test(await txt('#abxGoSay')), await txt('#abxGoSay'))
 await p.locator('#abxGo').scrollIntoViewIfNeeded(); await shot('2-grading'); await p.click('#goAbx'); ck('its button opens the tab', await vis('#abxCard'))

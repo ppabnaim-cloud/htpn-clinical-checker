@@ -8,67 +8,10 @@
  * arrays, and drives doPost the way the app does. It tests the script's arithmetic, not
  * Google: authorisation, deployment and quota are still only provable against the real thing.
  */
-import { readFileSync } from 'fs'
+import { harness, post } from './sheet-fake.mjs'
 
 let pass = 0, fail = 0
 const ck = (n, ok, d) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + d : ''}`) }
-
-function makeSheet(name){
-  const g = []                                    // g[r][c], 0-based
-  return {
-    name,
-    getLastColumn: () => g.reduce((m, r) => Math.max(m, r.length), 0),
-    getLastRow: () => g.length,
-    setFrozenRows(){}, 
-    getRange(r, c, nr, nc){
-      return {
-        getValues(){
-          const out = []
-          for (let i = 0; i < nr; i++){
-            const row = []
-            for (let j = 0; j < nc; j++) row.push((g[r - 1 + i] || [])[c - 1 + j] ?? '')
-            out.push(row)
-          }
-          return out
-        },
-        setValues(v){
-          v.forEach((row, i) => {
-            const ri = r - 1 + i
-            g[ri] = g[ri] || []
-            row.forEach((val, j) => { g[ri][c - 1 + j] = val })
-          })
-        },
-        setFontWeight(){ return this }
-      }
-    },
-    grid: g
-  }
-}
-
-function harness(){
-  const sheets = { __case: makeSheet('cases') }
-  const ss = {
-    getSheets: () => [sheets.__case],
-    getSheetByName: n => sheets[n] || null,
-    insertSheet: n => (sheets[n] = makeSheet(n))
-  }
-  const out = {}
-  const sandbox = {
-    SpreadsheetApp: { openById: () => ss },
-    LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
-    ContentService: {
-      MimeType: { JSON: 'json' },
-      createTextOutput: t => ({ setMimeType: () => ({ body: t }) })
-    },
-    sheets, out
-  }
-  const src = readFileSync(new URL('./sheet-sync.gs', import.meta.url), 'utf8')
-  const fn = new Function('SpreadsheetApp', 'LockService', 'ContentService',
-                          src + '\nreturn { doPost: doPost, doGet: doGet };')
-  return { api: fn(sandbox.SpreadsheetApp, sandbox.LockService, sandbox.ContentService), sheets }
-}
-
-const post = (api, body) => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(body) } }).body)
 
 const COLS = ['device', 'arm', 'sittings', 'tab.findings']
 const line = (device, sittings, findings, arm) =>
@@ -133,6 +76,33 @@ const line = (device, sittings, findings, arm) =>
   ck('a case is still written to the first sheet', r1.added === 1 && sheets.__case.grid.length === 2, JSON.stringify(r1))
   ck('the same case is not written twice', r2.added === 0, JSON.stringify(r2))
   ck('a case push creates no usage tab', !sheets.usage, Object.keys(sheets).join(','))
+}
+
+// ── a culture that arrives later ────────────────────────────────────────────
+{
+  const { api, sheets } = harness({ like: true }), g = sheets.__case.grid
+  const cols = ['id', 'image', 'gt_wagner', 'specimen_date', 'organisms', 'culture_positive', 'grader', 'culture_status', 'culture_at']
+  const row = (id, o, at, x) => ({ id, image: 'a.jpg', gt_wagner: '2', specimen_date: '2026-12-20', organisms: o, culture_positive: o ? 'true' : '', grader: 'Grader A', culture_status: o ? 'Result received' : 'Sent', culture_at: at, ...x })
+  post(api, { columns: cols, rows: [row('B|a|A', '', 20261220010101), row('B|b|A', '', '')] })
+  g[0].push('my note'); g[1].push('KEEP'); g[2].push('KEEP 2'); g[1][1] = 'typed by hand'
+  const before = JSON.stringify(g[2]), r = post(api, { columns: cols, rows: [row('B|a|A', 'Proteus', 20270102030405, { gt_wagner: '4', grader: 'Somebody else' })] })
+  ck('a later culture updates the row it belongs to', r.updated === 1 && r.added === 0 && g.length === 3 && g[1][4] === 'Proteus' && g[1][7] === 'Result received' && g[1][5] === true, JSON.stringify([r, g[1]]))
+  ck('and changes no grade, no grader, no hand-typed cell and no added column', g[1][2] === 2 && g[1][6] === 'Grader A' && g[1][1] === 'typed by hand' && g[1][9] === 'KEEP', JSON.stringify(g[1]))
+  ck('the other rows are untouched', JSON.stringify(g[2]) === before)
+  ck('the same again changes nothing', post(api, { columns: cols, rows: [row('B|a|A', 'Proteus', 20270102030405)] }).updated === 0)
+  ck('an older copy from another device cannot undo it', post(api, { columns: cols, rows: [row('B|a|A', '', 20261220010101), row('B|a|A', '', '')] }).updated === 0 && g[1][4] === 'Proteus')
+  ck('a row sent before this was kept can still be updated', post(api, { columns: cols, rows: [row('B|b|A', 'No growth', 1)] }).updated === 1 && g[2][4] === 'No growth')
+  ck('a result taken back is taken back', post(api, { columns: cols, rows: [row('B|a|A', '', 20270103000000)] }).updated === 1 && g[1][4] === '')
+  const m = post(api, { columns: cols, rows: [row('B|b|A', 'Serratia', 20270104000000), row('B|c|A', 'Candida', 20270104000000), row('B|c|A', 'Candida', 20270104000001)] })
+  ck('new and later rows in one sending', m.updated === 1 && m.added === 1 && g.length === 4, JSON.stringify(m))
+  const f = post(api, { columns: cols, rows: [row('B|a|A', '=IMPORTXML("x")', 20270105000000)] }); ck('text that looks like a formula is kept as text', f.updated === 1 && g[1][4] === '=IMPORTXML("x")', JSON.stringify(g[1][4]))
+}
+{
+  const { api, sheets } = harness({ like: true }), g = sheets.__case.grid, old = ['id', 'organisms', 'gt_wagner'], now = old.concat(['culture_status', 'culture_at'])
+  post(api, { columns: old, rows: [{ id: '1', organisms: '', gt_wagner: '3' }] })
+  const r = post(api, { columns: now, rows: [{ id: '1', organisms: 'Proteus', gt_wagner: '1', culture_status: 'Result received', culture_at: 20270102030405 }] })
+  ck('a sheet made before these columns gains them, and the row is updated', r.newColumns.join() === 'culture_status,culture_at' && r.updated === 1 && g[1].join() === '1,Proteus,3,Result received,20270102030405', JSON.stringify(g))
+  ck('an app from before this changes nothing', post(api, { columns: old, rows: [{ id: '1', organisms: '', gt_wagner: '3' }] }).updated === 0 && g[1][1] === 'Proteus')
 }
 
 // ── the reply the app uses to spot an old deployment ────────────────────────

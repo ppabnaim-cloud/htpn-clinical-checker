@@ -27,7 +27,10 @@ is sensitive and resistant to. These are the same fields as step B and the case 
 - "Result received" cannot be saved without a result. "No growth" is a negative result. "Not sent" is not.
 - **One specimen, several photos.** Tick the photos it belongs to. They share a specimen ID. Count specimen IDs, not
   images, when you work out how many cultures were positive.
-- The Google Sheet does not change a row it already has. A culture entered after a row was sent is in the Excel file only.
+- **A late culture updates its row in the Google Sheet**, if the Sheet runs the script of January 2027 or later
+  (`docs/sheet-sync.gs`). Only the culture columns change, and only when the app's copy is newer (`culture_at`). Grades,
+  second grades and outcomes already in the Sheet are not changed. If automatic sending is off, the list says how many rows
+  are behind and offers "Update the Sheet". An image nobody has graded has no row yet.
 
 ## MRN
 

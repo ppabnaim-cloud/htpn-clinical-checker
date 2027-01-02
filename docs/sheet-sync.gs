@@ -21,6 +21,12 @@
  * Re-deploy after changing this file: Deploy > Manage deployments > pencil > New version.
  * Changes are NOT live until you do.
  *
+ * CULTURE RESULTS THAT ARRIVE LATER (January 2027). A row already in the sheet has its culture
+ * columns updated when the app sends a newer culture. Nothing else in that row is changed: not the
+ * grade, not the grader, not a column you added yourself. "Newer" is the app's own stamp,
+ * culture_at, so a second device holding an older copy cannot undo a result. Enter results in
+ * the app, not in these columns: a later change in the app would replace what was typed here.
+ *
  * THIS VERSION ALSO TAKES USAGE LINES, on a separate tab named "usage", one row per device,
  * updated in place. If you want them, the deployment must be updated: an older deployment does
  * not recognise a usage line and would write its column names into the case-log sheet's header
@@ -39,6 +45,14 @@
 
 // The sheet this writes to. Leave as is to use the sheet the script is bound to.
 var SHEET_ID = '1JxWPsLTrpN18zOXgjg5HIFxIP-F2CsJmJKHvLPJrTAc';
+
+/* The only columns an existing row may have changed. Kept here and not taken from the request, so
+   that whoever holds the URL still cannot rewrite a grade. */
+var CULTURE_COLS = ['specimen_date', 'organisms', 'sensitivity_notes', 'culture_positive', 'culture_status',
+                    'result_date', 'sensitive_to', 'resistant_to', 'specimen_id', 'culture_at'];
+
+/* A cell that starts with = or + would be run as a formula. */
+function plain(v) { return v === undefined || v === null ? '' : typeof v === 'string' && /^[=+]/.test(v) ? "'" + v : v; }
 
 function doPost(e) {
   var lock = LockService.getScriptLock();          // two clinicians can save at the same moment
@@ -68,24 +82,47 @@ function doPost(e) {
       lastCol = headers.length;
     }
 
-    // Existing ids, so that sending the same cases twice adds nothing the second time.
+    // Existing ids and where they are, so that sending the same cases twice adds nothing the second time.
     var lastRow = sheet.getLastRow();
     var seen = {};
     if (lastRow > 1) {
-      sheet.getRange(2, 1, lastRow - 1, 1).getValues().forEach(function (r) { seen[String(r[0])] = true; });
+      sheet.getRange(2, 1, lastRow - 1, 1).getValues().forEach(function (r, i) { if (!seen[String(r[0])]) seen[String(r[0])] = i + 2; });
     }
+    var atCol = headers.indexOf('culture_at'), stamps = [];
+    if (atCol >= 0 && lastRow > 1) stamps = sheet.getRange(2, atCol + 1, lastRow - 1, 1).getValues();
+
+    /* The culture columns, as runs of neighbours: two or three writes a row instead of ten. */
+    var runs = [];
+    headers.forEach(function (h, i) {
+      if (CULTURE_COLS.indexOf(h) < 0) return;
+      var last = runs[runs.length - 1];
+      if (last && last[0] + last[1] === i) last[1]++; else runs.push([i, 1]);
+    });
+    var updated = 0;
 
     var out = [];
     rows.forEach(function (r) {
-      if (!r.id || seen[String(r.id)]) return;
+      if (!r.id) return;
+      var at = seen[String(r.id)];
+      if (at === true) return;                     // twice in one sending
+      if (at) {
+        var mine = Number(r.culture_at) || 0, theirs = Number((stamps[at - 2] || [])[0]) || 0;
+        if (atCol < 0 || mine <= theirs) return;
+        runs.forEach(function (g) {
+          sheet.getRange(at, g[0] + 1, 1, g[1]).setValues([headers.slice(g[0], g[0] + g[1]).map(function (h) { return plain(r[h]); })]);
+        });
+        stamps[at - 2] = [mine];
+        updated++;
+        return;
+      }
       seen[String(r.id)] = true;
-      out.push(headers.map(function (h) { return r[h] === undefined ? '' : r[h]; }));
+      out.push(headers.map(function (h) { return plain(r[h]); }));
     });
 
     if (out.length) sheet.getRange(lastRow + 1, 1, out.length, lastCol).setValues(out);
 
     return ContentService
-      .createTextOutput(JSON.stringify({ added: out.length, received: rows.length, newColumns: added }))
+      .createTextOutput(JSON.stringify({ added: out.length, updated: updated, received: rows.length, newColumns: added }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService
@@ -162,7 +199,7 @@ function writeUsage(body) {
 /** Lets you confirm the deployment is alive by opening the URL in a browser. */
 function doGet() {
   return ContentService
-    .createTextOutput(JSON.stringify({ ok: true, usage: true,
+    .createTextOutput(JSON.stringify({ ok: true, usage: true, culture: true,
         note: 'Wound Vision sheet endpoint is live. POST cases as {columns, rows}, or a usage line as {kind:"usage", columns, row}.' }))
     .setMimeType(ContentService.MimeType.JSON);
 }

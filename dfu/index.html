@@ -2397,6 +2397,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
       <div class="msttiles" id="mstCult"></div>
       <p class="small" id="mstAlso" style="margin:9px 0 0"></p>
       <div class="labnav" style="margin-top:10px"><button class="btn btn-teal btn-sm" id="mstXlsx">Download Excel</button><button class="btn btn-ghost btn-sm" id="mstCopy">Copy for Sheets</button></div>
+      <div class="note hidden" id="mstSheet" style="margin-top:10px"></div>
       <details id="mstBox"><summary>Show the list</summary>
         <input type="search" id="mstFind" placeholder="Find an image, patient code or MRN" aria-label="Find an image, patient code or MRN" autocomplete="off">
         <div class="labnav" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="mrnShow" aria-pressed="false">Show MRNs</button></div>
@@ -2633,7 +2634,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
         <button class="btn btn-teal btn-sm" id="sheetPush">Send all cases now</button>
       </div>
       <div class="small" id="sheetStatus" style="margin-top:8px"></div>
-      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail.<span class="only-pi"> If the usage box above is ticked, one more thing leaves: a line of counts for this device — how many times each tab was opened, how many photographs were analysed, how many gradings were recorded — carrying no patient data of any kind. It goes to a separate <b>usage</b> tab and replaces that device's previous line rather than adding to it.</span> Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
+      <div class="note rose" style="margin-top:10px"><b>What leaves the device.</b> The clinical columns only — grades, stage, probe-to-bone, culture, tissue percentages. Never the photograph and never the thumbnail.<span class="only-dfu"> Never the MRN. A culture entered later updates its row in the Sheet.</span><span class="only-pi"> If the usage box above is ticked, one more thing leaves: a line of counts for this device — how many times each tab was opened, how many photographs were analysed, how many gradings were recorded — carrying no patient data of any kind. It goes to a separate <b>usage</b> tab and replaces that device's previous line rather than adding to it.</span> Once a URL is set the tool no longer holds to "nothing leaves this device", so record where that sheet lives and who can open it.</div>
     </details>
   </section>
 
@@ -6323,7 +6324,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v12.4';
+const BUILD = '2027-01-01 \u00b7 v12.5';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
@@ -7875,6 +7876,7 @@ function wireFollowup(li, r){
     }
     const g = k => { const el = box.querySelector(`[data-role="${k}"]`); return el ? el.value : ''; };
     rec.specimen_date = g('date') || rec.specimen_date || '';
+    if (rowArm(rec) !== 'pi' && (rec.sensitivity_notes || '') !== g('notes')) rec.culture_at = cultNow(rec.culture_at);
     rec.sensitivity_notes = g('notes') || '';
     if (rowArm(rec) !== 'pi' && (rec.outcome || '') !== g('outcome')) logFix(rec, 'outcome', rec.outcome || '', g('outcome'));
     rec.outcome = g('outcome') || '';
@@ -7906,7 +7908,8 @@ function wireFollowup(li, r){
     }
     saveLog(log); if (rowArm(rec) !== 'pi') cultFromLog(rec); openCase = null; renderLog();
     toast(changes.length ? `Saved — ${changes.length} grading change${changes.length === 1 ? '' : 's'} recorded` : 'Follow-up saved');
-    if ($('sheetAuto') && $('sheetAuto').checked && sheetUrl()) pushToSheet([rec], 'Auto-sent');
+    if (rowArm(rec) !== 'pi'){ const k = logKey(rec); cultSend(k ? [k, ...cultGroup(((loadLabels()[k] || {}).r || {}).spec_id)] : [], rec.id); }
+    else if ($('sheetAuto') && $('sheetAuto').checked && sheetUrl()) pushToSheet([rec], 'Auto-sent');
   };
 }
 
@@ -9140,21 +9143,37 @@ function sheetUrlProblem(u){
   return null;
 }
 
+const CULT_COLS = ['culture_status', 'result_date', 'sensitive_to', 'resistant_to', 'specimen_id', 'culture_at'];
+const SHEET_OLD = 'The script in your Google Sheet is an older version and cannot update a culture in a row it already has. In the Sheet: Extensions, Apps Script, replace the code with the new sheet-sync.gs, then Deploy, Manage deployments, pencil, New version.';
+/* Foot rows that are in the Sheet with an older culture than this device holds. */
+const cultUnsent = () => loadLog().filter(r => rowArm(r) !== 'pi' && r.sheet_sent && cultStamp(r) > (+r.sheet_cult || 0));
+function cultSentMark(send){ const m = new Map(send.map(o => [String(o.id), +o.culture_at || 0])), log = loadLog(); log.forEach(r => { if (m.get(String(r.id))) r.sheet_cult = m.get(String(r.id)); }); saveLog(log); }
+/* After a culture is saved. Only if the user has asked for automatic sending; otherwise it waits, and the list says so. */
+function cultSend(keys, id){
+  if (DISEASE === 'pi' || !($('sheetAuto') && $('sheetAuto').checked) || !sheetUrl()) return;
+  const K = new Set(keys), rows = loadLog().filter(r => rowArm(r) !== 'pi' && (K.has(logKey(r)) || (id && String(r.id) === String(id))));
+  if (rows.length) return pushToSheet(rows, 'Auto-sent');
+}
 async function pushToSheet(rows, label){
   const url = sheetUrl();
   const bad = sheetUrlProblem(url);
   if (bad){ $('sheetStatus').innerHTML = `<b>Nothing sent.</b> ${bad}`; return false; }
-  const send = rows.map(r => { const o = {}; LOG_COLS.forEach(c => o[c] = cellText(r[c])); return o; });
+  const foot = DISEASE !== 'pi', cols = foot ? LOG_COLS.concat(CULT_COLS) : LOG_COLS;
+  const send = rows.map(r => { const o = {}; LOG_COLS.forEach(c => o[c] = cellText(r[c]));
+    if (foot){ const own = rowArm(r) !== 'pi'; Object.assign(o, { culture_status: own ? cultSt({ organisms: r.organisms, cs_sent: r.cs_sent, spec_date: r.specimen_date }) : '', result_date: cellText(r.result_date), sensitive_to: cellText(r.sensitive_to), resistant_to: cellText(r.resistant_to), specimen_id: cellText(r.spec_id), culture_at: own ? cultStamp(r) || '' : '' }); }
+    return o; });
   $('sheetStatus').textContent = `Sending ${send.length} row${send.length === 1 ? '' : 's'}…`;
   try {
     // no Content-Type header on purpose: keeps it a simple request, which Apps Script accepts
     // columns travel with the rows, so the script can add any the sheet does not have yet
-    const res = await fetch(url, { method:'POST', body: JSON.stringify({ columns: LOG_COLS, rows: send }) });
+    const res = await fetch(url, { method:'POST', body: JSON.stringify({ columns: cols, rows: send }) });
     const txt = await res.text();
     let j = null; try { j = JSON.parse(txt); } catch(_){}
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (foot && !(j && typeof j.added === 'number')) throw new Error(j && j.error ? 'The Sheet\u2019s script stopped: ' + String(j.error).slice(0, 120) : 'The address did not answer as the script does');     // nothing is marked as sent
+    const up = j && typeof j.updated === 'number' ? j.updated : null;
     $('sheetStatus').textContent = j && typeof j.added === 'number'
-      ? `${label}: ${j.added} new row${j.added === 1 ? '' : 's'} written, ${send.length - j.added} already there.`
+      ? `${label}: ${j.added} new row${j.added === 1 ? '' : 's'} written, ${foot && up !== null ? `${up} updated with a later culture, ${send.length - j.added - up}` : send.length - j.added} already there.`
         + ((j.newColumns && j.newColumns.length) ? ` Added ${j.newColumns.length} new column${j.newColumns.length === 1 ? '' : 's'} to the sheet: ${j.newColumns.join(', ')}.` : '')
       : `${label}: sent, but the script did not reply with a row count — check the sheet.`;
     /* Mark the rows that actually arrived. "Google Sheet connected. Every case is sent the
@@ -9163,8 +9182,9 @@ async function pushToSheet(rows, label){
        during a failed POST, never went anywhere and nothing recorded that. A claim about
        configuration was reading as a guarantee about data. */
     markSheetSent(rows);
+    if (foot){ if (up !== null) cultSentMark(send); else if (send.some(o => o.culture_at)) $('sheetStatus').append(' ' + SHEET_OLD); renderMaster(true); }
     markExported();
-    return true;
+    return foot && up === null ? 'old' : true;
   } catch (e) {
     /* The URL is the right shape, so the fault is at the far end. 401 and 403 are almost always
        "Who has access" left on the default rather than Anyone. */
@@ -10271,14 +10291,18 @@ function cultOf(e, lg){                                 // the label first; a ro
 const logKey = r => { const id = String(r.id), i = id.lastIndexOf('|'); return id.startsWith('B|') && i > 1 ? id.slice(2, i) : ''; };
 const logFix = (rec, key, was, now) => { const f = rec.fixed = Object.assign({}, rec.fixed); f[key] = { base: f[key] ? f[key].base : String(was || ''), now: String(now || '') }; };
 function cultPut(keys, c){                              // c holds every field that is to stay; a field left out is cleared
-  const L = loadLabels(), K = new Set(keys), seen = loadSeen(), own = cultOwn(c), log = loadLog(), only = o => { const x = Object.assign({}, o); CULT_F.forEach(f => delete x[f]); return Object.assign(x, own); };
+  const L = loadLabels(), K = new Set(keys), seen = loadSeen(), own = cultOwn(c), log = loadLog(), at = cultNow(Math.max(0, ...[...K].map(k => +((L[k] || {}).r || {}).cult_at || 0), ...log.filter(r => K.has(logKey(r))).map(r => +r.culture_at || 0))), only = o => { const x = Object.assign({}, o); CULT_F.forEach(f => delete x[f]); return Object.assign(x, own, { cult_at: at }); };
   K.forEach(k => { const e = L[k] || { w: null, n: null, f: [], s: null, q: false, t: (seen[k] || {}).t || 'dfu', ts: false, e: {}, byGrader: {} }; if (labelArm(e) === 'pi') return; e.r = only(e.r); L[k] = e; });
-  pool.forEach(it => { if (K.has(labKey(it)) && poolArm(it) !== 'pi'){ CULT_F.forEach(f => delete it.rec[f]); Object.assign(it.rec, own); } });
+  pool.forEach(it => { if (K.has(labKey(it)) && poolArm(it) !== 'pi'){ CULT_F.forEach(f => delete it.rec[f]); Object.assign(it.rec, own, { cult_at: at }); } });
   log.forEach(r => { if (rowArm(r) === 'pi' || !K.has(logKey(r))) return;
-    Object.assign(r, { cs_sent: c.cs_sent || '', specimen_date: c.spec_date || '', result_date: c.res_date || '', spec_id: c.spec_id || '', organisms: c.organisms || [], culture_positive: culturePositive(c.organisms || []),
+    Object.assign(r, { cs_sent: c.cs_sent || '', specimen_date: c.spec_date || '', result_date: c.res_date || '', spec_id: c.spec_id || '', culture_at: at, organisms: c.organisms || [], culture_positive: culturePositive(c.organisms || []),
       sensitive_to: (c.sens_to || []).map(x => ABX_LABEL[x] || x).join('; '), resistant_to: (c.res_to || []).map(x => ABX_LABEL[x] || x).join('; ') }); });
   try { localStorage.setItem(LABELS_KEY, JSON.stringify(L)); localStorage.setItem(LOG_KEY, JSON.stringify(log)); return true; } catch(e){ toast('Not saved: this browser is out of space'); return false; }
 }
+/* When a culture was last changed, as one number (2027-01-02 03:04:05 UTC is 20270102030405), so the Sheet can tell newer from older
+   without reading it as a date. Recorded before this was kept: 1, older than any real change. */
+const cultNow = (after = 0) => Math.max(+new Date().toISOString().replace(/\D/g, '').slice(0, 14), (+after || 0) + 1);            // always later than the change before it, even if this clock is slow
+const cultStamp = r => +r.culture_at || (has(r.organisms) || r.specimen_date || r.cs_sent ? 1 : 0);
 const cultGroup = id => id ? Object.entries(loadLabels()).filter(([, e]) => (e.r || {}).spec_id === id).map(([k]) => k) : [];
 function cultSpread(it){ if (poolArm(it) !== 'pi') cultPut([labKey(it), ...cultGroup(it.rec.spec_id)], it.rec); }       // step B changed it
 function cultFromLog(rec){                              // the case log's own form changed it
@@ -10341,7 +10365,7 @@ function labelToCase(it, key){
     probe_to_bone: ex.ptb || '', body_site: ex.site || '', side: ex.side || '', outcome: ex.outcome || '',
     blanching: ex.blanch || '', deepest_structure: ex.deepest || '',
     cs_sent: r.cs_sent || '', specimen_date: r.spec_date || '',
-    ...(pi ? {} : { result_date: r.res_date || '', spec_id: r.spec_id || '' }),
+    ...(pi ? {} : { result_date: r.res_date || '', spec_id: r.spec_id || '', culture_at: r.cult_at || '' }),
     organisms: r.organisms || [],
     sensitive_to: (r.sens_to || []).map(x => ABX_LABEL[x] || x).join('; '),
     resistant_to: (r.res_to || []).map(x => ABX_LABEL[x] || x).join('; '),
@@ -10363,7 +10387,8 @@ function keepLater(row, old, label){
     label.r = Object.assign({}, r, has(old.organisms) ? { organisms: old.organisms } : {}, old.specimen_date ? { spec_date: old.specimen_date } : {});
     row.organisms = old.organisms || []; row.culture_positive = culturePositive(row.organisms); row.specimen_date = old.specimen_date || ''; moved = true;
   }
-  ['sensitivity_notes', 'outcome', 'rater2', 'rater2_wagner', 'post_app_call', 'revised', 'revision_log', 'sheet_sent', 'fixed'].forEach(k => { if (!has(row[k]) && has(old[k])) row[k] = old[k]; });
+  ['sensitivity_notes', 'outcome', 'rater2', 'rater2_wagner', 'post_app_call', 'revised', 'revision_log', 'sheet_sent', 'sheet_cult', 'fixed'].forEach(k => { if (!has(row[k]) && has(old[k])) row[k] = old[k]; });
+  if ((+old.culture_at || 0) > (+row.culture_at || 0)) row.culture_at = old.culture_at;
   Object.entries(old.fixed || {}).forEach(([k, f]) => { if (String(row[k] || '') === f.base) row[k] = f.now; });       // a correction stands until the label itself is changed
   return moved;
 }
@@ -10460,7 +10485,7 @@ function addToPool(all){
     if (prev && !labelled(rec)){ rec.wagner = prev.w || null; rec.npiap = prev.n || null;
                                  rec.feats = new Set(prev.f || []); rec.skin = prev.s || null;
                                  rec.flag = !!prev.q; rec.ex = prev.e || {}; rec.rec = prev.r || {}; }
-    else if (prev && prev.r && rec.wtype !== 'pi') CULT_F.forEach(f => { if (has(prev.r[f])) rec.rec[f] = prev.r[f]; });     // graded by its folder name: the culture still belongs to it
+    else if (prev && prev.r && rec.wtype !== 'pi') CULT_F.concat('cult_at').forEach(f => { if (has(prev.r[f])) rec.rec[f] = prev.r[f]; });     // graded by its folder name: the culture still belongs to it
     if (prev && prev.t){ rec.wtype = prev.t; rec.typeSet = !!prev.ts; }   // the wound type is remembered even when nothing was ticked
     pool.push(rec);
   });
@@ -11057,7 +11082,7 @@ function renderLabRec(it){
   recCount(it);
 }
 function recCount(it){
-  const k = Object.keys(it.rec).filter(x => it.rec[x] && (!Array.isArray(it.rec[x]) || it.rec[x].length)).length;
+  const k = Object.keys(it.rec).filter(x => x !== 'cult_at' && x !== 'spec_id' && it.rec[x] && (!Array.isArray(it.rec[x]) || it.rec[x].length)).length;
   const c = $('labRecCnt');
   c.textContent = k ? `${k} field${k === 1 ? '' : 's'} filled` : 'optional';
   c.classList.toggle('on', k > 0);
@@ -12220,6 +12245,11 @@ function renderMaster(again){
   const cu = Object.fromEntries(CU.map(([k, , f]) => [k, R.filter(f)])), far = cu.wait.slice().sort(cultSort)[0];
   if (cuPick && !cu[cuPick].length) cuPick = '';
   $('mstCult').innerHTML = CU.filter(([k]) => k !== 'no' || cu.no.length).map(([k, t]) => `<button data-cu="${k}" aria-pressed="${k === cuPick}"><b>${cu[k].length}</b>${t}${k === 'wait' && far && far.days !== '' ? `<small>longest ${count(far.days, 'day')}</small>` : ''}</button>`).join('');
+  const un = sheetUrl() && !sheetUrlProblem(sheetUrl()) ? cultUnsent() : [], box = $('mstSheet'); box.classList.toggle('hidden', !un.length);
+  if (un.length){ box.innerHTML = `<b>${count(un.length, 'row')} in your Google Sheet ${un.length === 1 ? 'has' : 'have'} an older culture.</b> <button class="btn btn-ghost btn-sm" style="min-height:44px;margin-top:6px;display:block">Update the Sheet</button><span class="small" role="status"></span>`;
+    box.querySelector('button').onclick = async e => { e.target.disabled = true; const n = un.length, ok = await pushToSheet(cultUnsent(), 'Sent');
+      if (ok === true) return toast(`Google Sheet updated: ${count(n, 'row')}`);
+      const say = $('mstSheet').querySelector('[role="status"]'); if (say) say.textContent = ok === 'old' ? SHEET_OLD : $('sheetStatus').textContent; const b = $('mstSheet').querySelector('button'); if (b) b.disabled = false; }; }
   $('mstAlso').textContent = `Also recorded, of ${count(R.length, 'image')}: ` + s.also.map(([t, n]) => `${t} ${n}`).join(', ') + '.';
   const q = $('mstFind').value.trim().toLowerCase(), cf = (CU.find(x => x[0] === cuPick) || [])[2], F = R.map((r, i) => [r, i]).filter(([r]) => (!mstPick || r.st === mstPick) && (!cf || cf(r)) && (!q || (r.name + ' ' + r.code).toLowerCase().includes(q) || (r.mrn && r.mrn.includes(mrnTidy(q)))));
   if (cuPick === 'wait') F.sort((a, b) => cultSort(a[0], b[0]));
@@ -12279,6 +12309,7 @@ function cultOpen(k, at){
     const c = !st ? {} : st === 'Not sent' ? { cs_sent: st, organisms: [NOT_SENT] } : { cs_sent: st, spec_date: spec, spec_id: r.c.spec_id || 'S-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''), ...(got ? { res_date: res, organisms: v.org, sens_to: v.S, res_to: v.R } : {}) };
     if (m !== r.mrn && !mrnPut([k, ...sib.map(x => x.k)], m)) return;
     if ((drop.length && !cultPut(drop, {})) || ((JSON.stringify(cultOwn(c)) !== JSON.stringify(r.c) || pick.length) && !cultPut([k, ...pick], c))) return;
+    cultSend([k, ...pick, ...drop]);
     D.close(); renderLog(); renderDashboard(); if (pool[cur] && typeof renderLabRec === 'function') try { renderLabRec(pool[cur]); } catch(x){}
     toast('Saved' + (pick.length ? ` for ${count(pick.length + 1, 'photo')}` : ''));
   };

@@ -1627,6 +1627,7 @@ body.arm-pi .armbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,2
     <p class="small nextstep" id="toGrading"><span class="only-dfu">Wagner and Texas are under <b>Grading</b>, and antibiotic
       support is under <b>Antibiotic</b>. Both come from your examination.</span><span class="only-pi">Wagner, Texas and the antibiotic are under
       <b>Grading</b>, from your examination.</span></p>
+    <div class="only-dfu"><button class="btn btn-teal" id="goGrade" style="margin-top:12px;min-height:48px">Open Grading</button></div>
   </section>
 
 </div>
@@ -5745,6 +5746,7 @@ $('refHeal').onchange = renderRefer;
 $('goAbx').onclick = () => $('tabAbx').click();
 $('tabAbx').addEventListener('click', () => { abxFresh(); renderAbx(); });
 $('goRefer').onclick = () => $('tabReferral').click();
+$('goGrade').onclick = () => $('tabGrading').click();
 $('tabReferral').addEventListener('click', () => { refAsked = new Set(); renderRefer(); });       // answered ones are gone next time
 document.querySelectorAll('.refBack').forEach(b => { b.onclick = () => $('tabGrading').click(); });
 $('refText').oninput = () => { referEdited = true; };
@@ -6309,7 +6311,7 @@ function srgbToLab(r, g, b){
    case log could not record which version produced a row — and a log that cannot say which
    version produced a row cannot be pooled across a retrain, which is the whole point of
    keeping one. Rendered into the header pill at start-up, written into every case row. */
-const BUILD = '2027-01-01 \u00b7 v12.2';
+const BUILD = '2027-01-01 \u00b7 v12.3';
 /* Rendered rather than typed into the markup, so the header and the case log can never
    disagree about which version is running. */
 /* The pill holds two things and shows one or both. The build is for everyone — a fault report
